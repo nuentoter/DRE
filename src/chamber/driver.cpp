@@ -37,7 +37,11 @@ Options parse(int argc, char** argv, bool interactive) {
         else if (name == "--tick") options.tick = number(value,0,UINT64_MAX-20000);
         else if (name == "--frames" && !interactive) options.frames = number(value,1,10000);
         else if (name == "--warmup" && !interactive) options.warmup = number(value,0,10000);
-        else if (name == "--snapshot" && !interactive) {
+        else if (name == "--damage" && !interactive) options.damage_edge = number(value,1,128);
+        else if (name == "--damage-trace" && !interactive) {
+            if (value.empty()) throw std::invalid_argument("damage trace requires a filename");
+            options.damage_trace = value;
+        } else if (name == "--snapshot" && !interactive) {
             if (value.empty()) throw std::invalid_argument("snapshot requires a filename");
             options.snapshot = value;
         } else if (name == "--view") {
@@ -47,6 +51,10 @@ Options parse(int argc, char** argv, bool interactive) {
             else throw std::invalid_argument("supported views are shaded, depth and wireframe");
         } else throw std::invalid_argument("unknown option: " + std::string(name));
     }
+    if (!options.damage_trace.empty() && !options.damage_edge)
+        throw std::invalid_argument("--damage-trace requires --damage");
+    if (options.damage_edge && !options.snapshot.empty())
+        throw std::invalid_argument("--damage and --snapshot cannot be combined");
     return options;
 }
 
@@ -57,6 +65,7 @@ void help(bool interactive) {
         std::cout << "Select a room and a microscope experiment, then Start. --mode opens a room directly.\n"
                      "1-8 scenarios, V view, TAB scripted/free camera, WASD and Q/E move,"
                      " arrow keys or captured mouse look, M mouse capture, G experiment results, R reset, Esc return to menu.\n";
-    else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n";
+    else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n"
+                     "--damage TILE_EDGE --damage-trace PATH (optional per-frame CSV)\n";
 }
 } // namespace dre::chamber

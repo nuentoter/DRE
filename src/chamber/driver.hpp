@@ -8,10 +8,10 @@ namespace dre::chamber {
 struct Options {
     Scenario scenario = Scenario::static_room;
     unsigned width = 640, height = 480, objects = 256, seed = baseline_seed;
-    unsigned frames = 120, warmup = 10;
+    unsigned frames = 120, warmup = 10, damage_edge = 0;
     std::uint64_t tick = 0;
     Diagnostic diagnostic = Diagnostic::shaded;
-    std::string snapshot;
+    std::string snapshot, damage_trace;
     bool help = false, smoke = false, direct = false;
 };
 Options parse(int argc, char** argv, bool interactive);

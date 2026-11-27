@@ -41,3 +41,12 @@ Choose one room and one microscope experiment, then click **Start**. You can als
 ```
 
 The replay compares complete repaint with scan-based invalidation at 1366×768. It checks every pixel and measures both clustered and scattered edits, including scene replacement. [Fixture and methodology](docs/research/TILE_REPLAY.md)
+
+## GFX-002 · Exact chamber image damage
+
+```sh
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --frames 480 \
+  --damage-trace /tmp/cube-damage.csv
+```
+
+The benchmark times rendering, full copy, exact damage discovery and dirty-tile copy separately. The optional trace records coverage and checksums per transition. [Fixture and methodology](docs/research/CHAMBER_DAMAGE.md)

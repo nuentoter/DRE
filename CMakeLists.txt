@@ -29,7 +29,8 @@ add_library(dre_research STATIC
   research/experiments/experiments.cpp
   research/experiments/tile_replay.cpp
   research/kernels/kernels.cpp
-  research/kernels/tile_replay.cpp)
+  research/kernels/tile_replay.cpp
+  research/kernels/image_damage.cpp)
 target_link_libraries(dre_research PUBLIC dre_core)
 target_include_directories(dre_research PUBLIC research/experiments PRIVATE research/kernels)
 target_compile_definitions(dre_research PRIVATE DRE_BUILD_TYPE="$<CONFIG>")
@@ -72,8 +73,9 @@ target_compile_options(dre_chamber_reference PRIVATE -Wall -Wextra -Wpedantic -f
 add_library(dre_chamber_driver STATIC src/chamber/driver.cpp)
 target_link_libraries(dre_chamber_driver PUBLIC dre_chamber_reference)
 target_compile_options(dre_chamber_driver PRIVATE -Wall -Wextra -Wpedantic)
-add_executable(dre_chamber_bench src/chamber/benchmark.cpp)
-target_link_libraries(dre_chamber_bench PRIVATE dre_chamber_driver dre_core)
+add_executable(dre_chamber_bench src/chamber/benchmark.cpp src/chamber/damage_benchmark.cpp)
+target_include_directories(dre_chamber_bench PRIVATE research/kernels)
+target_link_libraries(dre_chamber_bench PRIVATE dre_chamber_driver dre_research)
 target_compile_definitions(dre_chamber_bench PRIVATE DRE_BUILD_TYPE="$<CONFIG>")
 target_compile_options(dre_chamber_bench PRIVATE -Wall -Wextra -Wpedantic)
 if(DRE_DISPLAY)
@@ -101,3 +103,10 @@ function(chamber_snapshot_test mode tick file)
 endfunction()
 chamber_snapshot_test(TC-001 0 TC-001-t000.ppm)
 chamber_snapshot_test(TC-007 137 TC-007-t137.ppm)
+
+add_executable(dre_damage_tests tests/image_damage.cpp)
+target_include_directories(dre_damage_tests PRIVATE research/kernels)
+target_link_libraries(dre_damage_tests PRIVATE dre_chamber_reference dre_research)
+add_test(NAME chamber_damage_oracle COMMAND dre_damage_tests)
+add_test(NAME chamber_damage_benchmark COMMAND dre_chamber_bench --mode TC-002 --size 127x93
+  --damage 16 --frames 4 --warmup 2 --damage-trace ${CMAKE_CURRENT_BINARY_DIR}/damage-test.csv)

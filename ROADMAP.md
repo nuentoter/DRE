@@ -5,7 +5,8 @@
 - [x] DRE-002 CPU reference renderer and [The Throne Room v1](docs/research/chamber/README.md), with interactive and headless TC-001–008 scenarios and frozen reference images.
 - [ ] DRE-003 Graphics workloads for the computational microscope
   - [x] GFX-001 [Persistent 2D tile replay](docs/research/TILE_REPLAY.md)
-  - [ ] GFX-002 Chamber image damage tracking against full redraw
+  - [x] GFX-002 [Exact chamber image damage and output-copy costs](docs/research/CHAMBER_DAMAGE.md)
+  - [ ] GFX-003 Geometry-derived invalidation checked against exact image damage
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry

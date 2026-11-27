@@ -1,4 +1,5 @@
 #include "driver.hpp"
+#include "damage_benchmark.hpp"
 #include "dre/core.hpp"
 
 #include <fstream>
@@ -82,7 +83,8 @@ int main(int argc, char** argv) {
         if (options.help) { help(false); return 0; }
         const auto scene = make_scene(options.scenario,options.objects,options.seed);
         Reference renderer(options.width,options.height);
-        if (options.snapshot.empty()) benchmark(options,scene,renderer);
+        if (options.damage_edge) benchmark_damage(options,scene,renderer);
+        else if (options.snapshot.empty()) benchmark(options,scene,renderer);
         else {
             renderer.render(scene,sample(options.scenario,options.tick),options.diagnostic);
             snapshot(renderer,options.snapshot);
