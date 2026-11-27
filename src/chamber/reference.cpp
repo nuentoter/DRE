@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <stdexcept>
 
@@ -13,6 +14,11 @@ struct Screen { std::int64_t x, y; double inv_z; };
 using Quad = std::array<Vec3, 4>;
 constexpr auto subpixel = 256;
 constexpr std::uint32_t background = 0xff10141cu;
+using Clock = std::chrono::steady_clock;
+
+std::uint64_t elapsed_ns(Clock::time_point start, Clock::time_point end) {
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(end-start).count();
+}
 
 std::size_t pixel_count(unsigned w, unsigned h) {
     if (!w || !h || w > max_dimension || h > max_dimension)
@@ -62,6 +68,8 @@ class Frame {
     std::span<const LocalLight> locals;
     Diagnostic mode;
     ViewGeometry view;
+    PixelRegion region;
+    RasterProfile* profile;
 
     Screen project(Vec3 p) const {
         const double nx = std::clamp(p.x/(p.z*view.tx),-1.0,1.0);
@@ -77,10 +85,12 @@ class Frame {
         const auto bounds = [](std::int64_t v, unsigned size) {
             return std::clamp(v/subpixel, std::int64_t{0}, std::int64_t{size-1});
         };
-        const auto x0 = bounds(std::min({a.x,b.x,c.x}),width);
-        const auto x1 = bounds(std::max({a.x,b.x,c.x}),width);
-        const auto y0 = bounds(std::min({a.y,b.y,c.y}),height);
-        const auto y1 = bounds(std::max({a.y,b.y,c.y}),height);
+        const auto x0 = std::max(bounds(std::min({a.x,b.x,c.x}),width),std::int64_t(region.left));
+        const auto x1 = std::min(bounds(std::max({a.x,b.x,c.x}),width),std::int64_t(region.right)-1);
+        const auto y0 = std::max(bounds(std::min({a.y,b.y,c.y}),height),std::int64_t(region.top));
+        const auto y1 = std::min(bounds(std::max({a.y,b.y,c.y}),height),std::int64_t(region.bottom)-1);
+        if (x0 > x1 || y0 > y1) return;
+        const auto raster_start = profile ? Clock::now() : Clock::time_point{};
         const auto px = x0*subpixel+subpixel/2, py = y0*subpixel+subpixel/2;
         const Screen from[]{b,c,a}, to[]{c,a,b};
         std::int64_t row[3], dx[3], dy[3], bias[3];
@@ -114,15 +124,17 @@ class Frame {
             }
             for (unsigned i = 0; i < 3; ++i) row[i] += dy[i];
         }
+        if (profile) profile->raster_ns += elapsed_ns(raster_start,Clock::now());
     }
 
 public:
     Work work;
     Frame(unsigned w, unsigned h, std::span<std::uint32_t> p, std::span<float> d,
-          const Scene& scene, const State& state, Diagnostic diagnostic)
+          const Scene& scene, const State& state, Diagnostic diagnostic,
+          PixelRegion scissor, RasterProfile* phases)
         : width(w), height(h), pixels(p), depth(d), camera(state.camera),
           stationary(scene.stationary), moving(state.moving), locals(scene.lights), mode(diagnostic),
-          view(camera,width,height) {}
+          view(camera,width,height), region(scissor), profile(phases) {}
 
     void face(std::span<const Vec3> points, Vec3 center, Vec3 normal, Color color, bool emissive = false) {
         ++work.faces_submitted;
@@ -187,7 +199,12 @@ public:
 Reference::Reference(unsigned w, unsigned h)
     : width_(w), height_(h), pixels_(pixel_count(w,h)), depth_(pixels_.size()) {}
 
-Work Reference::render(const Scene& scene, const State& state, Diagnostic mode) {
+Work Reference::render(const Scene& scene, const State& state, Diagnostic mode, RasterProfile* profile) {
+    return render_region(scene,state,{0,0,width_,height_},mode,profile);
+}
+
+Work Reference::render_region(const Scene& scene, const State& state, PixelRegion region,
+                              Diagnostic mode, RasterProfile* profile) {
     if (mode != Diagnostic::shaded && mode != Diagnostic::depth && mode != Diagnostic::wireframe)
         throw std::invalid_argument("diagnostic reserved for a future renderer");
     const auto& camera = state.camera;
@@ -196,9 +213,26 @@ Work Reference::render(const Scene& scene, const State& state, Diagnostic mode) 
           std::isfinite(camera.yaw) && std::isfinite(camera.pitch) &&
           std::isfinite(dot(camera.position,camera.position))))
         throw std::invalid_argument("invalid camera");
-    std::fill(pixels_.begin(),pixels_.end(),background);
-    std::fill(depth_.begin(),depth_.end(),0.0f);
-    Frame frame(width_,height_,pixels_,depth_,scene,state,mode);
+    if (region.left > region.right || region.top > region.bottom ||
+        region.right > width_ || region.bottom > height_)
+        throw std::invalid_argument("render region outside image");
+    if (profile) *profile = {};
+    if (last_view_ != mode) region = {0,0,width_,height_};
+    if (!region.pixels()) return {};
+    last_view_ = mode;
+    const auto clear_start = profile ? Clock::now() : Clock::time_point{};
+    if (region.pixels() == pixels_.size()) {
+        std::fill(pixels_.begin(),pixels_.end(),background);
+        std::fill(depth_.begin(),depth_.end(),0.0f);
+    } else {
+        for (auto y = region.top; y < region.bottom; ++y) {
+            const auto offset = std::size_t(y)*width_+region.left;
+            std::fill_n(pixels_.data()+offset,region.right-region.left,background);
+            std::fill_n(depth_.data()+offset,region.right-region.left,0.0f);
+        }
+    }
+    const auto geometry_start = profile ? Clock::now() : Clock::time_point{};
+    Frame frame(width_,height_,pixels_,depth_,scene,state,mode,region,profile);
     for (const auto& box : scene.boxes) frame.box(box,box_yaw(box,state));
     for (const auto& tile : scene.tiles) {
         const auto p = tile.center;
@@ -209,12 +243,22 @@ Work Reference::render(const Scene& scene, const State& state, Diagnostic mode) 
         const auto& p = surface.vertices;
         frame.face(p,(p[0]+p[1]+p[2])*(1.0/3),surface.normal,surface.color,surface.emissive);
     }
+    const auto diagnostic_start = profile ? Clock::now() : Clock::time_point{};
     if (mode == Diagnostic::depth) {
-        for (std::size_t i = 0; i < pixels_.size(); ++i) {
-            const double z = depth_[i] > 0 ? 1.0/depth_[i] : camera.far_z;
-            const auto gray = static_cast<std::uint32_t>(255*std::clamp(1-z/camera.far_z,0.0,1.0)+.5);
-            pixels_[i] = 0xff000000u | gray*0x010101u;
+        for (auto y = region.top; y < region.bottom; ++y) {
+            const auto row = std::size_t(y)*width_;
+            for (auto x = region.left; x < region.right; ++x) {
+                const auto i = row+x;
+                const double z = depth_[i] > 0 ? 1.0/depth_[i] : camera.far_z;
+                const auto gray = static_cast<std::uint32_t>(255*std::clamp(1-z/camera.far_z,0.0,1.0)+.5);
+                pixels_[i] = 0xff000000u | gray*0x010101u;
+            }
         }
+    }
+    if (profile) {
+        profile->clear_ns = elapsed_ns(clear_start,geometry_start);
+        profile->geometry_ns = elapsed_ns(geometry_start,diagnostic_start)-profile->raster_ns;
+        profile->diagnostic_ns = elapsed_ns(diagnostic_start,Clock::now());
     }
     return frame.work;
 }

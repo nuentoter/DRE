@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <iostream>
 #include <stdexcept>
 
@@ -107,6 +108,56 @@ void scripted_replay() {
     }
 }
 
+void regional_redraw() {
+    const TileGrid grid(127,93,16);
+    Reference full(grid.width,grid.height), reuse(grid.width,grid.height);
+    const auto identical = [&] {
+        const auto a = full.inverse_depth(), b = reuse.inverse_depth();
+        require(std::ranges::equal(full.pixels(),reuse.pixels()) &&
+                std::memcmp(a.data(),b.data(),a.size_bytes()) == 0,
+                "regional redraw left stale color or depth");
+    };
+    for (auto mode : {Diagnostic::shaded,Diagnostic::wireframe,Diagnostic::depth}) {
+        for (auto scenario : {Scenario::static_room,Scenario::cube,Scenario::camera,Scenario::light}) {
+            const auto scene = make_scene(scenario);
+            auto previous = sample(scenario,0);
+            full.render(scene,previous,mode);
+            reuse.render(scene,previous,mode);
+            bool saved = false;
+            for (unsigned tick = 1; tick <= 24; ++tick) {
+                const auto state = sample(scenario,tick);
+                auto region = pixel_region(grid,predicted_damage(grid,scene,previous,state));
+                const auto control = full.render(scene,state,mode);
+                RasterProfile profile;
+                const auto candidate = reuse.render_region(scene,state,region,mode,&profile);
+                identical();
+                saved |= candidate.samples_tested < control.samples_tested;
+                if (scenario == Scenario::static_room)
+                    require(candidate.faces_submitted == 0 && candidate.depth_writes == 0 &&
+                            profile.clear_ns == 0 && profile.geometry_ns == 0 && profile.raster_ns == 0,
+                            "static replay must skip raster work");
+                previous = state;
+            }
+            require(saved == (scenario == Scenario::static_room || scenario == Scenario::cube),
+                    "unexpected regional work reduction");
+        }
+    }
+    const auto room = make_scene(Scenario::static_room);
+    const auto state = sample(Scenario::static_room,0);
+    full.render(room,state,Diagnostic::shaded);
+    reuse.render_region(room,state,{},Diagnostic::shaded);
+    identical(); // Changing the view invalidates the whole image, even with an empty rectangle.
+    Reference unseeded(grid.width,grid.height);
+    unseeded.render_region(room,state,{});
+    require(std::ranges::equal(full.pixels(),unseeded.pixels()),"initial regional frame not initialized");
+    try {
+        reuse.render_region(room,state,{0,0,grid.width+1,grid.height});
+    } catch (const std::invalid_argument&) {
+        return;
+    }
+    throw std::runtime_error("out-of-range scissor accepted");
+}
+
 } // namespace
 
 int main() {
@@ -114,6 +165,7 @@ int main() {
         partial_tiles();
         projected_edges();
         scripted_replay();
+        regional_redraw();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

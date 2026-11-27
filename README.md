@@ -58,3 +58,11 @@ The benchmark times rendering, full copy, exact damage discovery and dirty-tile 
 ```
 
 The benchmark checks projected damage against every exact dirty tile and times prediction and copying separately. [Fixture and methodology](docs/research/PROJECTED_DAMAGE.md)
+
+## GFX-004 · Region-limited redraw
+
+```sh
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --raster-damage --frames 240
+```
+
+The candidate clears and rasterizes only the predicted region, retaining the rest of the color and depth buffers. The benchmark requires bit-exact agreement with a full redraw on every frame. [Fixture and methodology](docs/research/REGIONAL_REDRAW.md)

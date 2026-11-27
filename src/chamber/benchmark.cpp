@@ -85,7 +85,8 @@ int main(int argc, char** argv) {
         if (options.help) { help(false); return 0; }
         const auto scene = make_room(options.room,options.scenario,options.objects,options.seed);
         Reference renderer(options.width,options.height);
-        if (options.damage_edge) benchmark_damage(options,scene,renderer);
+        if (options.raster_damage) benchmark_regions(options,scene,renderer);
+        else if (options.damage_edge) benchmark_damage(options,scene,renderer);
         else if (options.snapshot.empty()) benchmark(options,scene,renderer);
         else {
             renderer.render(scene,room_state(options.room,options.scenario,options.tick),options.diagnostic);

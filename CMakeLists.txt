@@ -80,7 +80,7 @@ add_library(dre_chamber_prediction src/chamber/predicted_damage.cpp)
 target_include_directories(dre_chamber_prediction PUBLIC research/kernels src/chamber)
 target_link_libraries(dre_chamber_prediction PUBLIC dre_chamber_scene dre_research)
 target_compile_options(dre_chamber_prediction PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
-add_executable(dre_chamber_bench src/chamber/benchmark.cpp src/chamber/damage_benchmark.cpp)
+add_executable(dre_chamber_bench src/chamber/benchmark.cpp src/chamber/damage_benchmark.cpp src/chamber/region_benchmark.cpp)
 target_include_directories(dre_chamber_bench PRIVATE research/kernels)
 target_link_libraries(dre_chamber_bench PRIVATE dre_chamber_driver dre_chamber_prediction)
 target_compile_definitions(dre_chamber_bench PRIVATE DRE_BUILD_TYPE="$<CONFIG>")
@@ -124,3 +124,6 @@ add_test(NAME chamber_predicted_damage_benchmark COMMAND dre_chamber_bench --mod
 add_executable(dre_walking_tests tests/walking.cpp)
 target_link_libraries(dre_walking_tests PRIVATE dre_chamber_walking)
 add_test(NAME chamber_walking_collision COMMAND dre_walking_tests)
+
+add_test(NAME chamber_regional_redraw_benchmark COMMAND dre_chamber_bench --mode TC-002 --size 127x93
+  --damage 16 --raster-damage --frames 20 --warmup 2 --damage-trace ${CMAKE_CURRENT_BINARY_DIR}/regional-test.csv)

@@ -13,7 +13,7 @@ struct Options {
     std::uint64_t tick = 0;
     Diagnostic diagnostic = Diagnostic::shaded;
     std::string snapshot, damage_trace;
-    bool help = false, smoke = false, direct = false, predict_damage = false;
+    bool help = false, smoke = false, direct = false, predict_damage = false, raster_damage = false;
 };
 Options parse(int argc, char** argv, bool interactive);
 void help(bool interactive);

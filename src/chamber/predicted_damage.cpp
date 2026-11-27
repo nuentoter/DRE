@@ -74,6 +74,11 @@ TileRegion predicted_damage(const TileGrid& grid, const Scene& scene,
     return region;
 }
 
+PixelRegion pixel_region(const TileGrid& grid, TileRegion region) {
+    return {region.left*grid.edge,region.top*grid.edge,
+            std::min(grid.width,region.right*grid.edge),std::min(grid.height,region.bottom*grid.edge)};
+}
+
 void copy_region(const TileGrid& grid, TileRegion region,
                  std::span<const std::uint32_t> source, std::span<std::uint32_t> destination) {
     if (source.size() != grid.pixels() || destination.size() != grid.pixels())
@@ -83,12 +88,10 @@ void copy_region(const TileGrid& grid, TileRegion region,
         std::ranges::copy(source,destination.begin());
         return;
     }
-    const auto left = region.left*grid.edge;
-    const auto right = std::min(grid.width,region.right*grid.edge);
-    const auto bottom = std::min(grid.height,region.bottom*grid.edge);
-    for (auto y = region.top*grid.edge; y < bottom; ++y) {
-        const auto offset = std::size_t(y)*grid.width+left;
-        std::copy_n(source.data()+offset,right-left,destination.data()+offset);
+    const auto area = pixel_region(grid,region);
+    for (auto y = area.top; y < area.bottom; ++y) {
+        const auto offset = std::size_t(y)*grid.width+area.left;
+        std::copy_n(source.data()+offset,area.right-area.left,destination.data()+offset);
     }
 }
 

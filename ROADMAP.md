@@ -7,7 +7,8 @@
   - [x] GFX-001 [Persistent 2D tile replay](docs/research/TILE_REPLAY.md)
   - [x] GFX-002 [Exact chamber image damage and output-copy costs](docs/research/CHAMBER_DAMAGE.md)
   - [x] GFX-003 [Geometry-derived invalidation checked against exact image damage](docs/research/PROJECTED_DAMAGE.md)
-  - [ ] GFX-004 Region-limited chamber rendering against full redraw
+  - [x] GFX-004 [Region-limited chamber rendering against full redraw](docs/research/REGIONAL_REDRAW.md)
+  - [ ] GFX-005 Reuse projected static geometry during verified regional redraw
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry
