@@ -39,7 +39,9 @@ The renderer accepts finite, room-scale scene coordinates, positive extents and 
 python3 tools/compare_chamber.py docs/research/chamber/v1/TC-007-t137.ppm /tmp/chamber.ppm
 ```
 
-The interactive viewer starts at the experiment menu. Use the arrow keys and **Enter**, or click a row. **Esc** returns to the menu from a chamber or a microscope result, and exits from the menu itself. An explicit `--mode` opens a chamber directly. The microscope menu runs the selected GEN experiment with seven samples and two warmups, then shows its validated control and candidate medians. Use the standalone microscope for full CSV results and configurable measurements.
+Choose one room in the left column and one microscope experiment in the right column. **Start** is enabled after both selections. You can click rows, or use the arrow keys and **Enter** to select them and **Tab** to reach **Start**. The chamber starts in free-camera mode and captures the mouse when the window system allows it. Click inside to recapture it. Arrow keys and left-button mouse drag also support looking. Press **G** to view the selected experiment's results or return to the room. **Esc** returns to the menu and releases the mouse. An explicit `--mode` opens a chamber directly.
+
+The selected experiment runs in the background with seven samples and two warmups, then reports validated control and candidate medians. Interactive rendering can affect these timings. Use the standalone microscope for controlled measurements and CSV output.
 
 All four requested presets are supported. The CLI accepts dimensions between 1 and 4096 per axis. In the window, **1–8** select scenarios, **V** cycles shaded, depth and wireframe, **Tab** toggles scripted and free camera, **WASD** and **Q/E** move, arrow keys or captured mouse look, **M** toggles mouse capture, **R** resets and **Esc** returns to the main menu. Depth maps camera-space Z to grayscale. Wireframe shows depth-tested edges of the clipped, triangulated faces on a dark fill. Computational activity, persistent reuse, invalidation and visual error have reserved diagnostic identifiers for future implementations.
 

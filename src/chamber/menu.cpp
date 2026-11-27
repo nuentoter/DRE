@@ -26,7 +26,8 @@ struct Layout {
         return {x+left*scale,y+top*scale,w*scale,h*scale};
     }
     SDL_Rect item(int index) const {
-        return rect(8+156*(index/8),68+17*(index%8),148,15);
+        if (index == start_item) return rect(114,201,92,21);
+        return rect(8+156*(index/8),52+17*(index%8),148,15);
     }
 };
 
@@ -60,31 +61,43 @@ std::string uppercase(std::string_view value) {
 std::optional<int> menu_hit(int width, int height, int x, int y) {
     const Layout layout(width,height);
     const SDL_Point position{x,y};
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i <= start_item; ++i) {
         const auto item = layout.item(i);
         if (SDL_PointInRect(&position,&item)) return i;
     }
     return std::nullopt;
 }
 
-void draw_menu(SDL_Surface& dst, int selected) {
+void draw_menu(SDL_Surface& dst, const Selection& selection) {
     Page page(dst);
     page.write(12,14,"DRE",page.accent);
-    page.write(12,29,"SELECT AN EXPERIMENT",page.text);
-    page.write(12,55,"THE THRONE ROOM",page.accent);
-    page.write(168,55,"MICROSCOPE",page.accent);
+    page.write(12,25,"CHOOSE A ROOM AND AN EXPERIMENT",page.text);
+    page.write(12,40,"ROOMS",page.accent);
+    page.write(168,40,"MICROSCOPE",page.accent);
     for (int i = 0; i < 16; ++i) {
         const bool chamber = i < 8;
         const auto row = i%8;
         const auto rect = page.layout.item(i);
-        const bool active = selected == i;
+        const bool active = chamber ? selection.room == row : selection.experiment == row;
         fill(dst,&rect,active ? SDL_MapRGB(dst.format,44,87,94) : SDL_MapRGB(dst.format,24,38,49));
+        if (selection.focus == i) {
+            const auto marker = page.layout.rect(8+156*(i/8),52+17*row,2,15);
+            fill(dst,&marker,page.accent);
+        }
         char text[40];
         std::snprintf(text,sizeof(text),"%s-%03d %s",chamber ? "TC" : "GEN",row+1,
                       chamber ? chamber_names[row] : experiment_names[row]);
-        page.write(12+156*(i/8),72+17*row,text,page.text);
+        page.write(12+156*(i/8),56+17*row,text,page.text);
     }
-    page.write(12,218,"ARROWS SELECT   ENTER OPEN   ESC QUIT",page.text);
+    const auto button = page.layout.item(start_item);
+    const bool enabled = selection.ready();
+    fill(dst,&button,enabled ? SDL_MapRGB(dst.format,44,87,94) : SDL_MapRGB(dst.format,48,52,57));
+    if (selection.focus == start_item && enabled) {
+        const auto marker = page.layout.rect(114,201,2,21);
+        fill(dst,&marker,page.accent);
+    }
+    page.write(145,208,"START",enabled ? page.text : SDL_MapRGB(dst.format,126,132,138));
+    page.write(12,229,"ARROWS MOVE   ENTER SELECT   TAB TO START",page.text);
 }
 
 Preview run_preview(unsigned id, std::uint32_t seed) {
@@ -120,6 +133,6 @@ void draw_preview(SDL_Surface& dst, unsigned id, const Preview& preview) {
         page.write(12,y,line,page.text);
         y += 13;
     }
-    page.write(12,218,"ESC MAIN MENU",page.accent);
+    page.write(12,218,"G BACK TO ROOM   ESC MAIN MENU",page.accent);
 }
 }

@@ -32,4 +32,4 @@ Configure a separate build with `-DDRE_DISPLAY=OFF` to build without SDL2. Use `
 ./build/dre_chamber_bench --mode TC-007 --size 320x240 --frames 101
 ```
 
-Choose any chamber scenario or microscope experiment with the arrow keys and **Enter**, or click its row. **Esc** returns to the menu. In the chamber, **1–8** switch scenarios and **Tab** toggles free camera. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
+Choose one room and one microscope experiment, then click **Start**. You can also select rows with the arrow keys and **Enter**, then press **Tab** to focus **Start**. Move with **WASD**, look with the mouse, and press **G** for experiment results or **Esc** for the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.

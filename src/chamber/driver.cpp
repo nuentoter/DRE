@@ -54,9 +54,9 @@ void help(bool interactive) {
     std::cout << "--mode TC-001..TC-008 --size WIDTHxHEIGHT --tick N"
                  " --seed N --objects N (TC-008) --view shaded|depth|wireframe\n";
     if (interactive)
-        std::cout << "Starts at the experiment menu unless --mode is given.\n"
+        std::cout << "Select a room and a microscope experiment, then Start. --mode opens a room directly.\n"
                      "1-8 scenarios, V view, TAB scripted/free camera, WASD and Q/E move,"
-                     " arrow keys or captured mouse look, M mouse capture, R reset, Esc return to menu.\n";
+                     " arrow keys or captured mouse look, M mouse capture, G experiment results, R reset, Esc return to menu.\n";
     else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n";
 }
 } // namespace dre::chamber
