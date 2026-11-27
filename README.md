@@ -32,7 +32,7 @@ Configure a separate build with `-DDRE_DISPLAY=OFF` to build without SDL2. Use `
 ./build/dre_chamber_bench --mode TC-007 --size 320x240 --frames 101
 ```
 
-Choose one room and one microscope experiment, then click **Start**. The first two rooms are [Crowded Street and Applelight Forest](docs/research/chamber/OUTDOOR_ROOMS.md). You can also select rows with the arrow keys and **Enter**, then press **Tab** to focus **Start**. Move with **WASD** and look with the mouse. **F1** toggles walking collision and noclip. In noclip, **Q/E** fly down/up. Press **G** for experiment results or **Esc** for the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
+Choose **Crowded Street**, **Applelight Forest**, or **The Throne Room** on the left and a microscope experiment on the right. For the Throne Room, use its motion selector to choose TC-001 through TC-008. Click **Start** when both choices are set. **Tab** moves between groups and the arrow keys and **Enter** let you select without a mouse. Move with **WASD** and look with the mouse. **F1** toggles walking collision and noclip. In noclip, **Q/E** fly down/up. Press **G** for experiment results or **Esc** for the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
 
 ## GFX-001 · Persistent tile replay
 

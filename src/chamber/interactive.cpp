@@ -92,8 +92,13 @@ void run(const Options& options) {
     enum class Screen { menu, chamber, preview };
     auto screen = options.direct ? Screen::chamber : Screen::menu;
     Selection selection;
-    selection.focus = static_cast<int>(scenario)-1;
+    selection.motion = scenario;
+    if (options.direct) {
+        for (int i = 0; i < room_count; ++i)
+            if (menu_room(i) == room) selection.room = i;
+    }
     Preview preview;
+    std::size_t preview_page = 0;
     std::future<Preview> task;
     bool preview_pending = false;
     unsigned experiment = 0;
@@ -115,8 +120,9 @@ void run(const Options& options) {
     };
     if (options.direct) reset_walker(room_state(room,scenario,tick));
     const auto enter_chamber = [&](int index) {
-        room = index == 0 ? Room::street : index == 1 ? Room::forest : Room::chamber;
-        scenario = static_cast<Scenario>(index+1);
+        selection.room = index;
+        room = menu_room(index);
+        scenario = room == Room::chamber ? selection.motion : Scenario::static_room;
         scene = make_room(room,scenario,options.objects,options.seed);
         tick = options.tick;
         average_ms = 0;
@@ -128,17 +134,14 @@ void run(const Options& options) {
         SDL_SetRelativeMouseMode(SDL_TRUE);
         screen = Screen::chamber;
     };
-    const auto activate = [&] {
-        const int focus = selection.focus;
-        if (focus < 8) selection.room = focus;
-        else if (focus < start_item) selection.experiment = focus-8;
-        else if (selection.ready()) {
-            experiment = static_cast<unsigned>(*selection.experiment+1);
-            preview = {"RUNNING EXPERIMENT",{}};
-            preview_pending = true;
-            diagnostic = options.diagnostic;
-            enter_chamber(*selection.room);
-        }
+    const auto activate = [&](int item) {
+        if (!selection.activate(item)) return;
+        experiment = static_cast<unsigned>(*selection.experiment+1);
+        preview = {"RUNNING EXPERIMENT",{}};
+        preview_page = 0;
+        preview_pending = true;
+        diagnostic = options.diagnostic;
+        enter_chamber(*selection.room);
     };
     while (running) {
         const auto now = Clock::now();
@@ -152,10 +155,7 @@ void run(const Options& options) {
                 event.button.button == SDL_BUTTON_LEFT) {
                 int width, height;
                 SDL_GetWindowSize(window.get(),&width,&height);
-                if (const auto index = menu_hit(width,height,event.button.x,event.button.y)) {
-                    selection.focus = *index;
-                    activate();
-                }
+                if (const auto index = menu_hit(width,height,event.button.x,event.button.y)) activate(*index);
                 continue;
             }
             if (screen == Screen::chamber && free && event.type == SDL_MOUSEBUTTONDOWN &&
@@ -175,20 +175,13 @@ void run(const Options& options) {
                 continue;
             }
             if (screen == Screen::menu) {
-                auto& focus = selection.focus;
-                if (key == SDLK_TAB) {
-                    if (focus < 8) focus += 8;
-                    else if (focus < start_item) focus = start_item;
-                    else focus = selection.room.value_or(0);
-                } else if (focus == start_item && (key == SDLK_UP || key == SDLK_LEFT)) {
-                    focus = selection.experiment.value_or(0)+8;
-                } else if (focus < start_item) {
-                    if (key == SDLK_UP && focus%8 > 0) --focus;
-                    else if (key == SDLK_DOWN) focus = focus%8 == 7 ? start_item : focus+1;
-                    else if (key == SDLK_LEFT && focus >= 8) focus -= 8;
-                    else if (key == SDLK_RIGHT && focus < 8) focus += 8;
-                }
-                if (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE) activate();
+                if (key == SDLK_TAB) selection.navigate(MenuMove::tab);
+                else if (key == SDLK_UP) selection.navigate(MenuMove::up);
+                else if (key == SDLK_DOWN) selection.navigate(MenuMove::down);
+                else if (key == SDLK_LEFT) selection.navigate(MenuMove::left);
+                else if (key == SDLK_RIGHT) selection.navigate(MenuMove::right);
+                else if (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_SPACE)
+                    activate(selection.focus);
                 continue;
             }
             if (key == SDLK_g && experiment) {
@@ -196,8 +189,12 @@ void run(const Options& options) {
                 SDL_SetRelativeMouseMode(screen == Screen::chamber && free ? SDL_TRUE : SDL_FALSE);
                 continue;
             }
-            if (screen == Screen::preview) continue;
-            if (key >= SDLK_1 && key <= SDLK_8) {
+            if (screen == Screen::preview) {
+                if (key == SDLK_LEFT && preview_page > 0) --preview_page;
+                if (key == SDLK_RIGHT && preview_page+1 < preview_pages(preview)) ++preview_page;
+                continue;
+            }
+            if (key >= SDLK_1 && key <= SDLK_3) {
                 enter_chamber(key-SDLK_1);
             } else if (key == SDLK_v) {
                 diagnostic = static_cast<Diagnostic>((static_cast<unsigned>(diagnostic)+1)%3);
@@ -247,7 +244,7 @@ void run(const Options& options) {
         }
         if (screen != Screen::chamber) {
             if (screen == Screen::menu) draw_menu(*dst,selection);
-            else draw_preview(*dst,experiment,preview);
+            else draw_preview(*dst,experiment,preview,preview_page);
             if (SDL_UpdateWindowSurface(window.get()) != 0) throw std::runtime_error(SDL_GetError());
             if (options.smoke) break;
             SDL_Delay(20);

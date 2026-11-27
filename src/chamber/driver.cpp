@@ -97,7 +97,7 @@ void help(bool interactive) {
                  " --seed N --objects N (TC-008) --view shaded|depth|wireframe\n";
     if (interactive)
         std::cout << "Select a room and a microscope experiment, then Start. --room or --mode opens a room directly.\n"
-                     "1-8 scenarios, V view, TAB scripted/free camera, F1 clip/noclip, WASD move, Q/E fly in noclip,"
+                     "1-3 rooms, V view, TAB scripted/free camera, F1 clip/noclip, WASD move, Q/E fly in noclip,"
                      " arrow keys or captured mouse look, M mouse capture, G experiment results, R reset, Esc return to menu.\n";
     else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n"
                      "--damage TILE_EDGE [--predict-damage | --raster-damage [--cache-projection | --index-projection | --adaptive-projection | --static-backdrop]] [--damage-trace PATH]\n"
