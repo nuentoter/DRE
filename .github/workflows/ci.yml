@@ -3,9 +3,18 @@ on: [push, pull_request]
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - build_type: Release
+            display: 'ON'
+          - build_type: Debug
+            display: 'OFF'
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y ninja-build libsdl2-dev
-      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - if: matrix.display == 'ON'
+        run: sudo apt-get install -y libsdl2-dev
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} -DDRE_DISPLAY=${{ matrix.display }}
       - run: cmake --build build
       - run: ctest --test-dir build --output-on-failure

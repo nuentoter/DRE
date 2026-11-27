@@ -23,3 +23,30 @@ if(DRE_DISPLAY)
   add_test(NAME software_framebuffer COMMAND dre_lab --smoke)
   set_tests_properties(software_framebuffer PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
 endif()
+
+add_library(dre_research STATIC
+  research/experiments/microscope.cpp
+  research/experiments/experiments.cpp
+  research/kernels/kernels.cpp)
+target_link_libraries(dre_research PUBLIC dre_core)
+target_include_directories(dre_research PUBLIC research/experiments PRIVATE research/kernels)
+target_compile_definitions(dre_research PRIVATE DRE_BUILD_TYPE="$<CONFIG>")
+target_compile_options(dre_research PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off -fno-lto)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+  set_source_files_properties(research/kernels/kernels.cpp PROPERTIES COMPILE_OPTIONS -fno-tree-vectorize)
+elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  set_source_files_properties(research/kernels/kernels.cpp PROPERTIES COMPILE_OPTIONS "-fno-vectorize;-fno-slp-vectorize")
+endif()
+
+add_executable(dre_microscope research/experiments/main.cpp)
+target_link_libraries(dre_microscope PRIVATE dre_research)
+foreach(id RANGE 1 8)
+  add_executable(dre_gen00${id} research/experiments/main.cpp)
+  target_compile_definitions(dre_gen00${id} PRIVATE DRE_EXPERIMENT=${id})
+  target_link_libraries(dre_gen00${id} PRIVATE dre_research)
+endforeach()
+
+add_test(NAME microscope_state_and_simd_tail COMMAND dre_microscope --size 103 --iterations 4 --warmup 1)
+add_test(NAME microscope_minimum_size COMMAND dre_microscope --size 1 --iterations 2 --warmup 0 --seed 0)
+add_test(NAME microscope_rejects_zero_iterations COMMAND dre_microscope --iterations 0)
+set_tests_properties(microscope_rejects_zero_iterations PROPERTIES WILL_FAIL TRUE)
