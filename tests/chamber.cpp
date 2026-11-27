@@ -48,6 +48,25 @@ void scenarios() {
             !equal(a.boxes.back().center,c.boxes.back().center),"stress seed");
 }
 
+void outdoor_rooms() {
+    const auto street = make_room(Room::street,Scenario::static_room,0,baseline_seed);
+    auto forest = make_room(Room::forest,Scenario::static_room,0,baseline_seed);
+    require(std::ranges::any_of(street.boxes,[](const Box& box) { return box.half_extent.y > 10; }),
+            "street should have tall buildings");
+    require(std::ranges::any_of(forest.surfaces,[](const Surface& surface) {
+        return !surface.emissive && surface.normal.y > .8 && surface.normal.y < .99;
+    }),"forest should have sloped ground");
+    require(std::ranges::count_if(forest.surfaces,[](const Surface& surface) { return surface.emissive; }) ==
+            static_cast<std::ptrdiff_t>(forest.lights.size()*48) && !forest.lights.empty(),
+            "forest should have luminous fruits and matching lights");
+    Reference renderer(160,120);
+    renderer.render(forest,room_state(Room::forest,Scenario::static_room,0));
+    const auto lit = image_checksum(renderer.pixels());
+    forest.lights.clear();
+    renderer.render(forest,room_state(Room::forest,Scenario::static_room,0));
+    require(lit != image_checksum(renderer.pixels()),"fruit must light visible surfaces");
+}
+
 void projection() {
     Reference reference(64,48);
     State state;
@@ -95,6 +114,7 @@ int main() {
     try {
         scenarios();
         projection();
+        outdoor_rooms();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

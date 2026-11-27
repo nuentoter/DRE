@@ -12,7 +12,8 @@ Vec3 operator*(Vec3 v, double scale) { return {v.x*scale, v.y*scale, v.z*scale};
 double dot(Vec3 a, Vec3 b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
 
 std::size_t Scene::payload_bytes() const {
-    return sizeof(Scene) + boxes.capacity()*sizeof(Box) + tiles.capacity()*sizeof(Tile);
+    return sizeof(Scene) + boxes.capacity()*sizeof(Box) + tiles.capacity()*sizeof(Tile)
+        + surfaces.capacity()*sizeof(Surface) + lights.capacity()*sizeof(LocalLight);
 }
 
 Scene make_scene(Scenario scenario, unsigned stress_objects, std::uint32_t seed) {

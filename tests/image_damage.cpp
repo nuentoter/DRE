@@ -1,5 +1,6 @@
 #include "dre/chamber/reference.hpp"
 #include "image_damage.hpp"
+#include "predicted_damage.hpp"
 
 #include <algorithm>
 #include <array>
@@ -36,6 +37,37 @@ void partial_tiles() {
     require(previous == current,"incorrect full damage copy");
 }
 
+void projected_edges() {
+    const TileGrid grid(127,93,16);
+    Reference renderer(grid.width,grid.height);
+    ImageDamage exact(grid);
+    State previous, current;
+    previous.camera = current.camera = {{0,0,0},0,0};
+    current.cube_angle = .8;
+    Scene scene;
+    scene.boxes.push_back({{100,0,3},{.42,.42,.42},{150,160,170},0,true});
+    require(predicted_damage(grid,scene,previous,current).tiles() == 0,"offscreen prediction");
+    scene.boxes[0].center = {1.8,0,2.8};
+    const auto edge = predicted_damage(grid,scene,previous,current);
+    require(edge.tiles() > 0 && edge.right == grid.columns && edge.tiles() < grid.tiles(),
+            "screen-edge projection");
+    renderer.render(scene,previous);
+    std::vector<std::uint32_t> output(renderer.pixels().begin(),renderer.pixels().end());
+    renderer.render(scene,current);
+    exact.discover(output,renderer.pixels());
+    require(!exact.tiles().empty() &&
+            std::ranges::all_of(exact.tiles(),[&](auto i) { return edge.covers(i,grid.columns); }),
+            "screen-edge missed damage");
+    copy_region(grid,edge,renderer.pixels(),output);
+    require(std::ranges::equal(output,renderer.pixels()),"screen-edge update");
+    scene.boxes[0].center = {.2,0,.4};
+    require(predicted_damage(grid,scene,previous,current).tiles() == grid.tiles(),"near-plane fallback");
+    scene.boxes[0].center.z = -4;
+    require(predicted_damage(grid,scene,previous,current).tiles() == 0,"behind-camera box");
+    current.moving.power = .4;
+    require(predicted_damage(grid,scene,previous,current).tiles() == grid.tiles(),"moving light fallback");
+}
+
 void scripted_replay() {
     const TileGrid grid(127,93,16);
     Reference renderer(grid.width,grid.height);
@@ -44,10 +76,13 @@ void scripted_replay() {
         const auto scene = make_scene(scenario);
         renderer.render(scene,sample(scenario,0));
         std::vector<std::uint32_t> previous(renderer.pixels().begin(),renderer.pixels().end());
+        auto predicted = previous;
+        auto old = sample(scenario,0);
         std::vector<bool> expected(grid.tiles());
         std::size_t changes = 0;
         for (unsigned tick = 1; tick <= 24; ++tick) {
-            renderer.render(scene,sample(scenario,tick));
+            const auto state = sample(scenario,tick);
+            renderer.render(scene,state);
             const auto current = renderer.pixels();
             std::fill(expected.begin(),expected.end(),false);
             for (std::size_t i = 0; i < current.size(); ++i) {
@@ -58,6 +93,12 @@ void scripted_replay() {
             require(damage.tiles().size() == std::size_t(std::ranges::count(expected,true)) &&
                     std::ranges::all_of(damage.tiles(),[&](auto tile) { return expected[tile]; }),
                     "discovery differs from independent per-pixel oracle");
+            const auto region = predicted_damage(grid,scene,old,state);
+            require(std::ranges::all_of(damage.tiles(),[&](auto i) { return region.covers(i,grid.columns); }),
+                    "script prediction missed dirty tiles");
+            copy_region(grid,region,current,predicted);
+            require(std::ranges::equal(predicted,current),"script prediction left stale pixels");
+            old = state;
             damage.copy_dirty(current,previous);
             require(std::ranges::equal(previous,current),"script left stale output pixels");
             changes += damage.tiles().size();
@@ -71,6 +112,7 @@ void scripted_replay() {
 int main() {
     try {
         partial_tiles();
+        projected_edges();
         scripted_replay();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

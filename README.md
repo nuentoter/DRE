@@ -32,7 +32,7 @@ Configure a separate build with `-DDRE_DISPLAY=OFF` to build without SDL2. Use `
 ./build/dre_chamber_bench --mode TC-007 --size 320x240 --frames 101
 ```
 
-Choose one room and one microscope experiment, then click **Start**. You can also select rows with the arrow keys and **Enter**, then press **Tab** to focus **Start**. Move with **WASD**, look with the mouse, and press **G** for experiment results or **Esc** for the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
+Choose one room and one microscope experiment, then click **Start**. The first two rooms are [Crowded Street and Applelight Forest](docs/research/chamber/OUTDOOR_ROOMS.md). You can also select rows with the arrow keys and **Enter**, then press **Tab** to focus **Start**. Move with **WASD**, look with the mouse, and press **G** for experiment results or **Esc** for the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
 
 ## GFX-001 · Persistent tile replay
 
@@ -50,3 +50,11 @@ The replay compares complete repaint with scan-based invalidation at 1366×768. 
 ```
 
 The benchmark times rendering, full copy, exact damage discovery and dirty-tile copy separately. The optional trace records coverage and checksums per transition. [Fixture and methodology](docs/research/CHAMBER_DAMAGE.md)
+
+## GFX-003 · Projected damage
+
+```sh
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --predict-damage --frames 480
+```
+
+The benchmark checks projected damage against every exact dirty tile and times prediction and copying separately. [Fixture and methodology](docs/research/PROJECTED_DAMAGE.md)

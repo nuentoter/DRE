@@ -17,7 +17,7 @@ using namespace dre;
 using namespace chamber;
 
 void overlay(SDL_Surface& dst, const Scene& scene, const Reference& reference, const Work& work,
-             Scenario scenario, Diagnostic diagnostic, bool free, double interval, double render_ms, bool has_experiment) {
+             Room room, Scenario scenario, Diagnostic diagnostic, bool free, double interval, double render_ms, bool has_experiment) {
     const auto foreground = SDL_MapRGB(dst.format,225,236,237);
     const auto background = SDL_MapRGB(dst.format,14,21,27);
     SDL_Rect panel{4,4,std::min(dst.w-4,312),has_experiment ? 76 : 64};
@@ -25,14 +25,17 @@ void overlay(SDL_Surface& dst, const Scene& scene, const Reference& reference, c
     if (SDL_FillRect(&dst,&panel,background) != 0) throw std::runtime_error(SDL_GetError());
     char line[128];
     constexpr const char* views[]{"SHADED","DEPTH","WIREFRAME"};
-    std::snprintf(line,sizeof(line),"CPU REFERENCE  TC-%03u  %s  %s",static_cast<unsigned>(scenario),
+    char room_name[32];
+    if (room == Room::chamber) std::snprintf(room_name,sizeof(room_name),"TC-%03u",static_cast<unsigned>(scenario));
+    else std::snprintf(room_name,sizeof(room_name),"%s",room == Room::street ? "STREET" : "FOREST");
+    std::snprintf(line,sizeof(line),"CPU REFERENCE  %s  %s  %s",room_name,
                   views[static_cast<unsigned>(diagnostic)],free ? "FREE" : "SCRIPT");
     label(dst,8,8,line,foreground);
     std::snprintf(line,sizeof(line),"FPS %.1f  FRAME %.2f MS  CPU %.2f MS",
                   interval > 0 ? 1000/interval : 0,interval,render_ms);
     label(dst,8,20,line,foreground);
-    std::snprintf(line,sizeof(line),"BOX %zu  TILE %zu  TRI %llu",
-                  scene.boxes.size(),scene.tiles.size(),static_cast<unsigned long long>(work.triangles_rasterized));
+    std::snprintf(line,sizeof(line),"BOX %zu  SURF %zu  TRI %llu",
+                  scene.boxes.size(),scene.tiles.size()+scene.surfaces.size(),static_cast<unsigned long long>(work.triangles_rasterized));
     label(dst,8,32,line,foreground);
     std::snprintf(line,sizeof(line),"TEST %llu  COVER %llu  Z %llu",
                   static_cast<unsigned long long>(work.samples_tested),
@@ -70,8 +73,9 @@ void keyboard(Camera& camera, double seconds) {
 void run(const Options& options) {
     Reference reference(options.width,options.height);
     auto scenario = options.scenario;
+    auto room = options.room;
     auto diagnostic = options.diagnostic;
-    auto scene = make_scene(scenario,options.objects,options.seed);
+    auto scene = make_room(room,scenario,options.objects,options.seed);
     SDL_SetHintWithPriority(SDL_HINT_FRAMEBUFFER_ACCELERATION,"0",SDL_HINT_OVERRIDE);
     if (SDL_Init(SDL_INIT_VIDEO) != 0) throw std::runtime_error(SDL_GetError());
     struct SdlLifetime { ~SdlLifetime() { SDL_Quit(); } } sdl;
@@ -96,15 +100,16 @@ void run(const Options& options) {
     bool running = true, free = true;
     if (options.direct && !options.smoke) SDL_SetRelativeMouseMode(SDL_TRUE);
     std::uint64_t tick = options.tick;
-    Camera camera = sample(scenario,tick).camera;
+    Camera camera = room_state(room,scenario,tick).camera;
     auto prior = Clock::now();
     double average_ms = 0;
     const auto enter_chamber = [&](int index) {
+        room = index == 0 ? Room::street : index == 1 ? Room::forest : Room::chamber;
         scenario = static_cast<Scenario>(index+1);
-        scene = make_scene(scenario,options.objects,options.seed);
+        scene = make_room(room,scenario,options.objects,options.seed);
         tick = options.tick;
         average_ms = 0;
-        camera = sample(scenario,tick).camera;
+        camera = room_state(room,scenario,tick).camera;
         free = true;
         SDL_SetRelativeMouseMode(SDL_TRUE);
         screen = Screen::chamber;
@@ -184,17 +189,17 @@ void run(const Options& options) {
                 diagnostic = static_cast<Diagnostic>((static_cast<unsigned>(diagnostic)+1)%3);
             } else if (key == SDLK_TAB) {
                 free = !free;
-                if (free) camera = sample(scenario,tick).camera;
+                if (free) camera = room_state(room,scenario,tick).camera;
                 SDL_SetRelativeMouseMode(free ? SDL_TRUE : SDL_FALSE);
             } else if (key == SDLK_m) {
                 const bool was_relative = SDL_GetRelativeMouseMode();
                 if (SDL_SetRelativeMouseMode(was_relative ? SDL_FALSE : SDL_TRUE) == 0 && !free) {
                     free = true;
-                    camera = sample(scenario,tick).camera;
+                    camera = room_state(room,scenario,tick).camera;
                 }
             } else if (key == SDLK_r) {
                 tick = options.tick;
-                camera = sample(scenario,tick).camera;
+                camera = room_state(room,scenario,tick).camera;
             }
         }
         if (!running) break;
@@ -216,7 +221,7 @@ void run(const Options& options) {
             SDL_Delay(20);
             continue;
         }
-        auto state = sample(scenario,tick++);
+        auto state = room_state(room,scenario,tick++);
         if (free) {
             keyboard(camera,seconds);
             state.camera = camera;
@@ -228,7 +233,7 @@ void run(const Options& options) {
             throw std::runtime_error(SDL_GetError());
         if (average_ms == 0) average_ms = render_ms;
         else average_ms = .9*average_ms+.1*ms;
-        overlay(*dst,scene,reference,work,scenario,diagnostic,free,average_ms,render_ms,experiment != 0);
+        overlay(*dst,scene,reference,work,room,scenario,diagnostic,free,average_ms,render_ms,experiment != 0);
         if (SDL_UpdateWindowSurface(window.get()) != 0) throw std::runtime_error(SDL_GetError());
         if (options.smoke) break;
     }

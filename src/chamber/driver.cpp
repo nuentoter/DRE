@@ -20,12 +20,19 @@ Options parse(int argc, char** argv, bool interactive) {
     for (int i = 1; i < argc; ++i) {
         const std::string_view name = argv[i];
         if (name == "--help") { options.help = true; continue; }
+        if (name == "--predict-damage" && !interactive) { options.predict_damage = true; continue; }
         if (name == "--smoke" && interactive) { options.smoke = true; continue; }
         if (++i == argc) throw std::invalid_argument("missing option value");
         const std::string_view value = argv[i];
         if (name == "--mode") {
             const auto id = value.starts_with("TC-") ? value.substr(3) : value;
             options.scenario = static_cast<Scenario>(number(id,1,8));
+            options.direct = interactive;
+        } else if (name == "--room") {
+            if (value == "street") options.room = Room::street;
+            else if (value == "forest") options.room = Room::forest;
+            else if (value == "chamber") options.room = Room::chamber;
+            else throw std::invalid_argument("room must be chamber, street or forest");
             options.direct = interactive;
         } else if (name == "--size") {
             const auto split = value.find('x');
@@ -51,6 +58,10 @@ Options parse(int argc, char** argv, bool interactive) {
             else throw std::invalid_argument("supported views are shaded, depth and wireframe");
         } else throw std::invalid_argument("unknown option: " + std::string(name));
     }
+    if (options.predict_damage && !options.damage_edge)
+        throw std::invalid_argument("--predict-damage requires --damage");
+    if (options.damage_edge && options.room != Room::chamber)
+        throw std::invalid_argument("damage studies use the frozen chamber");
     if (!options.damage_trace.empty() && !options.damage_edge)
         throw std::invalid_argument("--damage-trace requires --damage");
     if (options.damage_edge && !options.snapshot.empty())
@@ -59,13 +70,13 @@ Options parse(int argc, char** argv, bool interactive) {
 }
 
 void help(bool interactive) {
-    std::cout << "--mode TC-001..TC-008 --size WIDTHxHEIGHT --tick N"
+    std::cout << "--room chamber|street|forest --mode TC-001..TC-008 --size WIDTHxHEIGHT --tick N"
                  " --seed N --objects N (TC-008) --view shaded|depth|wireframe\n";
     if (interactive)
-        std::cout << "Select a room and a microscope experiment, then Start. --mode opens a room directly.\n"
+        std::cout << "Select a room and a microscope experiment, then Start. --room or --mode opens a room directly.\n"
                      "1-8 scenarios, V view, TAB scripted/free camera, WASD and Q/E move,"
                      " arrow keys or captured mouse look, M mouse capture, G experiment results, R reset, Esc return to menu.\n";
     else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n"
-                     "--damage TILE_EDGE --damage-trace PATH (optional per-frame CSV)\n";
+                     "--damage TILE_EDGE [--predict-damage] [--damage-trace PATH]\n";
 }
 } // namespace dre::chamber

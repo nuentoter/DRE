@@ -6,7 +6,8 @@
 - [ ] DRE-003 Graphics workloads for the computational microscope
   - [x] GFX-001 [Persistent 2D tile replay](docs/research/TILE_REPLAY.md)
   - [x] GFX-002 [Exact chamber image damage and output-copy costs](docs/research/CHAMBER_DAMAGE.md)
-  - [ ] GFX-003 Geometry-derived invalidation checked against exact image damage
+  - [x] GFX-003 [Geometry-derived invalidation checked against exact image damage](docs/research/PROJECTED_DAMAGE.md)
+  - [ ] GFX-004 Region-limited chamber rendering against full redraw
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry

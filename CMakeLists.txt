@@ -64,7 +64,7 @@ add_test(NAME microscope_minimum_size COMMAND dre_microscope --size 1 --iteratio
 add_test(NAME microscope_rejects_zero_iterations COMMAND dre_microscope --iterations 0)
 set_tests_properties(microscope_rejects_zero_iterations PROPERTIES WILL_FAIL TRUE)
 
-add_library(dre_chamber_scene src/chamber/scene.cpp)
+add_library(dre_chamber_scene src/chamber/scene.cpp src/chamber/rooms.cpp)
 target_include_directories(dre_chamber_scene PUBLIC include)
 target_compile_options(dre_chamber_scene PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
 add_library(dre_chamber_reference src/chamber/reference.cpp)
@@ -73,9 +73,13 @@ target_compile_options(dre_chamber_reference PRIVATE -Wall -Wextra -Wpedantic -f
 add_library(dre_chamber_driver STATIC src/chamber/driver.cpp)
 target_link_libraries(dre_chamber_driver PUBLIC dre_chamber_reference)
 target_compile_options(dre_chamber_driver PRIVATE -Wall -Wextra -Wpedantic)
+add_library(dre_chamber_prediction src/chamber/predicted_damage.cpp)
+target_include_directories(dre_chamber_prediction PUBLIC research/kernels src/chamber)
+target_link_libraries(dre_chamber_prediction PUBLIC dre_chamber_scene dre_research)
+target_compile_options(dre_chamber_prediction PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
 add_executable(dre_chamber_bench src/chamber/benchmark.cpp src/chamber/damage_benchmark.cpp)
 target_include_directories(dre_chamber_bench PRIVATE research/kernels)
-target_link_libraries(dre_chamber_bench PRIVATE dre_chamber_driver dre_research)
+target_link_libraries(dre_chamber_bench PRIVATE dre_chamber_driver dre_chamber_prediction)
 target_compile_definitions(dre_chamber_bench PRIVATE DRE_BUILD_TYPE="$<CONFIG>")
 target_compile_options(dre_chamber_bench PRIVATE -Wall -Wextra -Wpedantic)
 if(DRE_DISPLAY)
@@ -106,7 +110,10 @@ chamber_snapshot_test(TC-007 137 TC-007-t137.ppm)
 
 add_executable(dre_damage_tests tests/image_damage.cpp)
 target_include_directories(dre_damage_tests PRIVATE research/kernels)
-target_link_libraries(dre_damage_tests PRIVATE dre_chamber_reference dre_research)
+target_link_libraries(dre_damage_tests PRIVATE dre_chamber_reference dre_chamber_prediction)
 add_test(NAME chamber_damage_oracle COMMAND dre_damage_tests)
 add_test(NAME chamber_damage_benchmark COMMAND dre_chamber_bench --mode TC-002 --size 127x93
   --damage 16 --frames 4 --warmup 2 --damage-trace ${CMAKE_CURRENT_BINARY_DIR}/damage-test.csv)
+
+add_test(NAME chamber_predicted_damage_benchmark COMMAND dre_chamber_bench --mode TC-002 --size 127x93
+  --damage 16 --predict-damage --frames 20 --warmup 2)

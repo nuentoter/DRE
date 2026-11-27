@@ -12,7 +12,7 @@
 namespace dre::chamber {
 namespace {
 
-constexpr std::array chamber_names{"STATIC ROOM", "CUBE", "CAMERA", "MOVING LIGHT",
+constexpr std::array chamber_names{"CROWDED STREET", "APPLELIGHT FOREST", "CAMERA", "MOVING LIGHT",
     "CAMERA AND CUBE", "CUBE AND LIGHT", "FULL DYNAMICS", "STRESS TEST"};
 constexpr std::array experiment_names{"SCALAR MATH", "FLOAT VS FIXED", "MEMORY ACCESS", "BRANCHING",
     "SCALAR VS SSE2", "AOS VS SOA", "INCREMENTAL", "MEMOIZATION"};
@@ -85,8 +85,10 @@ void draw_menu(SDL_Surface& dst, const Selection& selection) {
             fill(dst,&marker,page.accent);
         }
         char text[40];
-        std::snprintf(text,sizeof(text),"%s-%03d %s",chamber ? "TC" : "GEN",row+1,
-                      chamber ? chamber_names[row] : experiment_names[row]);
+        if (chamber && row < 2)
+            std::snprintf(text,sizeof(text),"%d  %s",row+1,chamber_names[row]);
+        else std::snprintf(text,sizeof(text),"%s-%03d %s",chamber ? "TC" : "GEN",row+1,
+                           chamber ? chamber_names[row] : experiment_names[row]);
         page.write(12+156*(i/8),56+17*row,text,page.text);
     }
     const auto button = page.layout.item(start_item);

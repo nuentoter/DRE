@@ -1,4 +1,5 @@
 #include "dre/chamber/reference.hpp"
+#include "view_geometry.hpp"
 
 #include <algorithm>
 #include <array>
@@ -27,18 +28,23 @@ bool top_left(Screen a, Screen b) {
     return b.y < a.y || (b.y == a.y && b.x > a.x);
 }
 
-std::uint32_t shade(Color color, Vec3 at, Vec3 normal, const Light& stationary, const Light& moving) {
+std::uint32_t shade(Color color, Vec3 at, Vec3 normal, const Light& stationary, const Light& moving,
+                    std::span<const LocalLight> locals) {
     double channels[3]{.29,.30,.34};
-    for (const auto& light : {stationary, moving}) {
-        if (light.power == 0) continue;
+    const auto illuminate = [&](const Light& light, double radius_squared) {
+        if (light.power == 0) return;
         const auto offset = light.position-at;
         const double distance_squared = dot(offset, offset);
+        if (distance_squared >= radius_squared) return;
         const double diffuse = light.power * std::max(0.0, dot(offset,normal)) /
             (std::sqrt(std::max(distance_squared, 1e-9))*(1+.038*distance_squared));
         channels[0] += light.color.r*diffuse/255;
         channels[1] += light.color.g*diffuse/255;
         channels[2] += light.color.b*diffuse/255;
-    }
+    };
+    illuminate(stationary,INFINITY);
+    illuminate(moving,INFINITY);
+    for (const auto& local : locals) illuminate(local.light,local.radius*local.radius);
     const auto channel = [](int value, double intensity) {
         return static_cast<std::uint32_t>(std::clamp(value*intensity+.5,0.0,255.0));
     };
@@ -53,13 +59,13 @@ class Frame {
     const Camera& camera;
     const Light& stationary;
     const Light& moving;
+    std::span<const LocalLight> locals;
     Diagnostic mode;
-    Vec3 right, up, forward;
-    double ty, tx;
+    ViewGeometry view;
 
     Screen project(Vec3 p) const {
-        const double nx = std::clamp(p.x/(p.z*tx),-1.0,1.0);
-        const double ny = std::clamp(p.y/(p.z*ty),-1.0,1.0);
+        const double nx = std::clamp(p.x/(p.z*view.tx),-1.0,1.0);
+        const double ny = std::clamp(p.y/(p.z*view.ty),-1.0,1.0);
         return {std::llround((nx+1)*.5*width*subpixel),
                 std::llround((1-ny)*.5*height*subpixel), 1/p.z};
     }
@@ -115,28 +121,21 @@ public:
     Frame(unsigned w, unsigned h, std::span<std::uint32_t> p, std::span<float> d,
           const Scene& scene, const State& state, Diagnostic diagnostic)
         : width(w), height(h), pixels(p), depth(d), camera(state.camera),
-          stationary(scene.stationary), moving(state.moving), mode(diagnostic) {
-        const auto sy = std::sin(camera.yaw), cy = std::cos(camera.yaw);
-        const auto sp = std::sin(camera.pitch), cp = std::cos(camera.pitch);
-        right = {cy,0,-sy};
-        up = {-sy*sp,cp,-cy*sp};
-        forward = {sy*cp,sp,cy*cp};
-        ty = std::tan(camera.vertical_fov/2);
-        tx = ty*width/height;
-    }
+          stationary(scene.stationary), moving(state.moving), locals(scene.lights), mode(diagnostic),
+          view(camera,width,height) {}
 
-    void face(const Quad& points, Vec3 center, Vec3 normal, Color color) {
+    void face(std::span<const Vec3> points, Vec3 center, Vec3 normal, Color color, bool emissive = false) {
         ++work.faces_submitted;
         if (dot(camera.position-center,normal) <= 0) { ++work.faces_culled; return; }
         std::array<Vec3, 12> in{}, out{};
-        unsigned count = 4;
+        unsigned count = points.size();
         for (unsigned i = 0; i < count; ++i) {
             const auto p = points[i]-camera.position;
-            in[i] = {dot(right,p),dot(up,p),dot(forward,p)};
+            in[i] = view.to_view(p);
         }
 
         // Each convex-plane cut adds at most one vertex.
-        const Vec3 normals[]{{0,0,1},{0,0,-1},{1,0,tx},{-1,0,tx},{0,1,ty},{0,-1,ty}};
+        const Vec3 normals[]{{0,0,1},{0,0,-1},{1,0,view.tx},{-1,0,view.tx},{0,1,view.ty},{0,-1,view.ty}};
         const double offsets[]{-camera.near_z,camera.far_z,0,0,0,0};
         for (unsigned plane = 0; plane < 6; ++plane) {
             unsigned next = 0;
@@ -155,7 +154,10 @@ public:
             std::swap(in,out);
             count = next;
         }
-        const auto rgb = mode == Diagnostic::shaded ? shade(color,center,normal,stationary,moving) : background;
+        auto rgb = background;
+        if (mode == Diagnostic::shaded)
+            rgb = emissive ? 0xff000000u | (std::uint32_t(color.r)<<16) | (std::uint32_t(color.g)<<8) | color.b
+                           : shade(color,center,normal,stationary,moving,locals);
         const auto first = project(in[0]);
         auto second = project(in[1]);
         for (unsigned i = 2; i < count; ++i) {
@@ -166,19 +168,16 @@ public:
     }
 
     void box(const Box& box, double angle) {
-        const auto h = box.half_extent;
-        const auto s = angle != 0 ? std::sin(angle) : 0;
-        const auto c = angle != 0 ? std::cos(angle) : 1;
-        const auto rotate = [=](Vec3 p) { return Vec3{c*p.x+s*p.z,p.y,c*p.z-s*p.x}; };
+        const YawRotation rotation(angle);
         std::array<Vec3,8> v;
-        for (unsigned i = 0; i < 8; ++i)
-            v[i] = box.center+rotate({i&1 ? h.x : -h.x, i&2 ? h.y : -h.y, i&4 ? h.z : -h.z});
+        for (unsigned i = 0; i < 8; ++i) v[i] = box_corner(box,rotation,i);
         constexpr unsigned indices[6][4]{{0,4,6,2},{1,3,7,5},{0,1,5,4},
                                          {2,6,7,3},{0,2,3,1},{4,5,7,6}};
         constexpr Vec3 normals[]{{-1,0,0},{1,0,0},{0,-1,0},{0,1,0},{0,0,-1},{0,0,1}};
         for (unsigned f = 0; f < 6; ++f) {
             const auto& i = indices[f];
-            face({v[i[0]],v[i[1]],v[i[2]],v[i[3]]}, (v[i[0]]+v[i[2]])*.5, rotate(normals[f]), box.color);
+            face(Quad{v[i[0]],v[i[1]],v[i[2]],v[i[3]]}, (v[i[0]]+v[i[2]])*.5,
+                 rotation.apply(normals[f]), box.color, box.emissive);
         }
     }
 };
@@ -203,8 +202,12 @@ Work Reference::render(const Scene& scene, const State& state, Diagnostic mode) 
     for (const auto& box : scene.boxes) frame.box(box,box_yaw(box,state));
     for (const auto& tile : scene.tiles) {
         const auto p = tile.center;
-        frame.face({p+Vec3{-.5,0,-.5},p+Vec3{-.5,0,.5},p+Vec3{.5,0,.5},p+Vec3{.5,0,-.5}},
+        frame.face(Quad{p+Vec3{-.5,0,-.5},p+Vec3{-.5,0,.5},p+Vec3{.5,0,.5},p+Vec3{.5,0,-.5}},
                    p,{0,1,0},tile.color);
+    }
+    for (const auto& surface : scene.surfaces) {
+        const auto& p = surface.vertices;
+        frame.face(p,(p[0]+p[1]+p[2])*(1.0/3),surface.normal,surface.color,surface.emissive);
     }
     if (mode == Diagnostic::depth) {
         for (std::size_t i = 0; i < pixels_.size(); ++i) {
