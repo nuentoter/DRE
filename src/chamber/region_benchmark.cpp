@@ -64,7 +64,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
     std::unique_ptr<StaticBackdrop> backdrop;
     if (options.static_backdrop) {
         restored = std::make_unique<Reference>(grid.width,grid.height);
-        backdrop = std::make_unique<StaticBackdrop>();
+        backdrop = std::make_unique<StaticBackdrop>(options.backdrop_tiles);
     }
     std::vector<Sample> samples;
     samples.reserve(options.frames);
@@ -171,7 +171,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                     restored->render(scene,initial,options.diagnostic);
                     std::optional<StaticBackdrop> fresh_backdrop;
                     backdrop_cold.push_back(elapsed([&] {
-                        fresh_backdrop.emplace();
+                        fresh_backdrop.emplace(options.backdrop_tiles);
                         restored->render_backdrop_region(scene,current,region,options.diagnostic,*fresh_backdrop);
                     }));
                     if (!std::ranges::equal(control.pixels(),restored->pixels()) || !same_depth(control,*restored))
@@ -215,6 +215,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         if (cached) out << ",cached_ns,cache_use";
         if (spatial) out << ",index_build_ns,lookup_ns,submitted_static";
         if (restored) out << ",backdrop_ns,backdrop_use,backdrop_build_ns,restore_ns,animated_ns,restored_pixels";
+        if (options.backdrop_tiles) out << ",tile_hits,tile_misses,tile_evictions";
         out << '\n';
         const auto profile_values = [&](const RasterProfile& p) {
             out << ',' << p.clear_ns << ',' << p.geometry_ns << ',' << p.raster_ns << ',' << p.diagnostic_ns;
@@ -235,6 +236,8 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                 const auto& m = s.backdrop_metrics;
                 out << ',' << s.backdrop_ns << ',' << usage_names[static_cast<unsigned>(s.backdrop_use)]
                     << ',' << m.build_ns << ',' << m.restore_ns << ',' << m.animated_ns << ',' << m.restored_pixels;
+                if (options.backdrop_tiles)
+                    out << ',' << m.tile_hits << ',' << m.tile_misses << ',' << m.evictions;
             }
             out << '\n';
         }
@@ -286,7 +289,9 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                      "backdrop_median_animated_ns,backdrop_median_samples_tested,"
                      "backdrop_cold_trials,backdrop_cold_builds,backdrop_cold_median_build_ns,"
                      "backdrop_cold_median_ns,backdrop_cold_p95_ns,backdrop_cold_p99_ns";
-    const auto id = restored ? "GFX-008" : policy == ProjectionPolicy::adaptive ? "GFX-007" :
+    if (options.backdrop_tiles)
+        std::cout << ",tile_slots,tile_hits,tile_misses,tile_evictions";
+    const auto id = options.backdrop_tiles ? "GFX-009" : restored ? "GFX-008" : policy == ProjectionPolicy::adaptive ? "GFX-007" :
                     spatial ? "GFX-006" : cached ? "GFX-005" : "GFX-004";
     std::cout << '\n' << std::setprecision(12) << id << ",v1,TC-00" << static_cast<unsigned>(options.scenario)
               << ',' << views[static_cast<unsigned>(options.diagnostic)] << ',' << grid.width << ',' << grid.height
@@ -349,6 +354,15 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
             std::cout << ',';
             if (!backdrop_cold.empty()) std::cout << percentile(backdrop_cold,p);
         }
+    }
+    if (options.backdrop_tiles) {
+        const auto sum = [&](auto member) {
+            std::uint64_t count = 0;
+            for (const auto& s : samples) count += s.backdrop_metrics.*member;
+            return count;
+        };
+        std::cout << ',' << options.backdrop_tiles << ',' << sum(&BackdropMetrics::tile_hits)
+                  << ',' << sum(&BackdropMetrics::tile_misses) << ',' << sum(&BackdropMetrics::evictions);
     }
     std::cout << '\n';
     std::cout.flush();

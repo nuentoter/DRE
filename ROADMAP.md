@@ -13,7 +13,8 @@
   - [x] GFX-007 [Adaptive admission for indexed projection](docs/research/ADAPTIVE_PROJECTION.md)
   - [x] GFX-008 [Regional restore from a retained static color/depth backdrop](docs/research/STATIC_BACKDROP.md)
   - [x] MEM-001 [Three-plane backdrop restore kernels](docs/research/BACKDROP_COPY.md)
-  - [ ] GFX-009 Lazy static backdrop tiles with a bounded memory budget
+  - [x] GFX-009 [Lazy static backdrop tiles with a bounded memory budget](docs/research/LAZY_BACKDROP.md)
+  - [ ] GFX-010 Shared static projection for batches of missing backdrop tiles
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry

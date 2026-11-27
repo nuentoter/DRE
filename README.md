@@ -96,3 +96,12 @@ The first experiment measures ordered lookup of projected triangles. The second 
 ```
 
 The first experiment restores static color, depth and draw order in the predicted region before drawing animated boxes. The microscope compares two ways to copy those planes. [Backdrop methodology](docs/research/STATIC_BACKDROP.md), [copy methodology](docs/research/BACKDROP_COPY.md)
+
+## GFX-009 · Lazy backdrop tiles
+
+```sh
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --raster-damage \
+  --backdrop-tiles 32 --frames 64
+```
+
+The bounded candidate builds static tiles on demand and reports hits, misses, evictions, cold timing and byte-exact validation. [Fixture and methodology](docs/research/LAZY_BACKDROP.md)

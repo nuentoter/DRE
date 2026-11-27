@@ -57,7 +57,7 @@ public:
 
 struct BackdropMetrics {
     std::uint64_t build_ns{}, restore_ns{}, animated_ns{};
-    std::size_t restored_pixels{};
+    std::size_t restored_pixels{}, tile_hits{}, tile_misses{}, evictions{};
 };
 
 class StaticBackdrop {
@@ -67,7 +67,7 @@ class StaticBackdrop {
     BackdropMetrics metrics_{};
     friend class Reference;
 public:
-    StaticBackdrop();
+    explicit StaticBackdrop(unsigned tile_capacity = 0);
     ~StaticBackdrop();
     void invalidate();
     ProjectionUse last_use() const { return last_use_; }

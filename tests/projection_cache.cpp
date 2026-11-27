@@ -123,9 +123,9 @@ void adaptive_transitions() {
     require(cache.index_bytes() == bytes,"adaptive round trip discarded retained capacity");
 }
 
-void backdrop_depth_ties() {
+void backdrop_depth_ties(unsigned tile_budget) {
     Reference full(97,81), restored(97,81);
-    StaticBackdrop backdrop;
+    StaticBackdrop backdrop(tile_budget);
     constexpr PixelRegion small{38,30,58,50};
     const Box moving_a{{0,0,4},{.8,.8,.8},{240,52,31},0,true};
     const Box moving_b{{0,0,4},{.8,.8,.8},{32,40,250},0,true};
@@ -162,6 +162,27 @@ void backdrop_depth_ties() {
     frame(small,ProjectionUse::built,1,Diagnostic::depth);
 }
 
+void lazy_tile_eviction() {
+    Reference full(71,69), reuse(71,69);
+    StaticBackdrop cache(1);
+    const auto scene = make_scene(Scenario::cube);
+    const auto state = sample(Scenario::cube,0);
+    full.render(scene,state,Diagnostic::wireframe);
+    reuse.render_backdrop_region(scene,state,{},Diagnostic::wireframe,cache);
+    for (const auto area : {PixelRegion{30,30,34,34},PixelRegion{69,67,71,69},PixelRegion{30,30,34,34}}) {
+        reuse.render_backdrop_region(scene,state,area,Diagnostic::wireframe,cache);
+        exact(full,reuse);
+        const auto blocks = area.left == 30 ? 4u : 1u;
+        require(cache.metrics().tile_misses == blocks && cache.metrics().tile_hits == 0,
+                "unexpected tile reuse with a one-slot cache");
+    }
+    reuse.render_backdrop_region(scene,state,{69,67,71,69},Diagnostic::wireframe,cache);
+    require(cache.metrics().evictions == 1,"missing LRU eviction");
+    reuse.render_backdrop_region(scene,state,{69,67,71,69},Diagnostic::wireframe,cache);
+    require(cache.metrics().tile_hits == 1 && cache.metrics().tile_misses == 0,"edge tile hit lost");
+    exact(full,reuse);
+}
+
 } // namespace
 
 int main() {
@@ -170,7 +191,9 @@ int main() {
         order_and_invalidation(ProjectionPolicy::indexed);
         ordered_lookup();
         adaptive_transitions();
-        backdrop_depth_ties();
+        backdrop_depth_ties(0);
+        backdrop_depth_ties(4);
+        lazy_tile_eviction();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

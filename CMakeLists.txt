@@ -155,3 +155,5 @@ target_link_libraries(dre_backdrop_copy PRIVATE dre_research)
 add_test(NAME microscope_backdrop_copy COMMAND dre_backdrop_copy --size 17 --warmup 0 --iterations 2)
 add_test(NAME chamber_static_backdrop_benchmark COMMAND dre_chamber_bench --mode TC-002
   --size 127x93 --damage 16 --raster-damage --static-backdrop --frames 25 --warmup 2)
+add_test(NAME chamber_lazy_backdrop_benchmark COMMAND dre_chamber_bench --mode TC-002
+  --size 127x93 --damage 16 --raster-damage --backdrop-tiles 4 --frames 25 --warmup 2)

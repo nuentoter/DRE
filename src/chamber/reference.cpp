@@ -133,14 +133,20 @@ public:
         for (auto y = y0; y <= y1; ++y) {
             auto e0 = row[0], e1 = row[1], e2 = row[2];
             auto index = std::size_t(y)*width+x0;
-            for (auto x = x0; x <= x1; ++x, ++index, e0+=dx[0], e1+=dx[1], e2+=dx[2]) {
+            std::size_t owner_index = 0;
+            if constexpr (track_owner) {
+                if (output_stride)
+                    index = std::size_t(y-output_top)*output_stride+x0-output_left;
+                owner_index = owner_stride ? std::size_t(y-region.top)*owner_stride+x0-region.left : index;
+            }
+            for (auto x = x0; x <= x1; ++x, ++index, e0+=dx[0], e1+=dx[1], e2+=dx[2], ++owner_index) {
                 if ((e0+bias[0]) < 0 || (e1+bias[1]) < 0 || (e2+bias[2]) < 0) continue;
                 ++work.samples_covered;
                 const auto reciprocal = float(e0*z0 + e1*z1 + e2*z2);
                 if constexpr (track_owner) {
                     if (reciprocal < depth[index] ||
-                        (reciprocal == depth[index] && (reciprocal == 0 || submission >= owners[index]))) continue;
-                    owners[index] = submission;
+                        (reciprocal == depth[index] && (reciprocal == 0 || submission >= owners[owner_index]))) continue;
+                    owners[owner_index] = submission;
                 } else if (reciprocal <= depth[index]) continue;
                 ++work.depth_writes;
                 depth[index] = reciprocal;
@@ -157,6 +163,7 @@ public:
 public:
     Work work;
     std::span<std::uint32_t> owners;
+    unsigned output_stride = 0, output_left = 0, output_top = 0, owner_stride = 0;
     std::uint32_t submission = 0;
     std::vector<ProjectedTriangle>* capture = nullptr;
     std::size_t capacity_limit = 0;
@@ -448,13 +455,21 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
 }
 
 struct StaticBackdrop::Storage {
+    static constexpr unsigned edge = 32;
+    static constexpr unsigned missing = UINT32_MAX;
+    struct Slot { unsigned tile; std::uint64_t last; };
     std::optional<ProjectionKey> observed, saved;
     std::vector<std::uint32_t> color, order, scratch, animated;
     std::vector<float> depth;
+    std::vector<unsigned> positions;
+    std::vector<Slot> slots;
+    const unsigned capacity;
+    std::uint64_t access = 0;
     bool force_full = false;
+    explicit Storage(unsigned capacity) : capacity(std::min(capacity,512u)) {}
 };
 
-StaticBackdrop::StaticBackdrop() : storage(std::make_unique<Storage>()) {}
+StaticBackdrop::StaticBackdrop(unsigned tile_capacity) : storage(std::make_unique<Storage>(tile_capacity)) {}
 StaticBackdrop::~StaticBackdrop() = default;
 void StaticBackdrop::invalidate() {
     storage->observed.reset();
@@ -465,7 +480,8 @@ void StaticBackdrop::invalidate() {
 }
 std::size_t StaticBackdrop::payload_bytes() const {
     return sizeof(Storage) + sizeof(std::uint32_t)*(storage->color.capacity()+storage->order.capacity()+
-           storage->scratch.capacity()+storage->animated.capacity()) + sizeof(float)*storage->depth.capacity();
+           storage->scratch.capacity()+storage->animated.capacity()) + sizeof(float)*storage->depth.capacity()
+           + sizeof(unsigned)*storage->positions.capacity()+sizeof(Storage::Slot)*storage->slots.capacity();
 }
 
 Work Reference::render_backdrop_region(const Scene& scene, const State& state, PixelRegion region,
@@ -491,42 +507,120 @@ Work Reference::render_backdrop_region(const Scene& scene, const State& state, P
         return render_region(scene,state,region,mode);
     }
 
-    if (data.saved != key) {
-        const auto start = Clock::now();
-        data.saved.reset();
-        try {
-            data.color.assign(pixels_.size(),background);
-            data.depth.assign(pixels_.size(),0.f);
-            data.order.assign(pixels_.size(),UINT32_MAX);
-            data.scratch.resize(pixels_.size());
-            data.animated.clear();
-            Frame<true> static_frame(width_,height_,data.color,data.depth,scene,state,mode,whole,nullptr);
-            static_frame.owners = data.order;
-            for (std::uint32_t i = 0; i < scene.boxes.size(); ++i) {
-                if (scene.boxes[i].animated) data.animated.push_back(i);
-                else {
-                    static_frame.submission = i;
-                    static_frame.box(scene.boxes[i],0);
-                }
-            }
-            static_frame.submission = static_cast<std::uint32_t>(scene.boxes.size());
-            draw_surfaces(static_frame,scene);
-            data.saved = key;
-        } catch (const std::bad_alloc&) {
-            backdrop.last_use_ = ProjectionUse::bypassed;
-            return render_region(scene,state,region,mode);
+    const auto static_geometry = [&](auto& frame) {
+        for (std::uint32_t i = 0; i < scene.boxes.size(); ++i) {
+            if (scene.boxes[i].animated) continue;
+            frame.submission = i;
+            frame.box(scene.boxes[i],0);
         }
-        backdrop.metrics_.build_ns = elapsed_ns(start,Clock::now());
-        backdrop.last_use_ = ProjectionUse::built;
-    } else backdrop.last_use_ = ProjectionUse::reused;
+        frame.submission = static_cast<std::uint32_t>(scene.boxes.size());
+        draw_surfaces(frame,scene);
+    };
+    using Store = StaticBackdrop::Storage;
+    constexpr auto edge = Store::edge;
+    constexpr auto tile_pixels = edge*edge;
+    const auto columns = (width_+edge-1)/edge;
+    auto& metrics = backdrop.metrics_;
+    backdrop.last_use_ = ProjectionUse::reused;
+    try {
+        if (data.saved != key) {
+            const auto start = Clock::now();
+            data.saved.reset();
+            data.animated.clear();
+            for (std::uint32_t i = 0; i < scene.boxes.size(); ++i)
+                if (scene.boxes[i].animated) data.animated.push_back(i);
+            if (data.capacity) {
+                const auto count = columns*((height_+edge-1)/edge);
+                const auto slots = std::min(data.capacity,count);
+                data.positions.assign(count,Store::missing);
+                data.slots.clear();
+                data.slots.reserve(slots);
+                data.access = 0;
+                data.color.resize(slots*tile_pixels);
+                data.depth.resize(slots*tile_pixels);
+                data.order.resize(slots*tile_pixels);
+            } else {
+                data.color.assign(pixels_.size(),background);
+                data.depth.assign(pixels_.size(),0.f);
+                data.order.assign(pixels_.size(),UINT32_MAX);
+                Frame<true> static_frame(width_,height_,data.color,data.depth,scene,state,mode,whole,nullptr);
+                static_frame.owners = data.order;
+                static_geometry(static_frame);
+            }
+            data.saved = key;
+            metrics.build_ns = elapsed_ns(start,Clock::now());
+            backdrop.last_use_ = ProjectionUse::built;
+        }
+        data.scratch.resize(data.capacity ? region.pixels() : pixels_.size());
+    } catch (const std::bad_alloc&) {
+        backdrop.last_use_ = ProjectionUse::bypassed;
+        return render_region(scene,state,region,mode);
+    }
 
-    const auto start = Clock::now();
-    restore_rows({data.color.data(),data.depth.data(),data.order.data()},
-                 {pixels_.data(),depth_.data(),data.scratch.data()},width_,region.left,region.top,
-                 region.right-region.left,region.bottom-region.top);
+    if (data.capacity) {
+        for (auto ty = region.top/edge; ty <= (region.bottom-1)/edge; ++ty) {
+            for (auto tx = region.left/edge; tx <= (region.right-1)/edge; ++tx) {
+                const auto tile = ty*columns+tx;
+                const PixelRegion area{tx*edge,ty*edge,std::min(width_,(tx+1)*edge),
+                                                               std::min(height_,(ty+1)*edge)};
+                auto slot = data.positions[tile];
+                if (slot == Store::missing) {
+                    const auto start = Clock::now();
+                    ++metrics.tile_misses;
+                    if (data.slots.size() == std::min<std::size_t>(data.capacity,data.positions.size())) {
+                        const auto oldest = std::ranges::min_element(data.slots,{},&Store::Slot::last);
+                        slot = static_cast<unsigned>(oldest-data.slots.begin());
+                        data.positions[oldest->tile] = Store::missing;
+                        *oldest = {tile,0};
+                        ++metrics.evictions;
+                    } else {
+                        slot = static_cast<unsigned>(data.slots.size());
+                        data.slots.push_back({tile,0});
+                    }
+                    const auto offset = slot*tile_pixels;
+                    auto color = std::span(data.color).subspan(offset,tile_pixels);
+                    auto depth = std::span(data.depth).subspan(offset,tile_pixels);
+                    auto order = std::span(data.order).subspan(offset,tile_pixels);
+                    std::ranges::fill(color,background);
+                    std::ranges::fill(depth,0.f);
+                    std::ranges::fill(order,UINT32_MAX);
+                    Frame<true> frame(width_,height_,color,depth,scene,state,mode,area,nullptr);
+                    frame.owners = order;
+                    frame.output_stride = edge;
+                    frame.output_left = area.left;
+                    frame.output_top = area.top;
+                    static_geometry(frame);
+                    data.positions[tile] = slot;
+                    metrics.build_ns += elapsed_ns(start,Clock::now());
+                } else ++metrics.tile_hits;
+                data.slots[slot].last = ++data.access;
+                const auto start = Clock::now();
+                const auto left = std::max(area.left,region.left);
+                const auto right = std::min(area.right,region.right);
+                const auto pitch = region.right-region.left;
+                for (auto y = std::max(area.top,region.top); y < std::min(area.bottom,region.bottom); ++y) {
+                    const auto src = slot*tile_pixels+(y-area.top)*edge+left-area.left;
+                    const auto dst = std::size_t(y)*width_+left;
+                    const auto rank = std::size_t(y-region.top)*pitch+left-region.left;
+                    std::copy_n(data.color.data()+src,right-left,pixels_.data()+dst);
+                    std::copy_n(data.depth.data()+src,right-left,depth_.data()+dst);
+                    std::copy_n(data.order.data()+src,right-left,data.scratch.data()+rank);
+                }
+                metrics.restore_ns += elapsed_ns(start,Clock::now());
+            }
+        }
+        if (metrics.tile_misses) backdrop.last_use_ = ProjectionUse::built;
+    } else {
+        const auto start = Clock::now();
+        restore_rows({data.color.data(),data.depth.data(),data.order.data()},
+                     {pixels_.data(),depth_.data(),data.scratch.data()},width_,region.left,region.top,
+                     region.right-region.left,region.bottom-region.top);
+        metrics.restore_ns = elapsed_ns(start,Clock::now());
+    }
     const auto restored = Clock::now();
     Frame<true> moving_frame(width_,height_,pixels_,depth_,scene,state,mode,region,nullptr);
     moving_frame.owners = data.scratch;
+    if (data.capacity) moving_frame.owner_stride = region.right-region.left;
     for (const auto index : data.animated) {
         const auto& box = scene.boxes[index];
         moving_frame.submission = index;
@@ -534,7 +628,6 @@ Work Reference::render_backdrop_region(const Scene& scene, const State& state, P
     }
     if (mode == Diagnostic::depth) depth_view(width_,region,state.camera,pixels_,depth_);
     const auto finish = Clock::now();
-    backdrop.metrics_.restore_ns = elapsed_ns(start,restored);
     backdrop.metrics_.animated_ns = elapsed_ns(restored,finish);
     backdrop.metrics_.restored_pixels = region.pixels();
     last_view_ = mode;

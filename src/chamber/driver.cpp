@@ -55,7 +55,10 @@ Options parse(int argc, char** argv, bool interactive) {
         else if (name == "--tick") options.tick = number(value,0,UINT64_MAX-20000);
         else if (name == "--frames" && !interactive) options.frames = number(value,1,10000);
         else if (name == "--warmup" && !interactive) options.warmup = number(value,0,10000);
-        else if (name == "--cache-cycle" && !interactive) options.cache_cycle = number(value,8,4096);
+        else if (name == "--backdrop-tiles" && !interactive) {
+            options.backdrop_tiles = number(value,1,512);
+            options.static_backdrop = true;
+        } else if (name == "--cache-cycle" && !interactive) options.cache_cycle = number(value,8,4096);
         else if (name == "--damage" && !interactive) options.damage_edge = number(value,1,128);
         else if (name == "--damage-trace" && !interactive) {
             if (value.empty()) throw std::invalid_argument("damage trace requires a filename");
@@ -101,6 +104,7 @@ void help(bool interactive) {
                      " arrow keys or captured mouse look, M mouse capture, G experiment results, R reset, Esc return to menu.\n";
     else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n"
                      "--damage TILE_EDGE [--predict-damage | --raster-damage [--cache-projection | --index-projection | --adaptive-projection | --static-backdrop]] [--damage-trace PATH]\n"
-                     "--cache-cycle N (TC-002 only; add camera/light changes in the last quarter)\n";
+                     "--cache-cycle N (TC-002 only; add camera/light changes in the last quarter)\n"
+                     "--backdrop-tiles N (1..512 slots, implies --static-backdrop)\n";
 }
 } // namespace dre::chamber
