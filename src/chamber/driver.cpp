@@ -20,6 +20,7 @@ Options parse(int argc, char** argv, bool interactive) {
     for (int i = 1; i < argc; ++i) {
         const std::string_view name = argv[i];
         if (name == "--help") { options.help = true; continue; }
+        if (name == "--cache-projection" && !interactive) { options.cache_projection = true; continue; }
         if (name == "--raster-damage" && !interactive) { options.raster_damage = true; continue; }
         if (name == "--predict-damage" && !interactive) { options.predict_damage = true; continue; }
         if (name == "--smoke" && interactive) { options.smoke = true; continue; }
@@ -59,6 +60,8 @@ Options parse(int argc, char** argv, bool interactive) {
             else throw std::invalid_argument("supported views are shaded, depth and wireframe");
         } else throw std::invalid_argument("unknown option: " + std::string(name));
     }
+    if (options.cache_projection && !options.raster_damage)
+        throw std::invalid_argument("--cache-projection requires --raster-damage");
     if ((options.predict_damage || options.raster_damage) && !options.damage_edge)
         throw std::invalid_argument("--predict-damage and --raster-damage require --damage");
     if (options.predict_damage && options.raster_damage)
@@ -80,6 +83,6 @@ void help(bool interactive) {
                      "1-8 scenarios, V view, TAB scripted/free camera, F1 clip/noclip, WASD move, Q/E fly in noclip,"
                      " arrow keys or captured mouse look, M mouse capture, G experiment results, R reset, Esc return to menu.\n";
     else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n"
-                     "--damage TILE_EDGE [--predict-damage | --raster-damage] [--damage-trace PATH]\n";
+                     "--damage TILE_EDGE [--predict-damage | --raster-damage [--cache-projection]] [--damage-trace PATH]\n";
 }
 } // namespace dre::chamber

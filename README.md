@@ -66,3 +66,12 @@ The benchmark checks projected damage against every exact dirty tile and times p
 ```
 
 The candidate clears and rasterizes only the predicted region, retaining the rest of the color and depth buffers. The benchmark requires bit-exact agreement with a full redraw on every frame. [Fixture and methodology](docs/research/REGIONAL_REDRAW.md)
+
+## GFX-005 · Cached static projection
+
+```sh
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --raster-damage \
+  --cache-projection --frames 240
+```
+
+The benchmark compares cached and uncached regional redraw with the full reference, including cold cache construction. [Fixture and methodology](docs/research/PROJECTION_CACHE.md)
