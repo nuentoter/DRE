@@ -9,7 +9,7 @@ int main(){
  for(unsigned i=0;i<130;++i){
  auto start=dre::Clock::now(); fb.pattern(i);
  auto end=dre::Clock::now();
- for(auto p:fb.pixels) checksum+=p;
+ for(auto p:fb.pixels()) checksum+=p;
  if(i>=10) times.push_back(std::chrono::duration<double,std::milli>(end-start).count());
  }
  std::cout<<"benchmark,width,height,samples,p50_ms,p95_ms,p99_ms,checksum\n";

@@ -4,6 +4,7 @@
 #include <fstream>
 #include <filesystem>
 #include <thread>
+#include <numeric>
 #include <stdexcept>
 #include <unistd.h>
 namespace dre {
@@ -18,11 +19,15 @@ Hardware hardware() {
  auto pages=sysconf(_SC_PHYS_PAGES), size=sysconf(_SC_PAGESIZE);
  if(pages>0 && size>0) h.ram_bytes=std::uint64_t(pages)*std::uint64_t(size);
  std::error_code ec;
- for(const auto& e:std::filesystem::directory_iterator("/sys/devices/system/cpu/cpu0/cache",ec)) {
+ std::vector<std::filesystem::path> paths;
+ for(auto it = std::filesystem::directory_iterator("/sys/devices/system/cpu/cpu0/cache",ec);
+     !ec && it != std::filesystem::directory_iterator(); it.increment(ec)) paths.push_back(it->path());
+ std::sort(paths.begin(), paths.end());
+ for(const auto& path:paths) {
   std::string level,type,capacity;
-  std::ifstream(e.path()/"level")>>level;
-  std::ifstream(e.path()/"type")>>type;
-  std::ifstream(e.path()/"size")>>capacity;
+  std::ifstream(path/"level")>>level;
+  std::ifstream(path/"type")>>type;
+  std::ifstream(path/"size")>>capacity;
   if(!level.empty()) h.caches+="L"+level+" "+type+" "+capacity+"; ";
  }
  return h;
@@ -30,14 +35,16 @@ Hardware hardware() {
 double percentile(std::vector<double> s,double p) {
  if(s.empty() || !std::isfinite(p) || p<0 || p>1) throw std::invalid_argument("percentile");
  std::sort(s.begin(),s.end());
- return s[static_cast<std::size_t>(p*(s.size()-1))];
+ if(p == .5) return std::midpoint(s[(s.size()-1)/2], s[s.size()/2]);
+ const auto rank = static_cast<std::size_t>(std::ceil(p*s.size()));
+ return s[rank ? rank-1 : 0];
 }
 Framebuffer::Framebuffer(unsigned w,unsigned h):width(w),height(h) {
  if(!w || !h || w>8192 || h>8192) throw std::invalid_argument("framebuffer dimensions");
- pixels.resize(std::size_t(w)*h);
+ storage.resize(std::size_t(w)*h);
 }
 void Framebuffer::pattern(unsigned phase) {
  for(unsigned y=0;y<height;++y) for(unsigned x=0;x<width;++x)
- pixels[std::size_t(y)*width+x]=0xff000000u|(((x+phase)&255u)<<16)|((y&255u)<<8)|((x^y)&255u);
+ storage[std::size_t(y)*width+x]=0xff000000u|(((x+phase)&255u)<<16)|((y&255u)<<8)|((x^y)&255u);
 }
 }
