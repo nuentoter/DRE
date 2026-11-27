@@ -1,0 +1,157 @@
+#include "driver.hpp"
+#include "overlay.hpp"
+#include "dre/core.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <iostream>
+#include <memory>
+#include <numbers>
+#include <stdexcept>
+
+namespace {
+using namespace dre;
+using namespace chamber;
+
+void overlay(SDL_Surface& dst, const Scene& scene, const Reference& reference, const Work& work,
+             Scenario scenario, Diagnostic diagnostic, bool free, double interval, double render_ms) {
+    const auto foreground = SDL_MapRGB(dst.format,225,236,237);
+    const auto background = SDL_MapRGB(dst.format,14,21,27);
+    SDL_Rect panel{4,4,std::min(dst.w-4,312),64};
+    if (panel.w <= 0) return;
+    if (SDL_FillRect(&dst,&panel,background) != 0) throw std::runtime_error(SDL_GetError());
+    char line[128];
+    constexpr const char* views[]{"SHADED","DEPTH","WIREFRAME"};
+    std::snprintf(line,sizeof(line),"CPU REFERENCE  TC-%03u  %s  %s",static_cast<unsigned>(scenario),
+                  views[static_cast<unsigned>(diagnostic)],free ? "FREE" : "SCRIPT");
+    label(dst,8,8,line,foreground);
+    std::snprintf(line,sizeof(line),"FPS %.1f  FRAME %.2f MS  CPU %.2f MS",
+                  interval > 0 ? 1000/interval : 0,interval,render_ms);
+    label(dst,8,20,line,foreground);
+    std::snprintf(line,sizeof(line),"BOX %zu  TILE %zu  TRI %llu",
+                  scene.boxes.size(),scene.tiles.size(),static_cast<unsigned long long>(work.triangles_rasterized));
+    label(dst,8,32,line,foreground);
+    std::snprintf(line,sizeof(line),"TEST %llu  COVER %llu  Z %llu",
+                  static_cast<unsigned long long>(work.samples_tested),
+                  static_cast<unsigned long long>(work.samples_covered),
+                  static_cast<unsigned long long>(work.depth_writes));
+    label(dst,8,44,line,foreground);
+    std::snprintf(line,sizeof(line),"MEM %.1f KIB  %uX%u",
+                  (scene.payload_bytes()+reference.payload_bytes())/1024.0,reference.width(),reference.height());
+    label(dst,8,56,line,foreground);
+}
+
+void look(Camera& camera, double x, double y) {
+    camera.yaw = std::remainder(camera.yaw+x,2*std::numbers::pi);
+    camera.pitch = std::clamp(camera.pitch+y,-1.55,1.55);
+}
+
+void keyboard(Camera& camera, double seconds) {
+    const auto* key = SDL_GetKeyboardState(nullptr);
+    const auto axis = [&](SDL_Scancode positive, SDL_Scancode negative) {
+        return int(key[positive])-int(key[negative]);
+    };
+    look(camera,1.6*seconds*axis(SDL_SCANCODE_RIGHT,SDL_SCANCODE_LEFT),
+         1.6*seconds*axis(SDL_SCANCODE_UP,SDL_SCANCODE_DOWN));
+    const double sy = std::sin(camera.yaw), cy = std::cos(camera.yaw);
+    const double sp = std::sin(camera.pitch), cp = std::cos(camera.pitch);
+    const Vec3 forward{sy*cp,sp,cy*cp}, right{cy,0,-sy};
+    const auto move = forward*axis(SDL_SCANCODE_W,SDL_SCANCODE_S)
+        + right*axis(SDL_SCANCODE_D,SDL_SCANCODE_A)
+        + Vec3{0,double(axis(SDL_SCANCODE_E,SDL_SCANCODE_Q)),0};
+    const auto length = std::sqrt(dot(move,move));
+    if (length > 0) camera.position = camera.position + move*(3*seconds/length);
+}
+
+void run(const Options& options) {
+    Reference reference(options.width,options.height);
+    auto scenario = options.scenario;
+    auto diagnostic = options.diagnostic;
+    auto scene = make_scene(scenario,options.objects,options.seed);
+    SDL_SetHintWithPriority(SDL_HINT_FRAMEBUFFER_ACCELERATION,"0",SDL_HINT_OVERRIDE);
+    if (SDL_Init(SDL_INIT_VIDEO) != 0) throw std::runtime_error(SDL_GetError());
+    struct SdlLifetime { ~SdlLifetime() { SDL_Quit(); } } sdl;
+    std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(
+        SDL_CreateWindow("DRE - The Throne Room",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
+                         options.width,options.height,0),SDL_DestroyWindow);
+    if (!window) throw std::runtime_error(SDL_GetError());
+    // SDL's preallocated surface API uses void*. Blitting only reads the owned ARGB buffer.
+    std::unique_ptr<SDL_Surface,decltype(&SDL_FreeSurface)> source(
+        SDL_CreateRGBSurfaceWithFormatFrom(const_cast<std::uint32_t*>(reference.pixels().data()),
+            options.width,options.height,32,options.width*4,SDL_PIXELFORMAT_ARGB8888),SDL_FreeSurface);
+    if (!source) throw std::runtime_error(SDL_GetError());
+
+    bool running = true, free = false;
+    std::uint64_t tick = options.tick;
+    Camera camera = sample(scenario,tick).camera;
+    auto prior = Clock::now();
+    double average_ms = 0;
+    while (running) {
+        const auto now = Clock::now();
+        const auto ms = std::chrono::duration<double,std::milli>(now-prior).count();
+        const auto seconds = std::min(.1,ms/1000);
+        prior = now;
+        SDL_Event event;
+        while (SDL_PollEvent(&event)) {
+            if (event.type == SDL_QUIT) running = false;
+            if (event.type == SDL_MOUSEMOTION && free && SDL_GetRelativeMouseMode())
+                look(camera,event.motion.xrel*.003,-event.motion.yrel*.003);
+            if (event.type != SDL_KEYDOWN || event.key.repeat) continue;
+            const auto key = event.key.keysym.sym;
+            if (key == SDLK_ESCAPE) running = false;
+            else if (key >= SDLK_1 && key <= SDLK_8) {
+                scenario = static_cast<Scenario>(key-SDLK_1+1);
+                scene = make_scene(scenario,options.objects,options.seed);
+                tick = options.tick;
+                free = false;
+                SDL_SetRelativeMouseMode(SDL_FALSE);
+            } else if (key == SDLK_v) {
+                diagnostic = static_cast<Diagnostic>((static_cast<unsigned>(diagnostic)+1)%3);
+            } else if (key == SDLK_TAB) {
+                free = !free;
+                if (free) camera = sample(scenario,tick).camera;
+                else SDL_SetRelativeMouseMode(SDL_FALSE);
+            } else if (key == SDLK_m) {
+                const bool was_relative = SDL_GetRelativeMouseMode();
+                if (SDL_SetRelativeMouseMode(was_relative ? SDL_FALSE : SDL_TRUE) == 0 && !free) {
+                    free = true;
+                    camera = sample(scenario,tick).camera;
+                }
+            } else if (key == SDLK_r) {
+                tick = options.tick;
+                camera = sample(scenario,tick).camera;
+            }
+        }
+        if (!running) break;
+        auto state = sample(scenario,tick++);
+        if (free) {
+            keyboard(camera,seconds);
+            state.camera = camera;
+        }
+        const auto start = Clock::now();
+        const auto work = reference.render(scene,state,diagnostic);
+        const auto render_ms = std::chrono::duration<double,std::milli>(Clock::now()-start).count();
+        auto* dst = SDL_GetWindowSurface(window.get());
+        if (!dst || SDL_BlitSurface(source.get(),nullptr,dst,nullptr) != 0)
+            throw std::runtime_error(SDL_GetError());
+        if (average_ms == 0) average_ms = render_ms;
+        else average_ms = .9*average_ms+.1*ms;
+        overlay(*dst,scene,reference,work,scenario,diagnostic,free,average_ms,render_ms);
+        if (SDL_UpdateWindowSurface(window.get()) != 0) throw std::runtime_error(SDL_GetError());
+        if (options.smoke) break;
+    }
+}
+}
+
+int main(int argc, char** argv) {
+    using namespace dre::chamber;
+    try {
+        const auto options = parse(argc,argv,true);
+        if (options.help) help(true);
+        else run(options);
+    } catch (const std::exception& error) {
+        std::cerr << "Chamber: " << error.what() << '\n';
+        return 1;
+    }
+}

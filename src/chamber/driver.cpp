@@ -1,0 +1,60 @@
+#include "driver.hpp"
+
+#include <charconv>
+#include <iostream>
+#include <stdexcept>
+
+namespace dre::chamber {
+namespace {
+std::uint64_t number(std::string_view value, std::uint64_t min, std::uint64_t max) {
+    std::uint64_t parsed{};
+    auto [end, error] = std::from_chars(value.data(),value.data()+value.size(),parsed);
+    if (error != std::errc{} || end != value.data()+value.size() || parsed < min || parsed > max)
+        throw std::invalid_argument("invalid numeric option");
+    return parsed;
+}
+}
+
+Options parse(int argc, char** argv, bool interactive) {
+    Options options;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view name = argv[i];
+        if (name == "--help") { options.help = true; continue; }
+        if (name == "--smoke" && interactive) { options.smoke = true; continue; }
+        if (++i == argc) throw std::invalid_argument("missing option value");
+        const std::string_view value = argv[i];
+        if (name == "--mode") {
+            const auto id = value.starts_with("TC-") ? value.substr(3) : value;
+            options.scenario = static_cast<Scenario>(number(id,1,8));
+        } else if (name == "--size") {
+            const auto split = value.find('x');
+            if (split == value.npos) throw std::invalid_argument("size requires WIDTHxHEIGHT");
+            options.width = number(value.substr(0,split),1,max_dimension);
+            options.height = number(value.substr(split+1),1,max_dimension);
+        } else if (name == "--seed") options.seed = number(value,0,UINT32_MAX);
+        else if (name == "--objects") options.objects = number(value,0,max_stress_objects);
+        else if (name == "--tick") options.tick = number(value,0,UINT64_MAX-20000);
+        else if (name == "--frames" && !interactive) options.frames = number(value,1,10000);
+        else if (name == "--warmup" && !interactive) options.warmup = number(value,0,10000);
+        else if (name == "--snapshot" && !interactive) {
+            if (value.empty()) throw std::invalid_argument("snapshot requires a filename");
+            options.snapshot = value;
+        } else if (name == "--view") {
+            if (value == "shaded") options.diagnostic = Diagnostic::shaded;
+            else if (value == "depth") options.diagnostic = Diagnostic::depth;
+            else if (value == "wireframe") options.diagnostic = Diagnostic::wireframe;
+            else throw std::invalid_argument("supported views are shaded, depth and wireframe");
+        } else throw std::invalid_argument("unknown option: " + std::string(name));
+    }
+    return options;
+}
+
+void help(bool interactive) {
+    std::cout << "--mode TC-001..TC-008 --size WIDTHxHEIGHT --tick N"
+                 " --seed N --objects N (TC-008) --view shaded|depth|wireframe\n";
+    if (interactive)
+        std::cout << "1-8 scenarios, V view, TAB scripted/free camera, WASD and Q/E move,"
+                     " arrow keys or captured mouse look, M mouse capture, R reset, Esc quit.\n";
+    else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n";
+}
+} // namespace dre::chamber
