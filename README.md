@@ -1,2 +1,26 @@
-# DRE
-an experiment into building framework for creating and testing a differential reality software rendering 3d engine. 
+# Differential Reality Engine
+
+DRE is a CPU-native graphics research platform. Compute what changes. Preserve what remains. Genesis provides a diagnostic framebuffer, and the computational microscope measures small paired experiments before they inform graphics architecture.
+
+## Build and verify
+
+Requirements are a C++20 compiler (GCC or Clang), CMake, Ninja, and Linux x86-64. The software display uses SDL2.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+./build/dre_bench
+./build/dre_lab
+```
+
+Configure a separate build with `-DDRE_DISPLAY=OFF` to build without SDL2. Use `SDL_VIDEODRIVER=dummy ./build/dre_lab --smoke` to exercise a single software update without a window server.
+
+## Run the experiments
+
+```sh
+./build/dre_microscope --iterations 101 --warmup 10 --seed 12345 > microscope.csv
+./build/dre_gen003 --iterations 101 --warmup 10 --size 2097152 > memory.csv
+```
+
+`dre_gen001` through `dre_gen008` run independently. The suite supports `--experiment 1..8` and all drivers accept `--help`. See the [experiment specification](docs/research/MICROSCOPE.md) and [reference-machine results](docs/research/results/GENESIS-M520.md).

@@ -1,7 +1,7 @@
 # Genesis implementation
 
-The initial framebuffer pattern is a diagnostic, not a 3D renderer. Benchmark measures pattern generation only, excluding checksum and presentation. Ten warmup iterations precede 120 measured iterations. Percentiles use floor-index order statistics. CPU flags are reported, not used to dispatch SIMD yet. Cache data describes CPU0, not aggregate capacity.
+The initial framebuffer pattern is a software-output diagnostic. Its benchmark times pattern generation, with ten warmup iterations and 120 measured iterations. It excludes checksum and presentation. Median averages the two middle observations for even sample counts. p95 and p99 use nearest rank. Hardware cache data describes CPU0.
 
-Build: `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release` then `cmake --build build` and `ctest --test-dir build --output-on-failure`. Run `./build/dre_bench` or `./build/dre_lab`. Headless builds use `-DDRE_DISPLAY=OFF`.
+The SDL2 laboratory uses an ARGB8888 CPU buffer, explicitly disables accelerated framebuffer emulation, blits to the window surface, and updates it. `--smoke` exits after one presented diagnostic pattern. CTest exercises that path with SDL's dummy video driver. See the [reference-machine report](results/GENESIS-M520.md) for X11 validation and build commands.
 
-Next: independent arithmetic and memory kernels, reference rasterizer, deterministic scene replay and image comparison. No performance claims or license selection yet.
+DRE-001B keeps framebuffer storage private so dimensions and storage cannot diverge, makes Linux cache enumeration tolerate sysfs iteration errors, and covers phase wraparound and percentile edge cases. The [computational microscope](MICROSCOPE.md) provides a separate experiment path.

@@ -1,8 +1,9 @@
 # DRE roadmap
 
-- [ ] DRE-001 Genesis: build, hardware detection, software output, timing and tests.
+- [x] DRE-001 Genesis: build, hardware detection, software output, timing and tests.
+- [x] DRE-001B Genesis validation and computational microscope: GEN-001 through GEN-008, with [reference-machine data](docs/research/results/GENESIS-M520.md).
 - [ ] DRE-002 Reference renderer
-- [ ] DRE-003 Computational microscope
+- [ ] DRE-003 Graphics workloads for the computational microscope
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry
