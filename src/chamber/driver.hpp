@@ -10,6 +10,8 @@ struct Options {
     Scenario scenario = Scenario::static_room;
     unsigned width = 640, height = 480, objects = 256, seed = baseline_seed;
     unsigned frames = 120, warmup = 10, damage_edge = 0;
+    unsigned cache_cycle = 0;
+    ProjectionPolicy projection_policy = ProjectionPolicy::linear;
     std::uint64_t tick = 0;
     Diagnostic diagnostic = Diagnostic::shaded;
     std::string snapshot, damage_trace;

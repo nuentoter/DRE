@@ -1,6 +1,8 @@
 #include "dre/chamber/reference.hpp"
+#include "projection_index.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
@@ -18,10 +20,10 @@ void exact(const Reference& a, const Reference& b) {
             std::memcmp(x.data(),y.data(),x.size_bytes()) == 0,"cached frame differs");
 }
 
-void order_and_invalidation() {
+void order_and_invalidation(ProjectionPolicy policy) {
     constexpr PixelRegion whole{0,0,97,81};
     Reference full(97,81), cached(97,81);
-    ProjectionCache cache;
+    ProjectionCache cache(32768,policy);
     Scene scene;
     const Box moving{{0,0,4},{.8,.8,.8},{240,52,31},0,true};
     const Box stationary{{0,0,4},{.8,.8,.8},{25,177,163}};
@@ -40,7 +42,9 @@ void order_and_invalidation() {
     render(whole,ProjectionUse::built);
     require(cache.triangles() > 0,"empty static cache");
     const auto first_color = full.pixels()[40*97+48];
-    render(whole,ProjectionUse::reused);
+    render({16,24,64,68},ProjectionUse::reused);
+    if (policy == ProjectionPolicy::indexed)
+        require(cache.metrics().submitted_static > 0 && cache.index_bytes() > 0,"index was not used");
     std::ranges::reverse(scene.boxes);
     render({},ProjectionUse::built,1);
     require(full.pixels()[40*97+48] != first_color,"test did not exercise depth ties");
@@ -73,11 +77,60 @@ void order_and_invalidation() {
     }
 }
 
+void ordered_lookup() {
+    ProjectionIndex index;
+    index.reset(137,97,130);
+    index.insert({30,30,85,75},70);
+    index.insert({4,0,55,35},2);
+    index.insert({52,31,76,64},128);
+    index.insert({135,95,137,97},129);
+    index.insert({80,0,86,97},42);
+    const std::array<std::uint32_t,3> expected{2,70,128};
+    require(std::ranges::equal(index.query({15,7,62,64}),expected),
+            "multi-band lookup duplicated, omitted or reordered a triangle");
+    const std::array<std::uint32_t,1> edge{129};
+    require(std::ranges::equal(index.query({136,96,137,97}),edge),"partial band lookup");
+    require(index.query({}).empty(),"empty query returned triangles");
+}
+
+void adaptive_transitions() {
+    constexpr PixelRegion whole{0,0,97,81}, small{40,30,57,47};
+    Reference full(97,81), cached(97,81);
+    ProjectionCache cache(32768,ProjectionPolicy::adaptive);
+    const auto scene = make_scene(Scenario::static_room);
+    const auto static_state = sample(Scenario::static_room,0);
+    auto state = static_state;
+    const auto frame = [&](PixelRegion region, ProjectionUse use) {
+        full.render(scene,state);
+        cached.render_cached_region(scene,state,region,Diagnostic::shaded,cache);
+        require(cache.last_use() == use,"adaptive admission or retention failed");
+        exact(full,cached);
+    };
+    frame(whole,ProjectionUse::deferred);
+    frame(small,ProjectionUse::deferred);
+    frame(small,ProjectionUse::built);
+    frame({},ProjectionUse::skipped);
+    frame(small,ProjectionUse::reused);
+    const auto bytes = cache.index_bytes();
+    require(bytes > 0,"adaptive policy did not construct an index");
+    state.camera.yaw = .1;
+    frame({},ProjectionUse::deferred);  // Key change invalidates the cached output.
+    state.moving = {{1,2,3},{255,150,170},1.0};
+    frame({},ProjectionUse::deferred);
+    state = static_state;
+    frame({},ProjectionUse::deferred);  // Returning to the retained key needs one full redraw.
+    frame(small,ProjectionUse::reused);
+    require(cache.index_bytes() == bytes,"adaptive round trip discarded retained capacity");
+}
+
 } // namespace
 
 int main() {
     try {
-        order_and_invalidation();
+        order_and_invalidation(ProjectionPolicy::linear);
+        order_and_invalidation(ProjectionPolicy::indexed);
+        ordered_lookup();
+        adaptive_transitions();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

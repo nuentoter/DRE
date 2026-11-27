@@ -23,6 +23,7 @@ struct Sample {
     Work full_work, region_work;
     double cached_ns = 0;
     ProjectionUse cache_use = ProjectionUse::skipped;
+    ProjectionMetrics projection;
 };
 
 template<class Function>
@@ -42,24 +43,31 @@ bool same_depth(const Reference& a, const Reference& b) {
 void benchmark_regions(const Options& options, const Scene& scene, Reference& control) {
     const research::TileGrid grid(options.width, options.height, options.damage_edge);
     Reference persistent(grid.width,grid.height);
+    const auto policy = options.projection_policy;
+    const bool spatial = policy != ProjectionPolicy::linear;
+    const auto state_at = [&](std::uint64_t tick) {
+        const auto cycle = options.cache_cycle;
+        const bool disturbed = cycle && tick%cycle >= cycle-cycle/4;
+        return sample(disturbed ? Scenario::dynamic : options.scenario,tick);
+    };
     std::unique_ptr<Reference> cached;
     std::unique_ptr<ProjectionCache> cache;
     if (options.cache_projection) {
         cached = std::make_unique<Reference>(grid.width,grid.height);
-        cache = std::make_unique<ProjectionCache>();
+        cache = std::make_unique<ProjectionCache>(32768,policy);
     }
     std::vector<Sample> samples;
     samples.reserve(options.frames);
     std::uint64_t checksum = 14695981039346656037ull;
-    auto previous = sample(options.scenario,options.tick);
+    auto previous = state_at(options.tick);
     const auto rewind = [&] {
-        previous = sample(options.scenario,options.tick);
+        previous = state_at(options.tick);
         control.render(scene,previous,options.diagnostic);
         persistent.render(scene,previous,options.diagnostic);
         if (cached) cached->render_cached_region(scene,previous,{0,0,grid.width,grid.height},options.diagnostic,*cache);
     };
     const auto pass = [&](unsigned i) {
-        const auto current = sample(options.scenario,options.tick+i+1);
+        const auto current = state_at(options.tick+i+1);
         Sample measurement;
         const auto full = [&] {
             measurement.full_ns = elapsed([&] { measurement.full_work = control.render(scene,current,options.diagnostic); });
@@ -79,6 +87,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                 cached->render_cached_region(scene,current,region,options.diagnostic,*cache);
             });
             measurement.cache_use = cache->last_use();
+            measurement.projection = cache->metrics();
         };
         if (cached) {
             switch (i%3) {
@@ -110,8 +119,8 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
     std::vector<double> cold;
     std::size_t cold_triangles = 0;
     if (cached) {
-        const auto initial = sample(options.scenario,options.tick);
-        const auto current = sample(options.scenario,options.tick+1);
+        const auto initial = state_at(options.tick);
+        const auto current = state_at(options.tick+1);
         const auto region = pixel_region(grid,predicted_damage(grid,scene,initial,current));
         if (region.pixels()) {
             control.render(scene,current,options.diagnostic);
@@ -120,7 +129,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                 cached->render(scene,initial,options.diagnostic);
                 std::optional<ProjectionCache> fresh;
                 cold.push_back(elapsed([&] {
-                    fresh.emplace();
+                    fresh.emplace(32768,policy);
                     cached->render_cached_region(scene,current,region,options.diagnostic,*fresh);
                 }));
                 if (!std::ranges::equal(control.pixels(),cached->pixels()) || !same_depth(control,*cached))
@@ -134,11 +143,11 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
     std::vector<RasterProfile> full_profiles, region_profiles;
     full_profiles.reserve(options.frames);
     region_profiles.reserve(options.frames);
-    previous = sample(options.scenario,options.tick);
+    previous = state_at(options.tick);
     control.render(scene,previous,options.diagnostic);
     persistent.render(scene,previous,options.diagnostic);
     for (unsigned i = 0; i < options.frames; ++i) {
-        const auto current = sample(options.scenario,options.tick+i+1);
+        const auto current = state_at(options.tick+i+1);
         const auto region = pixel_region(grid,predicted_damage(grid,scene,previous,current));
         RasterProfile a, b;
         if (i%2 == 0) {
@@ -159,6 +168,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                "full_clear_ns,full_geometry_ns,full_raster_ns,full_diagnostic_ns,"
                "region_clear_ns,region_geometry_ns,region_raster_ns,region_diagnostic_ns";
         if (cached) out << ",cached_ns,cache_use";
+        if (spatial) out << ",index_build_ns,lookup_ns,submitted_static";
         out << '\n';
         const auto profile_values = [&](const RasterProfile& p) {
             out << ',' << p.clear_ns << ',' << p.geometry_ns << ',' << p.raster_ns << ',' << p.diagnostic_ns;
@@ -170,9 +180,12 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
             profile_values(full_profiles[i]);
             profile_values(region_profiles[i]);
             if (cached) {
-                constexpr const char* names[]{"skipped","built","reused","bypassed"};
+                constexpr const char* names[]{"skipped","built","reused","bypassed","deferred"};
                 out << ',' << s.cached_ns << ',' << names[static_cast<unsigned>(s.cache_use)];
             }
+            if (spatial)
+                out << ',' << s.projection.index_build_ns << ',' << s.projection.lookup_ns
+                    << ',' << s.projection.submitted_static;
             out << '\n';
         }
         out.close();
@@ -212,7 +225,13 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                      "cached_total_median_ns,cached_total_p95_ns,cached_total_p99_ns,"
                      "cache_builds,cache_hits,cache_skips,cache_bypasses,cache_bytes,final_cached_triangles,"
                      "cold_trials,cold_triangles,cold_median_ns,cold_p95_ns,cold_p99_ns";
-    std::cout << '\n' << std::setprecision(12) << (cached ? "GFX-005" : "GFX-004") << ",v1,TC-00" << static_cast<unsigned>(options.scenario)
+    if (spatial)
+        std::cout << ",cache_deferred,index_bytes,index_builds,index_build_median_ns,index_lookups,lookup_median_ns,"
+                     "lookup_median_static_submissions";
+    if (cached && (spatial || options.cache_cycle)) std::cout << ",cache_cycle";
+    const auto id = policy == ProjectionPolicy::adaptive ? "GFX-007" :
+                    spatial ? "GFX-006" : cached ? "GFX-005" : "GFX-004";
+    std::cout << '\n' << std::setprecision(12) << id << ",v1,TC-00" << static_cast<unsigned>(options.scenario)
               << ',' << views[static_cast<unsigned>(options.diagnostic)] << ',' << grid.width << ',' << grid.height
               << ',' << grid.edge << ',' << options.tick+1 << ',' << samples.size() << ',' << options.warmup
               << ',' << options.seed << ',' << (options.scenario == Scenario::stress ? options.objects : 0)
@@ -241,6 +260,21 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
             if (!cold.empty()) std::cout << percentile(cold,p);
         }
     }
+    if (spatial) {
+        std::vector<double> builds, lookups, submissions;
+        for (const auto& s : samples) {
+            if (s.projection.index_build_ns) builds.push_back(s.projection.index_build_ns);
+            if (s.projection.lookup_ns) {
+                lookups.push_back(s.projection.lookup_ns);
+                submissions.push_back(s.projection.submitted_static);
+            }
+        }
+        const auto median = [](const auto& values) { return values.empty() ? 0. : percentile(values,.5); };
+        std::cout << ',' << std::ranges::count(samples,ProjectionUse::deferred,&Sample::cache_use)
+                  << ',' << cache->index_bytes() << ',' << builds.size() << ',' << median(builds)
+                  << ',' << lookups.size() << ',' << median(lookups) << ',' << median(submissions);
+    }
+    if (cached && (spatial || options.cache_cycle)) std::cout << ',' << options.cache_cycle;
     std::cout << '\n';
     std::cout.flush();
     if (!std::cout) throw std::runtime_error("could not write regional redraw benchmark output");

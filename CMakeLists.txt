@@ -129,7 +129,13 @@ add_test(NAME chamber_regional_redraw_benchmark COMMAND dre_chamber_bench --mode
   --damage 16 --raster-damage --frames 20 --warmup 2 --damage-trace ${CMAKE_CURRENT_BINARY_DIR}/regional-test.csv)
 
 add_executable(dre_projection_cache_tests tests/projection_cache.cpp)
+target_include_directories(dre_projection_cache_tests PRIVATE src/chamber)
 target_link_libraries(dre_projection_cache_tests PRIVATE dre_chamber_reference)
 add_test(NAME chamber_projection_cache COMMAND dre_projection_cache_tests)
 add_test(NAME chamber_projection_cache_benchmark COMMAND dre_chamber_bench --mode TC-002 --size 127x93
   --damage 16 --raster-damage --cache-projection --frames 20 --warmup 2)
+
+add_test(NAME chamber_indexed_projection_benchmark COMMAND dre_chamber_bench --mode TC-002
+  --size 127x93 --damage 16 --raster-damage --index-projection --frames 20 --warmup 2)
+add_test(NAME chamber_adaptive_projection_benchmark COMMAND dre_chamber_bench --mode TC-002
+  --size 127x93 --damage 16 --raster-damage --adaptive-projection --cache-cycle 12 --frames 25 --warmup 2)

@@ -9,7 +9,9 @@
   - [x] GFX-003 [Geometry-derived invalidation checked against exact image damage](docs/research/PROJECTED_DAMAGE.md)
   - [x] GFX-004 [Region-limited chamber rendering against full redraw](docs/research/REGIONAL_REDRAW.md)
   - [x] GFX-005 [Reuse projected static geometry during verified regional redraw](docs/research/PROJECTION_CACHE.md)
-  - [ ] GFX-006 Ordered spatial lookup for cached projected triangles
+  - [x] GFX-006 [Ordered spatial lookup for cached projected triangles](docs/research/SPATIAL_PROJECTION.md)
+  - [x] GFX-007 [Adaptive admission for indexed projection](docs/research/ADAPTIVE_PROJECTION.md)
+  - [ ] GFX-008 Regional restore from a retained static color/depth backdrop
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry

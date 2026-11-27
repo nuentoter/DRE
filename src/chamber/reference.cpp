@@ -1,5 +1,6 @@
 #include "dre/chamber/reference.hpp"
 #include "view_geometry.hpp"
+#include "projection_index.hpp"
 
 #include <algorithm>
 #include <array>
@@ -41,6 +42,14 @@ std::size_t pixel_count(unsigned w, unsigned h) {
 
 std::int64_t edge(Screen a, Screen b, std::int64_t x, std::int64_t y) {
     return (b.x-a.x)*(y-a.y) - (b.y-a.y)*(x-a.x);
+}
+
+PixelRegion triangle_bounds(Screen a, Screen b, Screen c, unsigned width, unsigned height) {
+    const auto bound = [](std::int64_t v, unsigned size) {
+        return static_cast<unsigned>(std::clamp(v/subpixel,std::int64_t{0},std::int64_t{size-1}));
+    };
+    return {bound(std::min({a.x,b.x,c.x}),width),bound(std::min({a.y,b.y,c.y}),height),
+            bound(std::max({a.x,b.x,c.x}),width)+1,bound(std::max({a.y,b.y,c.y}),height)+1};
 }
 
 bool top_left(Screen a, Screen b) {
@@ -96,13 +105,11 @@ public:
         auto area = edge(a,b,c.x,c.y);
         if (!area) return;
         if (area < 0) { std::swap(b,c); area = -area; }
-        const auto bounds = [](std::int64_t v, unsigned size) {
-            return std::clamp(v/subpixel, std::int64_t{0}, std::int64_t{size-1});
-        };
-        const auto x0 = std::max(bounds(std::min({a.x,b.x,c.x}),width),std::int64_t(region.left));
-        const auto x1 = std::min(bounds(std::max({a.x,b.x,c.x}),width),std::int64_t(region.right)-1);
-        const auto y0 = std::max(bounds(std::min({a.y,b.y,c.y}),height),std::int64_t(region.top));
-        const auto y1 = std::min(bounds(std::max({a.y,b.y,c.y}),height),std::int64_t(region.bottom)-1);
+        const auto bounds = triangle_bounds(a,b,c,width,height);
+        const auto x0 = std::int64_t(std::max(bounds.left,region.left));
+        const auto y0 = std::int64_t(std::max(bounds.top,region.top));
+        const auto x1 = std::int64_t(std::min(bounds.right,region.right))-1;
+        const auto y1 = std::int64_t(std::min(bounds.bottom,region.bottom))-1;
         if (x0 > x1 || y0 > y1) return;
         const auto raster_start = profile ? Clock::now() : Clock::time_point{};
         const auto px = x0*subpixel+subpixel/2, py = y0*subpixel+subpixel/2;
@@ -236,26 +243,33 @@ void draw_surfaces(Frame& frame, const Scene& scene) {
 struct ProjectionCache::Storage {
     std::vector<ProjectedTriangle> triangles;
     std::vector<AnimatedSlot> animated;
-    std::optional<ProjectionKey> key;
+    std::optional<ProjectionKey> key, observed;
+    ProjectionIndex index;
+    ProjectionPolicy policy;
+    unsigned sparse_streak = 0;
     Work static_work{};
     std::size_t limit;
     bool available = false;
     bool force_full = false;
-    explicit Storage(std::size_t limit) : limit(limit) {}
+    Storage(std::size_t limit, ProjectionPolicy policy) : policy(policy), limit(limit) {}
 };
 
-ProjectionCache::ProjectionCache(std::size_t max_triangles)
-    : storage(std::make_unique<Storage>(std::min<std::size_t>(max_triangles,32768))) {}
+ProjectionCache::ProjectionCache(std::size_t max_triangles, ProjectionPolicy policy)
+    : storage(std::make_unique<Storage>(std::min<std::size_t>(max_triangles,32768),policy)) {}
 ProjectionCache::~ProjectionCache() = default;
 void ProjectionCache::invalidate() {
     storage->key.reset();
+    storage->observed.reset();
+    storage->sparse_streak = 0;
+    metrics_ = {};
     storage->available = false;
     storage->force_full = true;
     last_use_ = ProjectionUse::skipped;
 }
+std::size_t ProjectionCache::index_bytes() const { return storage->index.payload_bytes(); }
 std::size_t ProjectionCache::payload_bytes() const {
     return sizeof(Storage) + storage->triangles.capacity()*sizeof(ProjectedTriangle)
-                           + storage->animated.capacity()*sizeof(AnimatedSlot);
+                           + storage->animated.capacity()*sizeof(AnimatedSlot) + index_bytes();
 }
 std::size_t ProjectionCache::triangles() const {
     return storage->available ? storage->triangles.size() : 0;
@@ -295,9 +309,22 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
     if (profile) *profile = {};
     if (last_view_ != mode) region = {0,0,width_,height_};
     const ProjectionKey key{&scene,revision,camera,state.moving,width_,height_,mode};
+    bool admit = cache != nullptr;
     if (cache) {
+        auto& data = *cache->storage;
         cache->last_use_ = ProjectionUse::skipped;
-        if (cache->storage->force_full || (cache->storage->key && cache->storage->key != key)) region = {0,0,width_,height_};
+        cache->metrics_ = {};
+        if (data.force_full || (data.observed && data.observed != key)) region = {0,0,width_,height_};
+        if (data.policy == ProjectionPolicy::adaptive) {
+            if (data.observed != key || region.pixels() > pixels_.size()/4) data.sparse_streak = 0;
+            if (region.pixels() && region.pixels() <= pixels_.size()/4 && data.sparse_streak < 2)
+                ++data.sparse_streak;
+            admit = region.pixels() <= pixels_.size()/4 &&
+                    (data.key == key || data.sparse_streak >= 2);
+            if (!admit && region.pixels()) cache->last_use_ = ProjectionUse::deferred;
+        }
+        data.observed = key;
+        data.force_full = false;
     }
     if (!region.pixels()) return {};
     last_view_ = mode;
@@ -314,9 +341,8 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
     }
     const auto geometry_start = profile ? Clock::now() : Clock::time_point{};
     Frame frame(width_,height_,pixels_,depth_,scene,state,mode,region,profile);
-    if (cache) {
+    if (admit) {
         auto& data = *cache->storage;
-        data.force_full = false;
         if (data.key != key) {
             data.key.reset();
             data.available = false;
@@ -334,6 +360,15 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
                     } else frame.box(box,0);
                 }
                 if (!frame.overflow) draw_surfaces(frame,scene);
+                if (!frame.overflow && data.policy != ProjectionPolicy::linear) {
+                    const auto start = Clock::now();
+                    data.index.reset(width_,height_,data.triangles.size());
+                    for (std::uint32_t i = 0; i < data.triangles.size(); ++i) {
+                        const auto& t = data.triangles[i];
+                        data.index.insert(triangle_bounds(t.a,t.b,t.c,width_,height_),i);
+                    }
+                    cache->metrics_.index_build_ns = elapsed_ns(start,Clock::now());
+                }
             } catch (const std::bad_alloc&) {
                 // Nothing was rasterized during capture. Ordinary drawing can finish this frame.
                 frame.overflow = true;
@@ -348,11 +383,22 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
         }
         if (data.available) {
             frame.work = data.static_work;
+            const bool indexed = data.policy != ProjectionPolicy::linear && region.pixels() < pixels_.size();
+            std::span<const std::uint32_t> ids;
+            if (indexed) {
+                const auto start = Clock::now();
+                ids = data.index.query(region);
+                cache->metrics_.lookup_ns = elapsed_ns(start,Clock::now());
+            }
+            cache->metrics_.submitted_static = indexed ? ids.size() : data.triangles.size();
             std::size_t cursor = 0;
             const auto replay_until = [&](std::size_t end) {
-                for (; cursor < end; ++cursor) {
-                    const auto& t = data.triangles[cursor];
+                while (cursor < cache->metrics_.submitted_static) {
+                    const auto id = indexed ? ids[cursor] : cursor;
+                    if (id >= end) break;
+                    const auto& t = data.triangles[id];
                     frame.triangle(t.a,t.b,t.c,t.color);
+                    ++cursor;
                 }
             };
             for (const auto& slot : data.animated) {
@@ -363,7 +409,7 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
             replay_until(data.triangles.size());
         } else frame.work = {};
     }
-    if (!cache || cache->last_use_ == ProjectionUse::bypassed) {
+    if (!admit || cache->last_use_ == ProjectionUse::bypassed) {
         for (const auto& box : scene.boxes) frame.box(box,box_yaw(box,state));
         draw_surfaces(frame,scene);
     }

@@ -75,3 +75,14 @@ The candidate clears and rasterizes only the predicted region, retaining the res
 ```
 
 The benchmark compares cached and uncached regional redraw with the full reference, including cold cache construction. [Fixture and methodology](docs/research/PROJECTION_CACHE.md)
+
+## GFX-006 and GFX-007 · Spatial lookup and adaptive admission
+
+```sh
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --raster-damage \
+  --index-projection --frames 128
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --raster-damage \
+  --adaptive-projection --cache-cycle 32 --frames 128
+```
+
+The first experiment measures ordered lookup of projected triangles. The second tests when the renderer should build, reuse or bypass that index. Both validate color and depth against full redraw. [Index methodology](docs/research/SPATIAL_PROJECTION.md), [admission methodology](docs/research/ADAPTIVE_PROJECTION.md)

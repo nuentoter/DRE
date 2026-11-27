@@ -29,18 +29,28 @@ struct RasterProfile {
     std::uint64_t clear_ns{}, geometry_ns{}, raster_ns{}, diagnostic_ns{};
 };
 
-enum class ProjectionUse { skipped, built, reused, bypassed };
+enum class ProjectionUse { skipped, built, reused, bypassed, deferred };
+
+enum class ProjectionPolicy { linear, indexed, adaptive };
+struct ProjectionMetrics {
+    std::uint64_t index_build_ns{}, lookup_ns{};
+    std::size_t submitted_static{};
+};
 
 class ProjectionCache {
     struct Storage;
     std::unique_ptr<Storage> storage;
+    ProjectionMetrics metrics_{};
     ProjectionUse last_use_ = ProjectionUse::skipped;
     friend class Reference;
 public:
-    explicit ProjectionCache(std::size_t max_triangles = 32768);
+    explicit ProjectionCache(std::size_t max_triangles = 32768,
+                             ProjectionPolicy policy = ProjectionPolicy::linear);
     ~ProjectionCache();
     void invalidate();
     ProjectionUse last_use() const { return last_use_; }
+    ProjectionMetrics metrics() const { return metrics_; }
+    std::size_t index_bytes() const;
     std::size_t payload_bytes() const;
     std::size_t triangles() const;
 };
