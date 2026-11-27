@@ -33,3 +33,11 @@ Configure a separate build with `-DDRE_DISPLAY=OFF` to build without SDL2. Use `
 ```
 
 Choose one room and one microscope experiment, then click **Start**. You can also select rows with the arrow keys and **Enter**, then press **Tab** to focus **Start**. Move with **WASD**, look with the mouse, and press **G** for experiment results or **Esc** for the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
+
+## GFX-001 · Persistent tile replay
+
+```sh
+./build/dre_tile_replay --iterations 101 --warmup 10 > tile-replay.csv
+```
+
+The replay compares complete repaint with scan-based invalidation at 1366×768. It checks every pixel and measures both clustered and scattered edits, including scene replacement. [Fixture and methodology](docs/research/TILE_REPLAY.md)

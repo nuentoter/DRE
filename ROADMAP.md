@@ -4,6 +4,8 @@
 - [x] DRE-001B Genesis validation and computational microscope: GEN-001 through GEN-008, with [reference-machine data](docs/research/results/GENESIS-M520.md).
 - [x] DRE-002 CPU reference renderer and [The Throne Room v1](docs/research/chamber/README.md), with interactive and headless TC-001–008 scenarios and frozen reference images.
 - [ ] DRE-003 Graphics workloads for the computational microscope
+  - [x] GFX-001 [Persistent 2D tile replay](docs/research/TILE_REPLAY.md)
+  - [ ] GFX-002 Chamber image damage tracking against full redraw
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry

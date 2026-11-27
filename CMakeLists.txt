@@ -27,7 +27,9 @@ endif()
 add_library(dre_research STATIC
   research/experiments/microscope.cpp
   research/experiments/experiments.cpp
-  research/kernels/kernels.cpp)
+  research/experiments/tile_replay.cpp
+  research/kernels/kernels.cpp
+  research/kernels/tile_replay.cpp)
 target_link_libraries(dre_research PUBLIC dre_core)
 target_include_directories(dre_research PUBLIC research/experiments PRIVATE research/kernels)
 target_compile_definitions(dre_research PRIVATE DRE_BUILD_TYPE="$<CONFIG>")
@@ -45,6 +47,16 @@ foreach(id RANGE 1 8)
   target_compile_definitions(dre_gen00${id} PRIVATE DRE_EXPERIMENT=${id})
   target_link_libraries(dre_gen00${id} PRIVATE dre_research)
 endforeach()
+
+add_executable(dre_tile_replay research/experiments/main.cpp)
+target_compile_definitions(dre_tile_replay PRIVATE DRE_TILE_REPLAY=1)
+target_link_libraries(dre_tile_replay PRIVATE dre_research)
+
+add_executable(dre_tile_replay_tests tests/tile_replay.cpp)
+target_include_directories(dre_tile_replay_tests PRIVATE research/kernels)
+target_link_libraries(dre_tile_replay_tests PRIVATE dre_research)
+add_test(NAME tile_replay_dependency_invalidation COMMAND dre_tile_replay_tests)
+add_test(NAME tile_replay_benchmark COMMAND dre_tile_replay --size 16 --iterations 2 --warmup 0)
 
 add_test(NAME microscope_state_and_simd_tail COMMAND dre_microscope --size 103 --iterations 4 --warmup 1)
 add_test(NAME microscope_minimum_size COMMAND dre_microscope --size 1 --iterations 2 --warmup 0 --seed 0)

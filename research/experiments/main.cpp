@@ -6,6 +6,10 @@
 #define DRE_EXPERIMENT 0
 #endif
 
+#ifndef DRE_TILE_REPLAY
+#define DRE_TILE_REPLAY 0
+#endif
+
 namespace {
 unsigned argument(std::string_view text, unsigned min, unsigned max) {
     unsigned value = 0;
@@ -23,9 +27,12 @@ int main(int argc, char** argv) {
         for (int i = 1; i < argc; ++i) {
             const std::string_view name = argv[i];
             if (name == "--help") {
-                std::cout << "CSV to stdout. --iterations 1..10000 --warmup 0..10000 "
-                             "--size 1..4194304 --seed 0..4294967295";
-                if (!DRE_EXPERIMENT) std::cout << " --experiment 1..8 (default all)";
+                std::cout << "CSV to stdout. --iterations 1..10000 --warmup 0..10000 --seed 0..4294967295";
+                if (DRE_TILE_REPLAY) std::cout << " --size 1..128 (tile edge in pixels)";
+                else {
+                    std::cout << " --size 1..4194304";
+                    if (!DRE_EXPERIMENT) std::cout << " --experiment 1..8 (default all)";
+                }
                 std::cout << '\n';
                 return 0;
             }
@@ -33,13 +40,14 @@ int main(int argc, char** argv) {
             const std::string_view value = argv[++i];
             if (name == "--iterations") options.samples = argument(value, 1, 10000);
             else if (name == "--warmup") options.warmup = argument(value, 0, 10000);
-            else if (name == "--size") options.size = argument(value, 1, 4194304);
+            else if (name == "--size") options.size = argument(value, 1, DRE_TILE_REPLAY ? 128 : 4194304);
             else if (name == "--seed") options.seed = argument(value, 0, UINT32_MAX);
-            else if (name == "--experiment" && !DRE_EXPERIMENT) experiment = argument(value, 1, 8);
+            else if (name == "--experiment" && !DRE_EXPERIMENT && !DRE_TILE_REPLAY) experiment = argument(value, 1, 8);
             else throw std::invalid_argument("unknown option");
         }
         dre::research::Microscope microscope(std::cout, options);
-        if (experiment) dre::research::run(experiment, microscope);
+        if (DRE_TILE_REPLAY) dre::research::run_tile_replay(microscope);
+        else if (experiment) dre::research::run(experiment, microscope);
         else for (unsigned id = 1; id <= 8; ++id) dre::research::run(id, microscope);
         std::cout.flush();
         return std::cout ? 0 : 1;

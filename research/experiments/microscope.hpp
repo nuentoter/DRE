@@ -115,4 +115,5 @@ public:
 };
 
 void run(unsigned experiment, Microscope& microscope);
+void run_tile_replay(Microscope& microscope);
 } // namespace dre::research
