@@ -2,7 +2,7 @@
 
 - [x] DRE-001 Genesis: build, hardware detection, software output, timing and tests.
 - [x] DRE-001B Genesis validation and computational microscope: GEN-001 through GEN-008, with [reference-machine data](docs/research/results/GENESIS-M520.md).
-- [ ] DRE-002 Reference renderer
+- [x] DRE-002 CPU reference renderer and [The Throne Room v1](docs/research/chamber/README.md), with interactive and headless TC-001–008 scenarios and frozen reference images.
 - [ ] DRE-003 Graphics workloads for the computational microscope
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture

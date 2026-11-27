@@ -24,3 +24,12 @@ Configure a separate build with `-DDRE_DISPLAY=OFF` to build without SDL2. Use `
 ```
 
 `dre_gen001` through `dre_gen008` run independently. The suite supports `--experiment 1..8` and all drivers accept `--help`. See the [experiment specification](docs/research/MICROSCOPE.md) and [reference-machine results](docs/research/results/GENESIS-M520.md).
+
+## TC-001 · The Throne Room
+
+```sh
+./build/dre_chamber --mode TC-001 --size 640x480
+./build/dre_chamber_bench --mode TC-007 --size 320x240 --frames 101
+```
+
+Use **1–8** to select a scenario and **Tab** for free camera. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
