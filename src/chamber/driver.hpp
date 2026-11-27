@@ -15,6 +15,7 @@ struct Options {
     std::uint64_t tick = 0;
     Diagnostic diagnostic = Diagnostic::shaded;
     std::string snapshot, damage_trace;
+    bool static_backdrop = false;
     bool help = false, smoke = false, direct = false, predict_damage = false, raster_damage = false, cache_projection = false;
 };
 Options parse(int argc, char** argv, bool interactive);

@@ -1,6 +1,7 @@
 #include "dre/chamber/reference.hpp"
 #include "view_geometry.hpp"
 #include "projection_index.hpp"
+#include "dre/backdrop_copy.hpp"
 
 #include <algorithm>
 #include <array>
@@ -80,6 +81,7 @@ std::uint32_t shade(Color color, Vec3 at, Vec3 normal, const Light& stationary, 
         (channel(color.g,channels[1])<<8) | channel(color.b,channels[2]);
 }
 
+template<bool track_owner = false>
 class Frame {
     unsigned width, height;
     std::span<std::uint32_t> pixels;
@@ -135,7 +137,11 @@ public:
                 if ((e0+bias[0]) < 0 || (e1+bias[1]) < 0 || (e2+bias[2]) < 0) continue;
                 ++work.samples_covered;
                 const auto reciprocal = float(e0*z0 + e1*z1 + e2*z2);
-                if (reciprocal <= depth[index]) continue;
+                if constexpr (track_owner) {
+                    if (reciprocal < depth[index] ||
+                        (reciprocal == depth[index] && (reciprocal == 0 || submission >= owners[index]))) continue;
+                    owners[index] = submission;
+                } else if (reciprocal <= depth[index]) continue;
                 ++work.depth_writes;
                 depth[index] = reciprocal;
                 if (mode == Diagnostic::wireframe)
@@ -150,6 +156,8 @@ public:
 
 public:
     Work work;
+    std::span<std::uint32_t> owners;
+    std::uint32_t submission = 0;
     std::vector<ProjectedTriangle>* capture = nullptr;
     std::size_t capacity_limit = 0;
     bool overflow = false;
@@ -226,7 +234,7 @@ public:
     }
 };
 
-void draw_surfaces(Frame& frame, const Scene& scene) {
+void draw_surfaces(auto& frame, const Scene& scene) {
     for (const auto& tile : scene.tiles) {
         const auto p = tile.center;
         frame.face(Quad{p+Vec3{-.5,0,-.5},p+Vec3{-.5,0,.5},p+Vec3{.5,0,.5},p+Vec3{.5,0,-.5}},
@@ -235,6 +243,26 @@ void draw_surfaces(Frame& frame, const Scene& scene) {
     for (const auto& surface : scene.surfaces) {
         const auto& p = surface.vertices;
         frame.face(p,(p[0]+p[1]+p[2])*(1.0/3),surface.normal,surface.color,surface.emissive);
+    }
+}
+
+bool valid_camera(const Camera& camera) {
+    return camera.near_z >= .001 && camera.far_z > camera.near_z && std::isfinite(camera.far_z) &&
+           camera.vertical_fov > .01 && camera.vertical_fov < 3.0 &&
+           std::isfinite(camera.yaw) && std::isfinite(camera.pitch) &&
+           std::isfinite(dot(camera.position,camera.position));
+}
+
+void depth_view(unsigned width, PixelRegion region, const Camera& camera,
+                std::span<std::uint32_t> pixels, std::span<const float> depth) {
+    for (auto y = region.top; y < region.bottom; ++y) {
+        const auto row = std::size_t(y)*width;
+        for (auto x = region.left; x < region.right; ++x) {
+            const auto i = row+x;
+            const double z = depth[i] > 0 ? 1.0/depth[i] : camera.far_z;
+            const auto gray = static_cast<std::uint32_t>(255*std::clamp(1-z/camera.far_z,0.0,1.0)+.5);
+            pixels[i] = 0xff000000u | gray*0x010101u;
+        }
     }
 }
 
@@ -298,11 +326,7 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
     if (mode != Diagnostic::shaded && mode != Diagnostic::depth && mode != Diagnostic::wireframe)
         throw std::invalid_argument("diagnostic reserved for a future renderer");
     const auto& camera = state.camera;
-    if (!(camera.near_z >= .001 && camera.far_z > camera.near_z && std::isfinite(camera.far_z) &&
-          camera.vertical_fov > .01 && camera.vertical_fov < 3.0 &&
-          std::isfinite(camera.yaw) && std::isfinite(camera.pitch) &&
-          std::isfinite(dot(camera.position,camera.position))))
-        throw std::invalid_argument("invalid camera");
+    if (!valid_camera(camera)) throw std::invalid_argument("invalid camera");
     if (region.left > region.right || region.top > region.bottom ||
         region.right > width_ || region.bottom > height_)
         throw std::invalid_argument("render region outside image");
@@ -340,7 +364,7 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
         }
     }
     const auto geometry_start = profile ? Clock::now() : Clock::time_point{};
-    Frame frame(width_,height_,pixels_,depth_,scene,state,mode,region,profile);
+    Frame<> frame(width_,height_,pixels_,depth_,scene,state,mode,region,profile);
     if (admit) {
         auto& data = *cache->storage;
         if (data.key != key) {
@@ -414,23 +438,107 @@ Work Reference::draw_region(const Scene& scene, const State& state, PixelRegion 
         draw_surfaces(frame,scene);
     }
     const auto diagnostic_start = profile ? Clock::now() : Clock::time_point{};
-    if (mode == Diagnostic::depth) {
-        for (auto y = region.top; y < region.bottom; ++y) {
-            const auto row = std::size_t(y)*width_;
-            for (auto x = region.left; x < region.right; ++x) {
-                const auto i = row+x;
-                const double z = depth_[i] > 0 ? 1.0/depth_[i] : camera.far_z;
-                const auto gray = static_cast<std::uint32_t>(255*std::clamp(1-z/camera.far_z,0.0,1.0)+.5);
-                pixels_[i] = 0xff000000u | gray*0x010101u;
-            }
-        }
-    }
+    if (mode == Diagnostic::depth) depth_view(width_,region,camera,pixels_,depth_);
     if (profile) {
         profile->clear_ns = elapsed_ns(clear_start,geometry_start);
         profile->geometry_ns = elapsed_ns(geometry_start,diagnostic_start)-profile->raster_ns;
         profile->diagnostic_ns = elapsed_ns(diagnostic_start,Clock::now());
     }
     return frame.work;
+}
+
+struct StaticBackdrop::Storage {
+    std::optional<ProjectionKey> observed, saved;
+    std::vector<std::uint32_t> color, order, scratch, animated;
+    std::vector<float> depth;
+    bool force_full = false;
+};
+
+StaticBackdrop::StaticBackdrop() : storage(std::make_unique<Storage>()) {}
+StaticBackdrop::~StaticBackdrop() = default;
+void StaticBackdrop::invalidate() {
+    storage->observed.reset();
+    storage->saved.reset();
+    storage->force_full = true;
+    last_use_ = ProjectionUse::skipped;
+    metrics_ = {};
+}
+std::size_t StaticBackdrop::payload_bytes() const {
+    return sizeof(Storage) + sizeof(std::uint32_t)*(storage->color.capacity()+storage->order.capacity()+
+           storage->scratch.capacity()+storage->animated.capacity()) + sizeof(float)*storage->depth.capacity();
+}
+
+Work Reference::render_backdrop_region(const Scene& scene, const State& state, PixelRegion region,
+                                       Diagnostic mode, StaticBackdrop& backdrop, std::uint64_t revision) {
+    if (region.left > region.right || region.top > region.bottom ||
+        region.right > width_ || region.bottom > height_)
+        throw std::invalid_argument("render region outside image");
+    if (!valid_camera(state.camera)) throw std::invalid_argument("invalid camera");
+    auto& data = *backdrop.storage;
+    backdrop.metrics_ = {};
+    backdrop.last_use_ = ProjectionUse::skipped;
+    const ProjectionKey key{&scene,revision,state.camera,state.moving,width_,height_,mode};
+    const PixelRegion whole{0,0,width_,height_};
+    if (last_view_ != mode || data.force_full || (data.observed && data.observed != key)) region = whole;
+    data.observed = key;
+    data.force_full = false;
+    if (!region.pixels()) return {};
+    constexpr unsigned max_backdrop_pixels = 4096*2160;
+    constexpr unsigned max_boxes = 8192;
+    if (region.pixels() > pixels_.size()/4 || pixels_.size() > max_backdrop_pixels ||
+        scene.boxes.size() > max_boxes) {
+        backdrop.last_use_ = ProjectionUse::deferred;
+        return render_region(scene,state,region,mode);
+    }
+
+    if (data.saved != key) {
+        const auto start = Clock::now();
+        data.saved.reset();
+        try {
+            data.color.assign(pixels_.size(),background);
+            data.depth.assign(pixels_.size(),0.f);
+            data.order.assign(pixels_.size(),UINT32_MAX);
+            data.scratch.resize(pixels_.size());
+            data.animated.clear();
+            Frame<true> static_frame(width_,height_,data.color,data.depth,scene,state,mode,whole,nullptr);
+            static_frame.owners = data.order;
+            for (std::uint32_t i = 0; i < scene.boxes.size(); ++i) {
+                if (scene.boxes[i].animated) data.animated.push_back(i);
+                else {
+                    static_frame.submission = i;
+                    static_frame.box(scene.boxes[i],0);
+                }
+            }
+            static_frame.submission = static_cast<std::uint32_t>(scene.boxes.size());
+            draw_surfaces(static_frame,scene);
+            data.saved = key;
+        } catch (const std::bad_alloc&) {
+            backdrop.last_use_ = ProjectionUse::bypassed;
+            return render_region(scene,state,region,mode);
+        }
+        backdrop.metrics_.build_ns = elapsed_ns(start,Clock::now());
+        backdrop.last_use_ = ProjectionUse::built;
+    } else backdrop.last_use_ = ProjectionUse::reused;
+
+    const auto start = Clock::now();
+    restore_rows({data.color.data(),data.depth.data(),data.order.data()},
+                 {pixels_.data(),depth_.data(),data.scratch.data()},width_,region.left,region.top,
+                 region.right-region.left,region.bottom-region.top);
+    const auto restored = Clock::now();
+    Frame<true> moving_frame(width_,height_,pixels_,depth_,scene,state,mode,region,nullptr);
+    moving_frame.owners = data.scratch;
+    for (const auto index : data.animated) {
+        const auto& box = scene.boxes[index];
+        moving_frame.submission = index;
+        moving_frame.box(box,box_yaw(box,state));
+    }
+    if (mode == Diagnostic::depth) depth_view(width_,region,state.camera,pixels_,depth_);
+    const auto finish = Clock::now();
+    backdrop.metrics_.restore_ns = elapsed_ns(start,restored);
+    backdrop.metrics_.animated_ns = elapsed_ns(restored,finish);
+    backdrop.metrics_.restored_pixels = region.pixels();
+    last_view_ = mode;
+    return moving_frame.work;
 }
 
 std::size_t Reference::payload_bytes() const {

@@ -28,6 +28,7 @@ Options parse(int argc, char** argv, bool interactive) {
             options.cache_projection = true;
             continue;
         }
+        if (name == "--static-backdrop" && !interactive) { options.static_backdrop = true; continue; }
         if (name == "--cache-projection" && !interactive) { options.cache_projection = true; continue; }
         if (name == "--raster-damage" && !interactive) { options.raster_damage = true; continue; }
         if (name == "--predict-damage" && !interactive) { options.predict_damage = true; continue; }
@@ -69,6 +70,11 @@ Options parse(int argc, char** argv, bool interactive) {
             else throw std::invalid_argument("supported views are shaded, depth and wireframe");
         } else throw std::invalid_argument("unknown option: " + std::string(name));
     }
+    if (options.static_backdrop) {
+        if (options.cache_projection) throw std::invalid_argument("choose one projection experiment");
+        options.cache_projection = true;
+        options.projection_policy = ProjectionPolicy::adaptive;
+    }
     if (options.cache_cycle && (!options.cache_projection || options.scenario != Scenario::cube))
         throw std::invalid_argument("--cache-cycle requires a projection experiment in TC-002");
     if (options.cache_projection && !options.raster_damage)
@@ -94,7 +100,7 @@ void help(bool interactive) {
                      "1-8 scenarios, V view, TAB scripted/free camera, F1 clip/noclip, WASD move, Q/E fly in noclip,"
                      " arrow keys or captured mouse look, M mouse capture, G experiment results, R reset, Esc return to menu.\n";
     else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n"
-                     "--damage TILE_EDGE [--predict-damage | --raster-damage [--cache-projection | --index-projection | --adaptive-projection]] [--damage-trace PATH]\n"
+                     "--damage TILE_EDGE [--predict-damage | --raster-damage [--cache-projection | --index-projection | --adaptive-projection | --static-backdrop]] [--damage-trace PATH]\n"
                      "--cache-cycle N (TC-002 only; add camera/light changes in the last quarter)\n";
 }
 } // namespace dre::chamber

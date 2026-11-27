@@ -11,7 +11,9 @@
   - [x] GFX-005 [Reuse projected static geometry during verified regional redraw](docs/research/PROJECTION_CACHE.md)
   - [x] GFX-006 [Ordered spatial lookup for cached projected triangles](docs/research/SPATIAL_PROJECTION.md)
   - [x] GFX-007 [Adaptive admission for indexed projection](docs/research/ADAPTIVE_PROJECTION.md)
-  - [ ] GFX-008 Regional restore from a retained static color/depth backdrop
+  - [x] GFX-008 [Regional restore from a retained static color/depth backdrop](docs/research/STATIC_BACKDROP.md)
+  - [x] MEM-001 [Three-plane backdrop restore kernels](docs/research/BACKDROP_COPY.md)
+  - [ ] GFX-009 Lazy static backdrop tiles with a bounded memory budget
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry

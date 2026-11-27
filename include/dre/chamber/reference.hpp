@@ -55,6 +55,26 @@ public:
     std::size_t triangles() const;
 };
 
+struct BackdropMetrics {
+    std::uint64_t build_ns{}, restore_ns{}, animated_ns{};
+    std::size_t restored_pixels{};
+};
+
+class StaticBackdrop {
+    struct Storage;
+    std::unique_ptr<Storage> storage;
+    ProjectionUse last_use_ = ProjectionUse::skipped;
+    BackdropMetrics metrics_{};
+    friend class Reference;
+public:
+    StaticBackdrop();
+    ~StaticBackdrop();
+    void invalidate();
+    ProjectionUse last_use() const { return last_use_; }
+    BackdropMetrics metrics() const { return metrics_; }
+    std::size_t payload_bytes() const;
+};
+
 class Reference {
     unsigned width_, height_;
     std::vector<std::uint32_t> pixels_;
@@ -73,6 +93,8 @@ public:
     // Change scene_revision when projection or lighting inputs in the existing scene are edited.
     Work render_cached_region(const Scene& scene, const State& state, PixelRegion region,
                               Diagnostic mode, ProjectionCache& cache, std::uint64_t scene_revision = 0);
+    Work render_backdrop_region(const Scene& scene, const State& state, PixelRegion region,
+                                Diagnostic mode, StaticBackdrop& backdrop, std::uint64_t scene_revision = 0);
     std::span<const std::uint32_t> pixels() const { return pixels_; }
     std::span<const float> inverse_depth() const { return depth_; }
     unsigned width() const { return width_; }

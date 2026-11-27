@@ -24,6 +24,10 @@ struct Sample {
     double cached_ns = 0;
     ProjectionUse cache_use = ProjectionUse::skipped;
     ProjectionMetrics projection;
+    double backdrop_ns = 0;
+    ProjectionUse backdrop_use = ProjectionUse::skipped;
+    BackdropMetrics backdrop_metrics;
+    Work backdrop_work;
 };
 
 template<class Function>
@@ -56,6 +60,12 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         cached = std::make_unique<Reference>(grid.width,grid.height);
         cache = std::make_unique<ProjectionCache>(32768,policy);
     }
+    std::unique_ptr<Reference> restored;
+    std::unique_ptr<StaticBackdrop> backdrop;
+    if (options.static_backdrop) {
+        restored = std::make_unique<Reference>(grid.width,grid.height);
+        backdrop = std::make_unique<StaticBackdrop>();
+    }
     std::vector<Sample> samples;
     samples.reserve(options.frames);
     std::uint64_t checksum = 14695981039346656037ull;
@@ -65,6 +75,8 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         control.render(scene,previous,options.diagnostic);
         persistent.render(scene,previous,options.diagnostic);
         if (cached) cached->render_cached_region(scene,previous,{0,0,grid.width,grid.height},options.diagnostic,*cache);
+        if (restored) restored->render_backdrop_region(scene,previous,{0,0,grid.width,grid.height},
+                                                       options.diagnostic,*backdrop);
     };
     const auto pass = [&](unsigned i) {
         const auto current = state_at(options.tick+i+1);
@@ -89,7 +101,24 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
             measurement.cache_use = cache->last_use();
             measurement.projection = cache->metrics();
         };
-        if (cached) {
+        const auto restore = [&] {
+            measurement.backdrop_ns = elapsed([&] {
+                measurement.backdrop_work = restored->render_backdrop_region(scene,current,region,
+                                                                            options.diagnostic,*backdrop);
+            });
+            measurement.backdrop_use = backdrop->last_use();
+            measurement.backdrop_metrics = backdrop->metrics();
+        };
+        if (restored) {
+            for (unsigned offset = 0; offset < 4; ++offset) {
+                switch ((i+offset)%4) {
+                    case 0: full(); break;
+                    case 1: partial(); break;
+                    case 2: replay(); break;
+                    case 3: restore(); break;
+                }
+            }
+        } else if (cached) {
             switch (i%3) {
                 case 0: full(); partial(); replay(); break;
                 case 1: partial(); replay(); full(); break;
@@ -102,6 +131,9 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                                      std::to_string(options.tick+i+1));
         if (cached && (!std::ranges::equal(control.pixels(),cached->pixels()) || !same_depth(control,*cached)))
             throw std::runtime_error("cached redraw differs in color or depth at tick " +
+                                     std::to_string(options.tick+i+1));
+        if (restored && (!std::ranges::equal(control.pixels(),restored->pixels()) || !same_depth(control,*restored)))
+            throw std::runtime_error("backdrop redraw differs in color or depth at tick " +
                                      std::to_string(options.tick+i+1));
         previous = current;
         return measurement;
@@ -116,7 +148,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         checksum = (checksum ^ image_checksum(control.pixels()))*1099511628211ull;
     }
 
-    std::vector<double> cold;
+    std::vector<double> cold, backdrop_cold, backdrop_cold_build;
     std::size_t cold_triangles = 0;
     if (cached) {
         const auto initial = state_at(options.tick);
@@ -135,6 +167,18 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                 if (!std::ranges::equal(control.pixels(),cached->pixels()) || !same_depth(control,*cached))
                     throw std::runtime_error("cold projection cache redraw differs in color or depth");
                 cold_triangles = fresh->triangles();
+                if (restored) {
+                    restored->render(scene,initial,options.diagnostic);
+                    std::optional<StaticBackdrop> fresh_backdrop;
+                    backdrop_cold.push_back(elapsed([&] {
+                        fresh_backdrop.emplace();
+                        restored->render_backdrop_region(scene,current,region,options.diagnostic,*fresh_backdrop);
+                    }));
+                    if (!std::ranges::equal(control.pixels(),restored->pixels()) || !same_depth(control,*restored))
+                        throw std::runtime_error("cold backdrop redraw differs in color or depth");
+                    if (fresh_backdrop->metrics().build_ns)
+                        backdrop_cold_build.push_back(fresh_backdrop->metrics().build_ns);
+                }
             }
         }
     }
@@ -162,6 +206,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         previous = current;
     }
 
+    constexpr const char* usage_names[]{"skipped","built","reused","bypassed","deferred"};
     if (!options.damage_trace.empty()) {
         std::ofstream out(options.damage_trace);
         out << "tick,region_pixels,full_ns,predict_ns,region_ns,full_samples_tested,region_samples_tested,"
@@ -169,6 +214,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                "region_clear_ns,region_geometry_ns,region_raster_ns,region_diagnostic_ns";
         if (cached) out << ",cached_ns,cache_use";
         if (spatial) out << ",index_build_ns,lookup_ns,submitted_static";
+        if (restored) out << ",backdrop_ns,backdrop_use,backdrop_build_ns,restore_ns,animated_ns,restored_pixels";
         out << '\n';
         const auto profile_values = [&](const RasterProfile& p) {
             out << ',' << p.clear_ns << ',' << p.geometry_ns << ',' << p.raster_ns << ',' << p.diagnostic_ns;
@@ -180,12 +226,16 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
             profile_values(full_profiles[i]);
             profile_values(region_profiles[i]);
             if (cached) {
-                constexpr const char* names[]{"skipped","built","reused","bypassed","deferred"};
-                out << ',' << s.cached_ns << ',' << names[static_cast<unsigned>(s.cache_use)];
+                out << ',' << s.cached_ns << ',' << usage_names[static_cast<unsigned>(s.cache_use)];
             }
             if (spatial)
                 out << ',' << s.projection.index_build_ns << ',' << s.projection.lookup_ns
                     << ',' << s.projection.submitted_static;
+            if (restored) {
+                const auto& m = s.backdrop_metrics;
+                out << ',' << s.backdrop_ns << ',' << usage_names[static_cast<unsigned>(s.backdrop_use)]
+                    << ',' << m.build_ns << ',' << m.restore_ns << ',' << m.animated_ns << ',' << m.restored_pixels;
+            }
             out << '\n';
         }
         out.close();
@@ -229,14 +279,22 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         std::cout << ",cache_deferred,index_bytes,index_builds,index_build_median_ns,index_lookups,lookup_median_ns,"
                      "lookup_median_static_submissions";
     if (cached && (spatial || options.cache_cycle)) std::cout << ",cache_cycle";
-    const auto id = policy == ProjectionPolicy::adaptive ? "GFX-007" :
+    if (restored)
+        std::cout << ",backdrop_total_median_ns,backdrop_total_p95_ns,backdrop_total_p99_ns,"
+                     "backdrop_builds,backdrop_hits,backdrop_skips,backdrop_bypasses,backdrop_deferred,"
+                     "backdrop_payload_bytes,backdrop_median_restored_pixels,backdrop_median_restore_ns,"
+                     "backdrop_median_animated_ns,backdrop_median_samples_tested,"
+                     "backdrop_cold_trials,backdrop_cold_builds,backdrop_cold_median_build_ns,"
+                     "backdrop_cold_median_ns,backdrop_cold_p95_ns,backdrop_cold_p99_ns";
+    const auto id = restored ? "GFX-008" : policy == ProjectionPolicy::adaptive ? "GFX-007" :
                     spatial ? "GFX-006" : cached ? "GFX-005" : "GFX-004";
     std::cout << '\n' << std::setprecision(12) << id << ",v1,TC-00" << static_cast<unsigned>(options.scenario)
               << ',' << views[static_cast<unsigned>(options.diagnostic)] << ',' << grid.width << ',' << grid.height
               << ',' << grid.edge << ',' << options.tick+1 << ',' << samples.size() << ',' << options.warmup
               << ',' << options.seed << ',' << (options.scenario == Scenario::stress ? options.objects : 0)
               << ",0,0," << checksum << ',' << scene.payload_bytes()+control.payload_bytes()+persistent.payload_bytes()+
-                            (cached ? cached->payload_bytes()+cache->payload_bytes() : 0)
+                            (cached ? cached->payload_bytes()+cache->payload_bytes() : 0)+
+                            (restored ? restored->payload_bytes()+backdrop->payload_bytes() : 0)
               << ',' << quantile(samples,[](const Sample& s) { return s.pixels; },.5)
               << ',' << quantile(samples,[](const Sample& s) { return s.full_work.samples_tested; },.5)
               << ',' << quantile(samples,[](const Sample& s) { return s.region_work.samples_tested; },.5);
@@ -275,6 +333,23 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                   << ',' << lookups.size() << ',' << median(lookups) << ',' << median(submissions);
     }
     if (cached && (spatial || options.cache_cycle)) std::cout << ',' << options.cache_cycle;
+    if (restored) {
+        stats([](const Sample& s) { return s.predict_ns+s.backdrop_ns; });
+        for (auto use : {ProjectionUse::built,ProjectionUse::reused,ProjectionUse::skipped,
+                         ProjectionUse::bypassed,ProjectionUse::deferred})
+            std::cout << ',' << std::ranges::count(samples,use,&Sample::backdrop_use);
+        std::cout << ',' << backdrop->payload_bytes()
+                  << ',' << quantile(samples,[](const Sample& s) { return s.backdrop_metrics.restored_pixels; },.5)
+                  << ',' << quantile(samples,[](const Sample& s) { return s.backdrop_metrics.restore_ns; },.5)
+                  << ',' << quantile(samples,[](const Sample& s) { return s.backdrop_metrics.animated_ns; },.5)
+                  << ',' << quantile(samples,[](const Sample& s) { return s.backdrop_work.samples_tested; },.5)
+                  << ',' << backdrop_cold.size() << ',' << backdrop_cold_build.size() << ',';
+        if (!backdrop_cold_build.empty()) std::cout << percentile(backdrop_cold_build,.5);
+        for (const double p : {.5,.95,.99}) {
+            std::cout << ',';
+            if (!backdrop_cold.empty()) std::cout << percentile(backdrop_cold,p);
+        }
+    }
     std::cout << '\n';
     std::cout.flush();
     if (!std::cout) throw std::runtime_error("could not write regional redraw benchmark output");

@@ -24,14 +24,19 @@ if(DRE_DISPLAY)
   set_tests_properties(software_framebuffer PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
 endif()
 
+add_library(dre_backdrop_kernel STATIC research/kernels/backdrop_copy.cpp)
+target_include_directories(dre_backdrop_kernel PUBLIC include)
+target_compile_options(dre_backdrop_kernel PRIVATE -Wall -Wextra -Wpedantic)
+
 add_library(dre_research STATIC
   research/experiments/microscope.cpp
   research/experiments/experiments.cpp
   research/experiments/tile_replay.cpp
+  research/experiments/backdrop_copy.cpp
   research/kernels/kernels.cpp
   research/kernels/tile_replay.cpp
   research/kernels/image_damage.cpp)
-target_link_libraries(dre_research PUBLIC dre_core)
+target_link_libraries(dre_research PUBLIC dre_core dre_backdrop_kernel)
 target_include_directories(dre_research PUBLIC research/experiments PRIVATE research/kernels)
 target_compile_definitions(dre_research PRIVATE DRE_BUILD_TYPE="$<CONFIG>")
 target_compile_options(dre_research PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off -fno-lto)
@@ -71,7 +76,7 @@ add_library(dre_chamber_walking src/chamber/walking.cpp)
 target_link_libraries(dre_chamber_walking PUBLIC dre_chamber_scene)
 target_compile_options(dre_chamber_walking PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
 add_library(dre_chamber_reference src/chamber/reference.cpp)
-target_link_libraries(dre_chamber_reference PUBLIC dre_chamber_scene)
+target_link_libraries(dre_chamber_reference PUBLIC dre_chamber_scene dre_backdrop_kernel)
 target_compile_options(dre_chamber_reference PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
 add_library(dre_chamber_driver STATIC src/chamber/driver.cpp)
 target_link_libraries(dre_chamber_driver PUBLIC dre_chamber_reference)
@@ -139,3 +144,10 @@ add_test(NAME chamber_indexed_projection_benchmark COMMAND dre_chamber_bench --m
   --size 127x93 --damage 16 --raster-damage --index-projection --frames 20 --warmup 2)
 add_test(NAME chamber_adaptive_projection_benchmark COMMAND dre_chamber_bench --mode TC-002
   --size 127x93 --damage 16 --raster-damage --adaptive-projection --cache-cycle 12 --frames 25 --warmup 2)
+
+add_executable(dre_backdrop_copy research/experiments/main.cpp)
+target_compile_definitions(dre_backdrop_copy PRIVATE DRE_BACKDROP_COPY=1)
+target_link_libraries(dre_backdrop_copy PRIVATE dre_research)
+add_test(NAME microscope_backdrop_copy COMMAND dre_backdrop_copy --size 17 --warmup 0 --iterations 2)
+add_test(NAME chamber_static_backdrop_benchmark COMMAND dre_chamber_bench --mode TC-002
+  --size 127x93 --damage 16 --raster-damage --static-backdrop --frames 25 --warmup 2)

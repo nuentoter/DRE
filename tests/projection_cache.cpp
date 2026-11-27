@@ -123,6 +123,45 @@ void adaptive_transitions() {
     require(cache.index_bytes() == bytes,"adaptive round trip discarded retained capacity");
 }
 
+void backdrop_depth_ties() {
+    Reference full(97,81), restored(97,81);
+    StaticBackdrop backdrop;
+    constexpr PixelRegion small{38,30,58,50};
+    const Box moving_a{{0,0,4},{.8,.8,.8},{240,52,31},0,true};
+    const Box moving_b{{0,0,4},{.8,.8,.8},{32,40,250},0,true};
+    const Box stationary{{0,0,4},{.8,.8,.8},{25,177,163}};
+    Scene scene;
+    scene.boxes = {moving_a,moving_b,stationary};
+    State state;
+    state.camera.position = {0,0,0};
+    state.camera.pitch = 0;
+    const auto frame = [&](PixelRegion region, ProjectionUse use, unsigned revision = 0,
+                           Diagnostic mode = Diagnostic::shaded) {
+        full.render(scene,state,mode);
+        restored.render_backdrop_region(scene,state,region,mode,backdrop,revision);
+        exact(full,restored);
+        require(backdrop.last_use() == use,"incorrect backdrop cache decision");
+    };
+    frame(small,ProjectionUse::deferred); // Initial target needs a full render.
+    frame(small,ProjectionUse::built);    // First animated box wins a three-way tie.
+    frame(small,ProjectionUse::reused);
+    const auto animated_color = full.pixels()[40*97+48];
+    std::ranges::reverse(scene.boxes);
+    frame({},ProjectionUse::deferred,1);
+    frame(small,ProjectionUse::built,1); // Static box wins under the new order.
+    require(full.pixels()[40*97+48] != animated_color,"depth tie fixture did not change");
+    frame(small,ProjectionUse::reused,1);
+    frame({},ProjectionUse::deferred,1,Diagnostic::depth);
+    frame(small,ProjectionUse::built,1,Diagnostic::depth);
+    state.camera.yaw = .1;
+    frame(small,ProjectionUse::deferred,1,Diagnostic::depth);
+    state.moving = {{1,1,1},{255,190,111},.8};
+    frame({},ProjectionUse::deferred,1,Diagnostic::depth);
+    backdrop.invalidate();
+    frame({},ProjectionUse::deferred,1,Diagnostic::depth);
+    frame(small,ProjectionUse::built,1,Diagnostic::depth);
+}
+
 } // namespace
 
 int main() {
@@ -131,6 +170,7 @@ int main() {
         order_and_invalidation(ProjectionPolicy::indexed);
         ordered_lookup();
         adaptive_transitions();
+        backdrop_depth_ties();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

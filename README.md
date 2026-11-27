@@ -86,3 +86,13 @@ The benchmark compares cached and uncached regional redraw with the full referen
 ```
 
 The first experiment measures ordered lookup of projected triangles. The second tests when the renderer should build, reuse or bypass that index. Both validate color and depth against full redraw. [Index methodology](docs/research/SPATIAL_PROJECTION.md), [admission methodology](docs/research/ADAPTIVE_PROJECTION.md)
+
+## GFX-008 and MEM-001 · Static backdrop and plane restore
+
+```sh
+./build/dre_chamber_bench --mode TC-002 --size 640x480 --damage 16 --raster-damage \
+  --static-backdrop --frames 128
+./build/dre_backdrop_copy --iterations 61 --warmup 10
+```
+
+The first experiment restores static color, depth and draw order in the predicted region before drawing animated boxes. The microscope compares two ways to copy those planes. [Backdrop methodology](docs/research/STATIC_BACKDROP.md), [copy methodology](docs/research/BACKDROP_COPY.md)
