@@ -67,6 +67,9 @@ set_tests_properties(microscope_rejects_zero_iterations PROPERTIES WILL_FAIL TRU
 add_library(dre_chamber_scene src/chamber/scene.cpp src/chamber/rooms.cpp)
 target_include_directories(dre_chamber_scene PUBLIC include)
 target_compile_options(dre_chamber_scene PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
+add_library(dre_chamber_walking src/chamber/walking.cpp)
+target_link_libraries(dre_chamber_walking PUBLIC dre_chamber_scene)
+target_compile_options(dre_chamber_walking PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
 add_library(dre_chamber_reference src/chamber/reference.cpp)
 target_link_libraries(dre_chamber_reference PUBLIC dre_chamber_scene)
 target_compile_options(dre_chamber_reference PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
@@ -85,7 +88,7 @@ target_compile_options(dre_chamber_bench PRIVATE -Wall -Wextra -Wpedantic)
 if(DRE_DISPLAY)
   find_package(Threads REQUIRED)
   add_executable(dre_chamber src/chamber/interactive.cpp src/chamber/menu.cpp src/chamber/overlay.cpp)
-  target_link_libraries(dre_chamber PRIVATE dre_chamber_driver dre_research SDL2::SDL2 Threads::Threads)
+  target_link_libraries(dre_chamber PRIVATE dre_chamber_driver dre_chamber_walking dre_research SDL2::SDL2 Threads::Threads)
   target_compile_options(dre_chamber PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME chamber_software_window COMMAND dre_chamber --mode TC-001 --size 320x240 --smoke)
   add_test(NAME chamber_start_menu COMMAND dre_chamber --size 320x240 --smoke)
@@ -117,3 +120,7 @@ add_test(NAME chamber_damage_benchmark COMMAND dre_chamber_bench --mode TC-002 -
 
 add_test(NAME chamber_predicted_damage_benchmark COMMAND dre_chamber_bench --mode TC-002 --size 127x93
   --damage 16 --predict-damage --frames 20 --warmup 2)
+
+add_executable(dre_walking_tests tests/walking.cpp)
+target_link_libraries(dre_walking_tests PRIVATE dre_chamber_walking)
+add_test(NAME chamber_walking_collision COMMAND dre_walking_tests)

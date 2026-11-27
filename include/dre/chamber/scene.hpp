@@ -20,6 +20,7 @@ struct Box {
     std::uint16_t phase = 0;
     bool animated = false;
     bool emissive = false;
+    bool solid = true;
 };
 struct Tile { Vec3 center; Color color; };
 struct Light { Vec3 position; Color color; double power; bool operator==(const Light&) const = default; };
@@ -29,6 +30,7 @@ struct Surface {
     Vec3 normal;
     Color color;
     bool emissive = false;
+    bool walkable = false;
 };
 struct Camera {
     Vec3 position{0, 2.2, 2.1};

@@ -15,10 +15,10 @@ struct Random {
     }
 };
 
-void triangle(Scene& scene, Vec3 a, Vec3 b, Vec3 c, Color color, bool emissive = false) {
+void triangle(Scene& scene, Vec3 a, Vec3 b, Vec3 c, Color color, bool emissive = false, bool walkable = false) {
     const auto u = b-a, v = c-a;
     const Vec3 normal{u.y*v.z-u.z*v.y,u.z*v.x-u.x*v.z,u.x*v.y-u.y*v.x};
-    scene.surfaces.push_back({{a,b,c},normal*(1/std::sqrt(dot(normal,normal))),color,emissive});
+    scene.surfaces.push_back({{a,b,c},normal*(1/std::sqrt(dot(normal,normal))),color,emissive,walkable});
 }
 
 void gem(Scene& scene, Vec3 at, Vec3 extent, Color color) {
@@ -61,7 +61,7 @@ Scene street(std::uint32_t seed) {
     for (const double side : {-1.,1.})
         scene.boxes.push_back({{side*4.1,-.05,37},{.85,.2,43},{128,126,120}});
     for (int i = 0; i < 20; ++i)
-        scene.boxes.push_back({{0,.012,2.+3.7*i},{.075,.012,.85},{226,197,122}});
+        scene.boxes.push_back({{0,.012,2.+3.7*i},{.075,.012,.85},{226,197,122},0,false,false,false});
 
     constexpr Color facade[]{{139,119,111},{110,125,140},{111,105,121},{156,136,112}};
     for (const double side : {-1.,1.}) {
@@ -75,7 +75,7 @@ Scene street(std::uint32_t seed) {
                 for (int bay = -1; bay <= 1; ++bay) {
                     const bool glow = random.next() > .80;
                     const Color glass = glow ? Color{199,154,88} : Color{61,83,110};
-                    scene.boxes.push_back({{face-side*.045,y,z+2.15*bay},{.06,.66,.54},glass,0,false,glow});
+                    scene.boxes.push_back({{face-side*.045,y,z+2.15*bay},{.06,.66,.54},glass,0,false,glow,false});
                 }
             }
             if (i%2 == 0) {
@@ -105,8 +105,8 @@ Scene forest(std::uint32_t seed) {
             const int tint = static_cast<int>(random.next()*17);
             const auto green = static_cast<std::uint8_t>(102+tint);
             const Color color = path ? Color{128,101,69} : Color{64,green,50};
-            triangle(scene,a,b,c,color);
-            triangle(scene,a,c,d,color);
+            triangle(scene,a,b,c,color,false,true);
+            triangle(scene,a,c,d,color,false,true);
         }
     }
     for (int row = 0; row < 7; ++row) {
