@@ -26,6 +26,7 @@ Options parse(int argc, char** argv, bool interactive) {
         if (name == "--mode") {
             const auto id = value.starts_with("TC-") ? value.substr(3) : value;
             options.scenario = static_cast<Scenario>(number(id,1,8));
+            options.direct = interactive;
         } else if (name == "--size") {
             const auto split = value.find('x');
             if (split == value.npos) throw std::invalid_argument("size requires WIDTHxHEIGHT");
@@ -53,8 +54,9 @@ void help(bool interactive) {
     std::cout << "--mode TC-001..TC-008 --size WIDTHxHEIGHT --tick N"
                  " --seed N --objects N (TC-008) --view shaded|depth|wireframe\n";
     if (interactive)
-        std::cout << "1-8 scenarios, V view, TAB scripted/free camera, WASD and Q/E move,"
-                     " arrow keys or captured mouse look, M mouse capture, R reset, Esc quit.\n";
+        std::cout << "Starts at the experiment menu unless --mode is given.\n"
+                     "1-8 scenarios, V view, TAB scripted/free camera, WASD and Q/E move,"
+                     " arrow keys or captured mouse look, M mouse capture, R reset, Esc return to menu.\n";
     else std::cout << "--frames N --warmup N --snapshot PATH (render one PPM at --tick)\n";
 }
 } // namespace dre::chamber

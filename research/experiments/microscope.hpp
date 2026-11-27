@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <iostream>
+#include <functional>
 #include <stdexcept>
 #include <string_view>
 
@@ -62,15 +63,18 @@ inline double nanoseconds(Clock::duration elapsed) {
     return std::chrono::duration<double, std::nano>(elapsed).count();
 }
 
+using PairObserver = std::function<void(const Case&, double, double)>;
+
 class Microscope {
     Hardware machine = hardware();
     std::string system;
     std::ostream& output;
+    PairObserver observe;
     void row(const Case& test, std::string_view variant, std::size_t bytes, double setup_ns,
              const std::vector<double>& times, std::uint64_t checksum, double max_error);
 public:
     const Options options;
-    Microscope(std::ostream& output, Options options);
+    Microscope(std::ostream& output, Options options, PairObserver observer = {});
     void unavailable(std::string_view id, std::string_view reason);
 
     template<class Control, class Candidate, class Validate>
@@ -106,6 +110,7 @@ public:
         }
         row(test, test.control, test.control_bytes, setup_ns, control_times, control_hash, control_error);
         row(test, test.candidate, test.candidate_bytes, setup_ns, candidate_times, candidate_hash, candidate_error);
+        if (observe) observe(test, percentile(control_times, .5), percentile(candidate_times, .5));
     }
 };
 

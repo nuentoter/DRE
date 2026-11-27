@@ -1,11 +1,13 @@
 #include "driver.hpp"
 #include "overlay.hpp"
+#include "menu.hpp"
 #include "dre/core.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <iostream>
+#include <future>
 #include <memory>
 #include <numbers>
 #include <stdexcept>
@@ -74,7 +76,7 @@ void run(const Options& options) {
     struct SdlLifetime { ~SdlLifetime() { SDL_Quit(); } } sdl;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window(
         SDL_CreateWindow("DRE - The Throne Room",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
-                         options.width,options.height,0),SDL_DestroyWindow);
+                         std::max(320u,options.width),std::max(240u,options.height),0),SDL_DestroyWindow);
     if (!window) throw std::runtime_error(SDL_GetError());
     // SDL's preallocated surface API uses void*. Blitting only reads the owned ARGB buffer.
     std::unique_ptr<SDL_Surface,decltype(&SDL_FreeSurface)> source(
@@ -82,11 +84,39 @@ void run(const Options& options) {
             options.width,options.height,32,options.width*4,SDL_PIXELFORMAT_ARGB8888),SDL_FreeSurface);
     if (!source) throw std::runtime_error(SDL_GetError());
 
+    enum class Screen { menu, chamber, preview };
+    auto screen = options.direct ? Screen::chamber : Screen::menu;
+    int selected = static_cast<int>(scenario)-1;
+    Preview preview;
+    std::future<Preview> task;
+    bool preview_pending = false;
+    unsigned experiment = 1;
     bool running = true, free = false;
     std::uint64_t tick = options.tick;
     Camera camera = sample(scenario,tick).camera;
     auto prior = Clock::now();
     double average_ms = 0;
+    const auto enter_chamber = [&](int index) {
+        selected = index;
+        scenario = static_cast<Scenario>(index+1);
+        scene = make_scene(scenario,options.objects,options.seed);
+        tick = options.tick;
+        average_ms = 0;
+        free = false;
+        SDL_SetRelativeMouseMode(SDL_FALSE);
+        screen = Screen::chamber;
+    };
+    const auto activate = [&] {
+        if (selected < 8) {
+            diagnostic = options.diagnostic;
+            enter_chamber(selected);
+        } else {
+            experiment = static_cast<unsigned>(selected-7);
+            preview = {"RUNNING EXPERIMENT",{}};
+            preview_pending = true;
+            screen = Screen::preview;
+        }
+    };
     while (running) {
         const auto now = Clock::now();
         const auto ms = std::chrono::duration<double,std::milli>(now-prior).count();
@@ -94,18 +124,39 @@ void run(const Options& options) {
         prior = now;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
-            if (event.type == SDL_QUIT) running = false;
-            if (event.type == SDL_MOUSEMOTION && free && SDL_GetRelativeMouseMode())
+            if (event.type == SDL_QUIT) { running = false; break; }
+            if (screen == Screen::menu && event.type == SDL_MOUSEBUTTONDOWN &&
+                event.button.button == SDL_BUTTON_LEFT) {
+                int width, height;
+                SDL_GetWindowSize(window.get(),&width,&height);
+                if (const auto index = menu_hit(width,height,event.button.x,event.button.y)) {
+                    selected = *index;
+                    activate();
+                }
+                continue;
+            }
+            if (screen == Screen::chamber && event.type == SDL_MOUSEMOTION &&
+                free && SDL_GetRelativeMouseMode())
                 look(camera,event.motion.xrel*.003,-event.motion.yrel*.003);
             if (event.type != SDL_KEYDOWN || event.key.repeat) continue;
             const auto key = event.key.keysym.sym;
-            if (key == SDLK_ESCAPE) running = false;
-            else if (key >= SDLK_1 && key <= SDLK_8) {
-                scenario = static_cast<Scenario>(key-SDLK_1+1);
-                scene = make_scene(scenario,options.objects,options.seed);
-                tick = options.tick;
-                free = false;
+            if (key == SDLK_ESCAPE) {
+                if (screen == Screen::menu) { running = false; break; }
+                screen = Screen::menu;
+                preview_pending = false;
                 SDL_SetRelativeMouseMode(SDL_FALSE);
+                continue;
+            }
+            if (screen == Screen::menu) {
+                if (key == SDLK_UP) selected = selected%8 == 0 ? selected+7 : selected-1;
+                else if (key == SDLK_DOWN) selected = selected%8 == 7 ? selected-7 : selected+1;
+                else if (key == SDLK_LEFT || key == SDLK_RIGHT) selected = (selected+8)%16;
+                else if (key == SDLK_RETURN || key == SDLK_KP_ENTER) activate();
+                continue;
+            }
+            if (screen == Screen::preview) continue;
+            if (key >= SDLK_1 && key <= SDLK_8) {
+                enter_chamber(key-SDLK_1);
             } else if (key == SDLK_v) {
                 diagnostic = static_cast<Diagnostic>((static_cast<unsigned>(diagnostic)+1)%3);
             } else if (key == SDLK_TAB) {
@@ -124,6 +175,26 @@ void run(const Options& options) {
             }
         }
         if (!running) break;
+        auto* dst = SDL_GetWindowSurface(window.get());
+        if (!dst) throw std::runtime_error(SDL_GetError());
+        if (task.valid() && task.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+            auto completed = task.get();
+            if (screen == Screen::preview && !preview_pending) preview = std::move(completed);
+        }
+        if (screen != Screen::chamber) {
+            if (screen == Screen::menu) draw_menu(*dst,selected);
+            else {
+                if (preview_pending && !task.valid()) {
+                    task = std::async(std::launch::async,run_preview,experiment,options.seed);
+                    preview_pending = false;
+                }
+                draw_preview(*dst,experiment,preview);
+            }
+            if (SDL_UpdateWindowSurface(window.get()) != 0) throw std::runtime_error(SDL_GetError());
+            if (options.smoke) break;
+            SDL_Delay(20);
+            continue;
+        }
         auto state = sample(scenario,tick++);
         if (free) {
             keyboard(camera,seconds);
@@ -132,8 +203,7 @@ void run(const Options& options) {
         const auto start = Clock::now();
         const auto work = reference.render(scene,state,diagnostic);
         const auto render_ms = std::chrono::duration<double,std::milli>(Clock::now()-start).count();
-        auto* dst = SDL_GetWindowSurface(window.get());
-        if (!dst || SDL_BlitSurface(source.get(),nullptr,dst,nullptr) != 0)
+        if (SDL_BlitScaled(source.get(),nullptr,dst,nullptr) != 0)
             throw std::runtime_error(SDL_GetError());
         if (average_ms == 0) average_ms = render_ms;
         else average_ms = .9*average_ms+.1*ms;

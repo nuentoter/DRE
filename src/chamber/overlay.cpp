@@ -26,11 +26,11 @@ constexpr Glyph font[]{
     {'4',{2,6,10,18,31,2,2}}, {'5',{31,16,16,30,1,1,30}},
     {'6',{14,16,16,30,17,17,14}}, {'7',{31,1,2,4,8,8,8}},
     {'8',{14,17,17,14,17,17,14}}, {'9',{14,17,17,15,1,1,14}},
-    {'.',{0,0,0,0,0,4,4}}, {'-',{0,0,0,31,0,0,0}}
+    {'.',{0,0,0,0,0,4,4}}, {'/',{1,2,2,4,8,8,16}}, {'-',{0,0,0,31,0,0,0}}
 };
 }
 
-void label(SDL_Surface& dst, int x, int y, std::string_view text, Uint32 color) {
+void label(SDL_Surface& dst, int x, int y, std::string_view text, Uint32 color, int scale) {
     for (const char c : text) {
         if (x >= dst.w) break;
         for (const auto& glyph : font) {
@@ -38,13 +38,13 @@ void label(SDL_Surface& dst, int x, int y, std::string_view text, Uint32 color) 
             for (int row = 0; row < 7; ++row) {
                 for (int col = 0; col < 5; ++col) {
                     if (!(glyph.rows[row] & (16 >> col))) continue;
-                    SDL_Rect point{x+col,y+row,1,1};
+                    SDL_Rect point{x+col*scale,y+row*scale,scale,scale};
                     if (SDL_FillRect(&dst,&point,color) != 0) throw std::runtime_error(SDL_GetError());
                 }
             }
             break;
         }
-        x += 6;
+        x += 6*scale;
     }
 }
 } // namespace dre::chamber

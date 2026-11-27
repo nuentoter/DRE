@@ -12,7 +12,7 @@ struct Options {
     std::uint64_t tick = 0;
     Diagnostic diagnostic = Diagnostic::shaded;
     std::string snapshot;
-    bool help = false, smoke = false;
+    bool help = false, smoke = false, direct = false;
 };
 Options parse(int argc, char** argv, bool interactive);
 void help(bool interactive);

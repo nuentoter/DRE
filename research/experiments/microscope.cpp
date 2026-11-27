@@ -1,6 +1,7 @@
 #include "microscope.hpp"
 
 #include <iomanip>
+#include <utility>
 #include <sys/utsname.h>
 
 #ifndef DRE_BUILD_TYPE
@@ -19,7 +20,8 @@ void quoted(std::ostream& out, std::string_view value) {
 }
 }
 
-Microscope::Microscope(std::ostream& stream, Options config) : output(stream), options(config) {
+Microscope::Microscope(std::ostream& stream, Options config, PairObserver observer)
+    : output(stream), observe(std::move(observer)), options(config) {
     utsname info{};
     if (uname(&info) == 0) system = std::string(info.sysname) + " " + info.release + " " + info.machine;
     output << "id,scenario,variant,status,work_items,bytes,setup_ns,samples,warmup,seed,"
