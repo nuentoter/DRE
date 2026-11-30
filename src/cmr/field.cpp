@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <optional>
 #include <stdexcept>
 
 namespace dre::cmr {
@@ -204,7 +205,7 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
 }
 
 Trace intersect(const Field& f,const Ray& ray,double first,double last,double phase,
-                TraceDetail detail,unsigned iterations,double epsilon,bool compiled,bool local_trace,bool retry) {
+                TraceDetail detail,unsigned iterations,double epsilon,bool compiled,bool local_trace,bool retry,ContactMode contact) {
     if (!(first<=last && first>=0 && std::isfinite(last) && epsilon>0 && epsilon<=.1) ||
         !std::isfinite(phase) || !within(ray.origin,-1e100,1e100) ||
         !(std::abs(dot(ray.direction,ray.direction)-1)<1e-8))
@@ -244,6 +245,8 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
     // part contributes at most the active derivative budget times phase speed.
     const double bound=(1+1e-12)*std::min(f.lipschitz,
         speed+detail.harmonic_derivative*std::abs(dot(f.wave,local.direction)));
+    struct Contact { double distance,residual; };
+    std::optional<Contact> fallback;
     const auto march=[&]<bool local_samples>() {
         auto distance=first;
         // Only rays that reach the ordinary limit consume the extra budget.
@@ -254,10 +257,19 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
             else point=to_local(f,ray.origin+ray.direction*distance-f.primitive.center);
             const double value=evaluate_local<false>(f,point,phase,count,compiled).value;
             ++hit.evaluations;
-            if (std::abs(value)<=epsilon) {
+            const double residual=std::abs(value);
+            double tolerance=epsilon;
+            if (contact==ContactMode::refine && residual<=epsilon && !fallback)
+                fallback=Contact{distance,residual};
+            if (contact!=ContactMode::residual && residual<=epsilon && residual>epsilon*.125) {
+                const auto slope=evaluate_local<true>(f,point,phase,count,compiled).gradient;
+                ++hit.evaluations;
+                tolerance=epsilon*std::clamp(std::abs(dot(slope,ray.direction)),.125,1.);
+            }
+            if (residual<=tolerance) {
                 hit.hit=true;
                 hit.distance=distance;
-                hit.residual=std::abs(value);
+                hit.residual=residual;
                 return false;
             }
             const double next=distance+.999*std::abs(value)/bound;
@@ -280,6 +292,13 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
     };
     if (local_trace) march.template operator()<true>();
     else march.template operator()<false>();
+    if (!hit.hit && fallback) {
+        hit.hit=true;
+        hit.exhausted=false;
+        hit.distance=fallback->distance;
+        hit.residual=fallback->residual;
+        hit.contact_fallback=true;
+    }
     return hit;
 }
 

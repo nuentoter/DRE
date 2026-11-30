@@ -146,6 +146,7 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
     const auto render_begin=Clock::now();
     const auto query=[&](const Ray& ray,double near,double far,std::size_t skip,Stats& stats) {
         Hit best;
+        const bool straight_primary=skip==no_object && !s.geodesic;
         const auto walk=[&](const auto& self,std::size_t i,double first,double last) -> void {
             const auto& node=tree_[i];
             if (best.trace.hit) last=std::min(last,best.trace.distance);
@@ -159,11 +160,13 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
                 if (index==skip) continue;
                 const auto hit=intersect(fields_[index],ray,first,last,phase,detail_[index],
                                          s.iterations,s.epsilon,s.compiled,s.local_trace,
-                                         s.grazing_retry && skip==no_object && !s.geodesic);
+                                         s.grazing_retry && straight_primary,
+                                         s.refine_contacts && straight_primary ? ContactMode::refine : ContactMode::residual);
                 stats.field_evaluations+=hit.evaluations;
                 stats.exhausted+=hit.exhausted;
                 stats.retries+=hit.retried;
-                stats.recovered_queries+=hit.retried && hit.hit;
+                stats.recovered_queries+=hit.retried && hit.hit && !hit.contact_fallback;
+                stats.contact_fallbacks+=hit.contact_fallback;
                 if (hit.hit && (!best.trace.hit || hit.distance<best.trace.distance)) {
                     best={hit,index};
                     last=hit.distance;
@@ -303,6 +306,7 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
         result.exhausted+=row.exhausted;
         result.retries+=row.retries;
         result.recovered_queries+=row.recovered_queries;
+        result.contact_fallbacks+=row.contact_fallbacks;
         result.geodesic_segments+=row.geodesic_segments;
         result.curve_worker_ms+=row.curve_worker_ms;
         result.max_residual=std::max(result.max_residual,row.max_residual);

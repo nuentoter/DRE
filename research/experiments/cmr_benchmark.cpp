@@ -1,4 +1,5 @@
 #include "dre/cmr/renderer.hpp"
+#include "cmr_contact_audit.hpp"
 #include "dre/chamber/reference.hpp"
 #include "dre/core.hpp"
 
@@ -201,14 +202,19 @@ std::string_view build() { return DRE_BUILD_TYPE; }
 int main(int argc,char** argv) {
     try {
         const std::string_view subset=argc==6 ? argv[5] : "";
-        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant" && subset!="--detail" && subset!="--grazing")
-            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant|--detail|--grazing]]");
+        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant" && subset!="--detail" && subset!="--grazing" && subset!="--contact")
+            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant|--detail|--grazing|--contact]]");
         const bool audit=subset=="--detail" || subset=="--grazing";
         const bool supplied=argc>=5;
         const unsigned width=supplied ? number(argv[1],16,1920) : 160;
         const unsigned height=supplied ? number(argv[2],16,1080) : 90;
         const unsigned frames=supplied ? number(argv[3],1,120) : 16;
         const unsigned warmup=supplied ? number(argv[4],0,30) : 4;
+        if (subset=="--contact") {
+            if (width>64 || height>64) throw std::invalid_argument("contact audit grid is limited to 64x64");
+            cmr::audit::run(width,height,frames,warmup,build());
+            return 0;
+        }
         const auto machine=hardware();
         utsname system{};
         uname(&system);

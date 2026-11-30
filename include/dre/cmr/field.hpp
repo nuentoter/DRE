@@ -9,6 +9,7 @@ using chamber::Vec3;
 using chamber::Color;
 
 enum class Shape { sphere, box };
+enum class ContactMode { residual, slope, refine };
 enum class Reduction { fixed, spatial, time, average, truncated, coupled };
 
 struct Primitive {
@@ -52,7 +53,7 @@ struct Ray { Vec3 origin, direction; }; // Direction has unit length.
 struct Trace {
     double distance{}, residual{};
     unsigned evaluations{};
-    bool hit{}, exhausted{}, retried{};
+    bool hit{}, exhausted{}, retried{}, contact_fallback{};
 };
 
 // Prepare against the same field used by intersect. The renderer reuses this
@@ -73,6 +74,6 @@ Trace intersect(const Field& field, const Ray& ray, double first, double last,
                 bool local_trace = false);
 Trace intersect(const Field& field, const Ray& ray, double first, double last,
                 double phase, TraceDetail detail, unsigned iterations, double epsilon,
-                bool compiled, bool local_trace, bool retry = false);
+                bool compiled, bool local_trace, bool retry = false, ContactMode contact = ContactMode::residual);
 
 } // namespace dre::cmr

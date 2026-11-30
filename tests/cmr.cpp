@@ -75,6 +75,19 @@ void rays() {
     const auto grazing_miss=intersect(f,miss,0,10,0,detail,8,1e-5,false,false,true);
     require(grazing_miss.retried && !grazing_miss.hit,
             "grazing retry falsely reported a hit");
+    const Ray near_miss{{.7074,.7074,-5},{0,0,1}};
+    const auto loose=intersect(f,near_miss,0,10,0,detail,64,.002,false,false,true);
+    const auto strict=intersect(f,near_miss,0,10,0,detail,64,.002,false,false,true,ContactMode::slope);
+    require(loose.hit && !strict.hit,"slope-aware contact accepted a known sphere near miss");
+    const auto refine=intersect(f,near_miss,0,10,0,detail,64,.002,false,false,true,ContactMode::refine);
+    require(refine.hit && refine.contact_fallback && refine.distance==loose.distance,
+            "contact refinement discarded the original hit at its step limit");
+    const Ray shallow_hit{{.98,0,-5},{0,0,1}};
+    const auto loose_hit=intersect(f,shallow_hit,0,10,0,detail,64,.002,false,false,true);
+    const auto strict_hit=intersect(f,shallow_hit,0,10,0,detail,64,.002,false,false,true,ContactMode::slope);
+    const auto exact=5-std::sqrt(1-.98*.98);
+    require(loose_hit.hit && strict_hit.hit && std::abs(strict_hit.distance-exact)<
+            std::abs(loose_hit.distance-exact),"slope-aware contact lost shallow sphere depth");
     Primitive cube;
     cube.shape=Shape::box;
     f=compile(cube,s);

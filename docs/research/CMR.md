@@ -151,7 +151,7 @@ The moving K-008 route uses 24 harmonics, spatial scale 6, two workers, 160 trav
 
 ## CMR-PERF-003 Bounded grazing retry
 
-**Metric → Grazing Retry** extends a straight primary query by up to 96 evaluations after it reaches the regular traversal limit. It continues from the next already computed conservative sample. Analytic intersections, finished marches, shadow rays and curved-ray segments keep their original limits. The footer reports retry and recovered-hit counts on rendered frames. The option is off by default. CMR4 presets save it and previous formats retain their original behavior.
+**Metric → Silhouette Quality → Retry** extends a straight primary query by up to 96 evaluations after it reaches the regular traversal limit. It continues from the next already computed conservative sample. Analytic intersections, finished marches, shadow rays and curved-ray segments keep their original limits. The footer reports retry and recovered-hit counts on rendered frames. The option is off by default. CMR4 presets save it and previous formats retain their original behavior.
 
 The hypothesis was that difficult silhouettes could approach the output from a 256-step trace with less total field work and a lower per-query cap. Extending a sphere-tracing iteration limit is an established technique. Both arms preserve the same distance bound and epsilon. The unit test checks that resuming produces the same sample sequence as a matching single budget. The 256-step reference is a finite numerical comparison using the same surface epsilon and field. It reported no exhausted queries in these fixtures.
 
@@ -172,6 +172,30 @@ K-002 and K-008 use the same deterministic camera and time sweep as CMR-PERF-002
 At 320×180, exhausted queries fell from 4,674 to 52 in the gallery and from 3,051 to 29 on the cube. The retry recorded 2,298 and 1,861 recovered primitive hits, respectively. Some of those hits overlapped already covered pixels, so recovery counts differ from coverage corrections. Mean RGB error against the reference dropped below 0.002 levels per channel in all four comparisons. Sparse differences remained, with a maximum error of 180 levels across the two resolutions and scenes.
 
 Total evaluations increased by 1.7–2.5% against the 64-step control. The modest work increase did not translate into a stable wall-clock percentage in these runs. The retry is a quality option. It does not certify tangent hits or eliminate differences beyond the extended budget. [Paired timings, memory, and error measurements](results/CMR-PERF-003-M520.csv)
+
+## CMR-PERF-004 Independent contact audit and refinement
+
+**Metric → Silhouette Quality** cycles through **Off**, **Retry** and **Refine**. Off remains the default. Retry preserves the CMR-PERF-003 behavior. Refine adds a slope-aware tolerance after a straight primary ray meets the ordinary hit threshold. If the stricter search terminates without a hit, it reuses the first hit accepted by Retry. The HUD reports those fallback hits as **BACKUP**. CMR5 presets preserve this choice. Earlier presets retain their Off or Retry setting.
+
+The hypothesis was that a small field residual can still give a large depth error when the directional derivative is shallow. Slope-aware root tolerances and bisection are established techniques. Refine evaluates the slope only inside the ordinary hit threshold and uses `epsilon × clamp(abs(∇F · rayDirection), 0.125, 1)` as the local tolerance. This is a first-order estimate. The same conservative steps and retry limit apply. The accepted hit can still be influenced by curvature, nearby crossings and the fallback.
+
+The headless audit brackets sign changes on uniform grids of 512 and 2,048 divisions and bisects each first bracket for 24 steps. This independent root search samples the same signed field. The test excludes disagreements between grid resolutions. Two box rays were flagged at 40×36. Signed crossings support the reference depths. Agreeing empty samples cannot certify tangencies or crossings narrower than both grids. The CSV's `false_hits` column counts hits with no sampled reference crossing. The unit tests separately check an analytic grazing miss inside the bounding box, a shallow crossing and the fallback.
+
+Two passes at each grid size used 24 timed batches after five warmups. Each batch traces the entire grid at two phases on standalone sphere and box fields with 24 harmonics, base frequency 3, spatial scale 6, yaw 0.38 radians and anisotropy 0.38. Compared modes use epsilon 0.002. Retry, slope-only and Refine use the same 64 + 96 limit. Timing excludes the dense reference, checksum and CSV output. The M 520, compiler and Release flags match the preceding experiments. Hardware counters were not collected.
+
+```sh
+./build/dre_cmr_bench 32 28 24 5 --contact
+./build/dre_cmr_bench 40 36 24 5 --contact
+```
+
+| Shape and ray grid | Retry mean depth error | Refine mean depth error | Missed crossings in either mode | Retry / Refine median ms |
+| --- | ---: | ---: | ---: | ---: |
+| Sphere, 32×28 | 0.003299 | 0.001942 | 0 | 10.06–12.17 / 12.62–15.56 |
+| Sphere, 40×36 | 0.003471 | 0.001987 | 1 | 16.07–19.92 / 18.17–22.84 |
+| Box, 32×28 | 0.003075 | 0.002908 | 7 | 10.88–11.67 / 11.82–11.98 |
+| Box, 40×36 | 0.003297 | 0.002417 | 18 | 17.37–18.06 / 19.16–20.00 |
+
+Compared with Retry, Refine kept the same counts of missed crossings and unconfirmed hits, and improved mean depth error in each case by 41–43% for spheres and 5–27% for boxes. It used 7.5–9.5% more field evaluations, including slope evaluations. Wall-clock timings varied. Maximum depth errors were still large for some retained hits. The slope-only research control had lower maximum errors on this fixture and missed additional reference crossings. Refine remains an opt-in lab profile. [Paired timing percentiles, fixture memory, and ray errors](results/CMR-PERF-004-M520.csv)
 
 ## Development checklist
 
