@@ -77,7 +77,7 @@ All paired color and depth sequences matched. The held 8-object tesseract cached
 | Hybrid Euclidean/non-Euclidean environment | Local charts can preserve conventional rendering between specialized regions | Ordinary connected rooms, compare transition continuity, draw time and collision validity |
 | Differential stress scene | Dirty-object tracking can scale beyond one mesh per cache | Deterministic object populations and full recomputation, compare exact color and depth, counters and peak memory |
 
-The remaining registry families, SIMD, general implicit surface extraction, raymarch controls, incremental transforms and full topology-event caching are open research. The benchmark's bounded 1/8-object workload is the first stress fixture. HYP-SCENE-002 and a broader HYP-SCENE-003 remain roadmap entries.
+The remaining registry families, SIMD, general implicit surface extraction, raymarch controls, incremental transforms and full topology-event caching are open research. The benchmark's bounded 1/8-object workload is the first stress fixture. [HYP-SCENE-002 Dimensional Passage](HYPER_PASSAGE.md) is playable with **B** from the pedestal chamber. A broader HYP-SCENE-003 remains a roadmap entry.
 
 ## Validation and repository scope
 
