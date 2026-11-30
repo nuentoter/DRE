@@ -1,0 +1,125 @@
+# CMR — Compactified Metric Rendering
+
+CMR is a CPU backend with its own renderer, field representation, acceleration structure and intersection kernel. It runs inside the existing World Lab viewport and shares its camera basis, movement inputs, SDL software presentation and bitmap UI. The normal room and its renderer remain available when you exit CMR.
+
+## Opening the lab
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDRE_DISPLAY=ON
+cmake --build build -j2
+./build/dre_chamber --cmr --size 1366x768
+```
+
+From World Lab, press **C** or open **Setup Menu** and choose **C CMR Backend**. **C** or **Esc** returns to World Lab. **E** hides or shows the CMR controls and releases or captures the mouse. With controls hidden, use the ordinary mouse look and **WASD** to fly. On the panel, click the left or right half of a row, or use **Tab**, the arrow keys and **Enter**. **F8** holds or resumes the animation clock and **F10** cycles diagnostics. The physical rail is part of the 3D scene, so the reciprocal-depth diagnostic replaces its material and label colors. The shaded, depth and wireframe HUD selector uses opaque fills after the scene, preserving a consistent visual reference without changing the diagnostic itself. Press **M** to click its three positions with a free pointer or press **F10** to cycle them.
+
+| Tab | Controls |
+| --- | --- |
+| Engine | Select a test environment, start or hold time, reset phase and time, restore recommended defaults, save or recall one local preset, change repetitions and set an optional adaptive LOD budget in milliseconds. |
+| Phase | Toggle harmonic geometry. Change phase in 5° steps, compactification radius, angular speed, harmonic count (0–32), amplitude, base frequency, spatial scale and reduction. Toggle material modulation separately. |
+| Metric | Set signed anisotropy, coupling strength and the coupling vector’s components. Toggle spatial deformation independently. Enable bounded curved rays, then adjust integration step length and step limit. |
+| Render | Choose a diagnostic, specialized or direct-trig evaluation, plan retention, adaptive harmonics, analytic or numerical normals, traversal limit and tolerance, internal resolution, worker count and optional shadows. Conservative traversal is enforced for harmonic fields. |
+
+The recommended starting scale is 25% at 1366×768 and 50% at 640×480. Use the Render tab to change it. Preset save is explicit. The file is `cmr-preset-v1.txt` under SDL’s `DRE/WorldLab` preference directory, normally `~/.local/share/DRE/WorldLab` on Linux. Load validates the entire record before replacing current parameters. It restores settings, including the phase knob, rather than a moment in the animation clock.
+
+The footer reports measured frame interval, CPU pixel rendering time, field evaluations per frame and per primary ray, highest evaluations on one ray, exhausted primitive queries, highest active harmonic count, plan cache hit rate and compilation time. The detail line shows scene and plan payload and curved-ray segments. Curved rays add a summed worker duration for integration and segment traversal. It is aggregate worker time and can exceed the wall-clock frame duration. Field evaluations include normal probes and optional secondary shadow queries. An exhausted query means the configured iteration limit or floating-point progress bound was reached without resolving the candidate. It is not a count of proven missing surfaces.
+
+## Field and metric
+
+Kaluza introduced an extra coordinate in a unification model. CMR borrows the compact periodic coordinate and coupled metric structure as representation choices for graphics. Time is an ordinary input. There are no field equations, gravitational dynamics or relativistic propagation. [Kaluza’s 1921 paper, English translation](https://arxiv.org/abs/1803.08616)
+
+For a primitive centered at `c`, the compiler forms local coordinates `q = S⁻¹ Rot⁻¹(p − c)`. `D(q)` is the exact local Euclidean sphere or box distance. Harmonic displacement uses
+
+```text
+F(q,t,θ) = D(q) + a Σ[n=1..N] cos(n f (θ + γt + W·q) + .73 n²) / n²
+```
+
+Here `a` includes per-primitive harmonic weight, `f` is the integer frequency multiplier and `W` combines the authored local direction and optional directional coupling. The coupled path uses `W = spatialScale · direction + κA/R`. The positive-definite spatial metric experiment is `|S⁻¹ dx|² + R²(dθ + κA·dx)²`, with positive `R` and positive diagonal scales. The default has identity spatial scaling. Anisotropy changes the local coordinate transform before the field is sampled. Architectural reference primitives have zero harmonic weight and stay fixed. The coupled phase is a graphics parameterization of the connection, independent of the separate conformal curved-ray experiment.
+
+| Reduction | Result |
+| --- | --- |
+| Fixed | Slice at the phase knob everywhere. Constant-phase spherical slices use a quadratic intersection in the specialized path. |
+| Spatial | Add a position-dependent authored phase. |
+| Time | Add the animation clock to the global phase. |
+| Average | Integrate over a full period. The harmonics integrate to zero, leaving the base field. This averages field values. |
+| Truncated | Use spatial phase with the first two terms at most. |
+| Coupled | Combine spatial phase, directional coupling and the animation clock. |
+
+The same harmonic contribution can drive displacement, color and highlight exponent. The shader retains explicit primitive albedo and a directional illumination model. The displacement gradient is analytic away from sphere centers and box creases. At a box crease the analytic evaluator chooses one valid one-sided normal. Numerical normal probes are a separate diagnostic control. Object collision against a reduced field is outside this milestone.
+
+## Compilation and traversal
+
+Scene preparation folds user controls into compact field descriptors, shares a table of normalized coefficients across primitives, drops absent harmonics, computes conservative world bounds and builds a median-split BVH. The specialized evaluator uses two transcendental evaluations and a recurrence per nonconstant sample. Direct evaluation uses trigonometry per harmonic. Zero-harmonic ellipsoids and boxes use analytic intersection in the specialized path. Phase, camera, debug modes other than Base, worker count and animation time can change without rebuilding the plan. A rotating cube uses a conservative rotational bound and updates its two orientation scalars once per frame. Scene ID, repetition count or field parameters invalidate the plan.
+
+The renderer intersects a ray with bounding slabs, then advances through each candidate using `.999 |F|/L`. `L` bounds the directional derivative from the transformed base field and the sum of harmonic derivative amplitudes. Both signs of the field are handled, including rays that start inside. Every traversal has a finite iteration limit. Thin features can merge at the requested tolerance, and near tangencies can exhaust the budget. High frequencies and amplitudes are especially costly. Exhausted queries remain visible in telemetry. Adaptive LOD fades the last harmonic continuously according to projected sample pitch and field frequency. The optional budget adjusts that cutoff gradually from measured prior-frame time and is disabled in deterministic experiments.
+
+Curved rays are optional and off by default. They approximate the ray equation for a controlled conformal metric with `log(index) = .12 sin(.55 x)`, using bounded piecewise-linear segments. Each segment uses ordinary conservative field traversal. The sampled path approximates the continuous geodesic. Its accuracy depends on segment length, step limit and local curvature. Preview shadows only test other primitives and use straight rays. Pixel output is split into disjoint horizontal bands across up to four CPU workers. The implementation uses scalar C++20 and has no mandatory SIMD ISA, GPU or SDL dependency in the headless backend.
+
+## Test environments
+
+| ID | Fixture |
+| --- | --- |
+| K-001 | Compact Sphere on a pedestal. Scrub phase to see continuous displacement. |
+| K-002 | Harmonic Cube with a nonzero yaw. The base box remains piecewise sharp. |
+| K-003 | Throne Chamber with a brick wall, columns, tiled floor, throne and an independently rotating cube. Start animation to spin it. |
+| K-004 | Invariant Corridor with bounded repeating bays. Compare plan retention on and off. |
+| K-005 | Living Material with animated geometry and correlated material values. |
+| K-006 | Infinite City experiment. A finite 1–32-block street uses deterministic repeated cell generation and BVH bounds. |
+| K-007 | Metric Chamber with a reference grid. Compare straight rays, anisotropy and curved paths independently. |
+| K-008 | Dimensional LOD Gallery with repeated spheres at increasing depth. Compare the LOD and harmonic diagnostics. |
+| K-009 | Material Coupling Gallery with authored stone, wood, brick, metal, fabric and organic palettes and phase directions. These are procedural samples. |
+| K-010 | Comparative Benchmark fixture. The chamber reference rasterizer and CMR consume the same axis-aligned primitives, albedos and camera. Their illumination sampling and background differ. |
+
+## Comparative experiment
+
+Run the headless validation and performance suite from a Release build. The benchmark compares direct trigonometry with recurrence, rebuilt versus retained plans, repeated versus shared material sampling, LOD, the metric toggle, curved rays, worker count and the conventional raster fixture. It records timing percentiles, scene and runtime storage, color and reciprocal-depth error, coverage differences, exhausted queries and checksums. Setup, oracle rendering, error comparisons and presentation are excluded from timed regions. Summary fields marked as zero for the control represent a self-comparison. Hardware counters were not collected.
+
+```sh
+./build/dre_cmr_bench 160 90 16 4
+ctest --test-dir build -R 'cmr_' --output-on-failure
+```
+
+### Core i5 M 520 results
+
+Two sequential Release runs used 160×90, 16 measured frames after four warmups per case. The Intel Core i5 M 520 at 2.40 GHz reports four logical processors and 7.55 GiB RAM. Linux 7.2.14-arch1-1, GCC 16.2.1, `-O3 -DNDEBUG`, with floating-point contraction disabled for the renderer and field evaluator. The p95 and p99 of 16 samples both select the maximum. Timing on this machine varied substantially between passes.
+
+| Experiment | Control median ms | Candidate median ms | Candidate p95/p99 ms |
+| --- | ---: | ---: | ---: |
+| Harmonic evaluation | 37.5–49.6 | 13.3–15.2 | 15.7–27.7 |
+| Corridor plan | 20.6–34.4 | 20.9–49.7 | 28.4–104 |
+| Material sampling | 9.93–11.7 | 9–9.82 | 11.3–17.8 |
+| Harmonic LOD | 19.5–20.7 | 16.3–21.8 | 27.2–75.6 |
+| Metric deformation | 19.2–30.6 | 17–18.7 | 30.8–33.2 |
+| Ray path | 12.5–20.8 | 498–543 | 676–824 |
+| City parallelism | 50.1–51.1 | 30.2–40.6 | 51.1–86.2 |
+| Plain boxes | 0.13–0.133 | 9.53–12 | 16–17.4 |
+
+- **Recurrence and analytic primitives.** The specialized path cut the median by about 65–69% in the 16-harmonic sphere scene. This switch also enables exact intersections for the surrounding base shapes, so the result measures both changes. RGB was identical, and mean reciprocal-depth error was below 1×10⁻⁹. Both paths reported 288 exhausted primitive queries over 16 frames.
+- **Material reuse.** Sharing the contribution eliminated 123,630 field evaluations over 16 animated frames. RGB and reciprocal depth matched the resampling control. Paired median reductions were about 9–16%.
+- **Invariance.** The retained corridor plan skipped about 0.10 ms of measured compilation per frame and matched the rebuilt images. Frame medians did not improve in these two runs. The repeated city scene used 53,248 bytes of source primitives at 32 blocks, plus 163,584 bytes of compiled field, BVH and LOD storage. Four workers reduced both paired medians, with mixed tail behavior.
+- **LOD and deformation.** Filtered LOD reduced the active harmonic ceiling. It changed color by 0.607 levels per channel on average, changed coverage on 432 pixel-frames and increased exhausted queries from 736 to 976. It had a mixed impact on frame times. Anisotropy changed coverage as intended. The geometry changed, so the timing difference does not isolate an arithmetic speedup. Curved rays were much more expensive and omit geometry beyond their integration horizon.
+- **Conventional control.** K-010 had zero coverage disagreements at this resolution and a mean reciprocal-depth difference of about 2.22×10⁻⁶. The rasterizer was substantially faster. Different lighting and background produced a 17.2-level mean RGB difference. Source payload was 416 bytes for CMR and 464 bytes for the raster scene. Including framebuffer and renderer storage, CMR used 117,152 bytes and the raster path used 115,976 bytes. This case does not establish a memory benefit from compactification. It needs a tessellated, comparable-quality displacement control for that hypothesis.
+
+The comparisons support the local recurrence and shared-sample optimizations on these workloads. They do not establish a general rendering advantage from compactification. [Raw timing, error and memory measurements](results/CMR-M520.csv)
+
+## Development checklist
+
+- [x] Opaque view controls, backend switching and a collapsible CMR panel
+- [x] Compact field, six reductions, conservative traversal and K-001 through K-010
+- [x] Analytic normals, directional coupling, material sharing, bounded curved rays and measured diagnostics
+- [x] Retained dimensional plans, adaptive harmonic cutoff, scalar multithreading and comparative CSV benchmarks
+- [ ] Persistent worker scheduling, explicit SIMD kernels and field-only recurrence isolation
+- [ ] Extracted-mesh comparison at matched displacement and shading, plus large repeated-structure compression tests
+- [ ] Collision against reduced geometry and certified intersection refinement near grazing rays
+- [ ] Temporally stabilized LOD validation and curved-ray accuracy against a finer numerical oracle
+
+## Validation
+
+The headless correctness test covers wrapping, zero harmonics, positive metric length, gradient agreement, direct and accumulated evaluation, entry and exit rays, tangent and clipping cases, explicitly exhausted traversal, invalid input, cache invalidation and identical output across worker counts. It renders all ten test environments. The SDL regression draws the view selector over black and white backgrounds and checks all three hit targets. The X11 walkthrough selected all three diagnostics, entered CMR, selected a fixture, saved and reloaded the preset, and returned to the existing renderer. Leak detection was disabled for the sandboxed ASan/UBSan run.
+
+```sh
+ctest --test-dir /tmp/dre-menu-layers-release --output-on-failure
+ctest --test-dir /tmp/dre-menu-layers-debug --output-on-failure
+env -u LD_PRELOAD ASAN_OPTIONS=detect_leaks=0 \
+    ctest --test-dir /tmp/dre-menu-layers-san --output-on-failure
+SDL_VIDEODRIVER=dummy /tmp/dre-menu-layers-release/dre_chamber --cmr --size 1366x768 --smoke
+```
