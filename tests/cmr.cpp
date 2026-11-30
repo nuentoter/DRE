@@ -63,6 +63,18 @@ void rays() {
     sample=intersect(f,{{1,0,-5},{0,0,1}},0,10,0,0,100,1e-5);
     require(sample.hit && sample.distance==5,"analytic tangent");
     require(!intersect(f,{{0,0,-5},{0,0,1}},0,3.99,0,0,100,1e-5).hit,"far clipping");
+    const Ray grazing{{.995,0,-5},{0,0,1}};
+    const auto detail=trace_detail(f,0,false);
+    const auto capped=intersect(f,grazing,0,10,0,detail,8,1e-5,false,false);
+    const auto retry=intersect(f,grazing,0,10,0,detail,8,1e-5,false,false,true);
+    const auto extended=intersect(f,grazing,0,10,0,detail,104,1e-5,false,false);
+    require(capped.exhausted && !capped.hit && retry.retried && retry.hit && !retry.exhausted &&
+            retry.distance==extended.distance && retry.evaluations==extended.evaluations,
+            "grazing retry failed to resume the same conservative sequence");
+    const Ray miss{{.7072,.7072,-5},{0,0,1}};
+    const auto grazing_miss=intersect(f,miss,0,10,0,detail,8,1e-5,false,false,true);
+    require(grazing_miss.retried && !grazing_miss.hit,
+            "grazing retry falsely reported a hit");
     Primitive cube;
     cube.shape=Shape::box;
     f=compile(cube,s);

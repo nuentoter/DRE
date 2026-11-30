@@ -52,7 +52,7 @@ struct Ray { Vec3 origin, direction; }; // Direction has unit length.
 struct Trace {
     double distance{}, residual{};
     unsigned evaluations{};
-    bool hit{}, exhausted{};
+    bool hit{}, exhausted{}, retried{};
 };
 
 // Prepare against the same field used by intersect. The renderer reuses this
@@ -73,6 +73,6 @@ Trace intersect(const Field& field, const Ray& ray, double first, double last,
                 bool local_trace = false);
 Trace intersect(const Field& field, const Ray& ray, double first, double last,
                 double phase, TraceDetail detail, unsigned iterations, double epsilon,
-                bool compiled, bool local_trace);
+                bool compiled, bool local_trace, bool retry = false);
 
 } // namespace dre::cmr

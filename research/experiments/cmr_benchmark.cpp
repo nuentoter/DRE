@@ -61,6 +61,23 @@ std::vector<Case> cases(std::string_view subset) {
         pair("lod_world","lod_local",a,b);
         return suite;
     }
+    if (subset=="--grazing") {
+        for (const auto scene:{7u,1u}) {
+            a={};
+            a.scene=scene;
+            a.animation=true;
+            a.field.count=24;
+            a.field.spatial=6;
+            const auto control=static_cast<unsigned>(suite.size());
+            a.iterations=256;
+            suite.push_back({scene==7 ? "gallery_reference" : "cube_reference",a,control,true});
+            a.iterations=64;
+            suite.push_back({scene==7 ? "gallery_64" : "cube_64",a,control,true});
+            a.grazing_retry=true;
+            suite.push_back({scene==7 ? "gallery_retry" : "cube_retry",a,control,true});
+        }
+        return suite;
+    }
     if (subset=="--detail") {
         a.scene=b.scene=7;
         a.animation=b.animation=true;
@@ -184,8 +201,9 @@ std::string_view build() { return DRE_BUILD_TYPE; }
 int main(int argc,char** argv) {
     try {
         const std::string_view subset=argc==6 ? argv[5] : "";
-        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant" && subset!="--detail")
-            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant|--detail]]");
+        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant" && subset!="--detail" && subset!="--grazing")
+            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant|--detail|--grazing]]");
+        const bool audit=subset=="--detail" || subset=="--grazing";
         const bool supplied=argc>=5;
         const unsigned width=supplied ? number(argv[1],16,1920) : 160;
         const unsigned height=supplied ? number(argv[2],16,1080) : 90;
@@ -201,7 +219,8 @@ int main(int argc,char** argv) {
                     "compile_median_ms,scene_bytes,cache_bytes,field_evals,max_evals_per_ray,"
                     "harmonics,max_lod,cache_hits,exhausted,curve_segments,curve_worker_ms,max_residual,"
                     "rgb_mae,inv_depth_mae,inv_depth_max_error,coverage_disagreements,checksum,cpu,logical_threads,ram,os,compiler,build";
-        if (subset=="--detail") std::cout<<",max_rgb_error,temporal_rgb_error";
+        if (audit) std::cout<<",max_rgb_error,temporal_rgb_error";
+        if (subset=="--grazing") std::cout<<",retries,recovered_queries";
         std::cout<<'\n';
         chamber::Scene raster_scene;
         for (const auto& p:cmr::make_scene(9,12))
@@ -223,6 +242,7 @@ int main(int argc,char** argv) {
             std::vector<double> total, render_time, compile;
             std::uint64_t evaluations=0, hits=0, exhausted=0, segments=0, maximum_evaluations=0;
             std::uint64_t checksum=14695981039346656037ull;
+            std::uint64_t retries=0, recovered=0;
             double residual=0, curve_ms=0;
             unsigned max_lod=0, harmonics=0;
             std::size_t scene_bytes=raster_scene.payload_bytes(), cache_bytes=reference.payload_bytes();
@@ -249,6 +269,8 @@ int main(int argc,char** argv) {
                 maximum_evaluations=std::max(maximum_evaluations,stats.max_evaluations);
                 hits+=stats.cache_hit;
                 exhausted+=stats.exhausted;
+                retries+=stats.retries;
+                recovered+=stats.recovered_queries;
                 segments+=stats.geodesic_segments;
                 curve_ms+=stats.curve_worker_ms;
                 residual=std::max(residual,stats.max_residual);
@@ -259,7 +281,7 @@ int main(int argc,char** argv) {
                     // Re-render the control and compare outside the timed pass.
                     oracle.render(control,width,height,pose,suite[test.control].settings,seconds,ref_depth);
                     const auto comparison=error(control,pixels,ref_depth,depth,prior_control,prior_image);
-                    if (subset=="--detail") {
+                    if (audit) {
                         prior_control=control;
                         prior_image=pixels;
                         image_error.max_color=std::max(image_error.max_color,comparison.max_color);
@@ -280,7 +302,8 @@ int main(int argc,char** argv) {
                      <<std::quoted(machine.cpu)<<','<<machine.threads<<','<<machine.ram_bytes<<','
                      <<std::quoted(std::string(system.sysname)+" "+system.release)<<','
                      <<std::quoted(__VERSION__)<<','<<build();
-            if (subset=="--detail") std::cout<<','<<image_error.max_color<<','<<image_error.temporal;
+            if (audit) std::cout<<','<<image_error.max_color<<','<<image_error.temporal;
+            if (subset=="--grazing") std::cout<<','<<retries<<','<<recovered;
             std::cout<<'\n';
         }
         return 0;

@@ -204,7 +204,7 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
 }
 
 Trace intersect(const Field& f,const Ray& ray,double first,double last,double phase,
-                TraceDetail detail,unsigned iterations,double epsilon,bool compiled,bool local_trace) {
+                TraceDetail detail,unsigned iterations,double epsilon,bool compiled,bool local_trace,bool retry) {
     if (!(first<=last && first>=0 && std::isfinite(last) && epsilon>0 && epsilon<=.1) ||
         !std::isfinite(phase) || !within(ray.origin,-1e100,1e100) ||
         !(std::abs(dot(ray.direction,ray.direction)-1)<1e-8))
@@ -246,7 +246,9 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
         speed+detail.harmonic_derivative*std::abs(dot(f.wave,local.direction)));
     const auto march=[&]<bool local_samples>() {
         auto distance=first;
-        for (unsigned i=0;i<iterations;++i) {
+        // Only rays that reach the ordinary limit consume the extra budget.
+        // Keep the next conservative sample instead of revisiting the ray.
+        const auto sample=[&] {
             Vec3 point;
             if constexpr (local_samples) point=local.origin+local.direction*distance;
             else point=to_local(f,ray.origin+ray.direction*distance-f.primitive.center);
@@ -256,12 +258,23 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
                 hit.hit=true;
                 hit.distance=distance;
                 hit.residual=std::abs(value);
-                return;
+                return false;
             }
             const double next=distance+.999*std::abs(value)/bound;
-            if (next>last) return;
-            if (!(next>distance)) break;
+            if (next>last) return false;
+            if (!(next>distance)) {
+                hit.exhausted=true;
+                return false;
+            }
             distance=next;
+            return true;
+        };
+        for (unsigned i=0;i<iterations;++i)
+            if (!sample()) return;
+        if (retry) {
+            hit.retried=true;
+            for (unsigned i=0;i<96;++i)
+                if (!sample()) return;
         }
         hit.exhausted=true;
     };

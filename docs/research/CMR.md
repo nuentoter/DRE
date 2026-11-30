@@ -149,6 +149,30 @@ The moving K-008 route uses 24 harmonics, spatial scale 6, two workers, 160 trav
 - **Fine-mode fidelity.** Against Full detail, Fine reduced mean RGB error from 0.500 to 0.305 levels at 160×90 and from 0.305 to 0.205 at 320×180. Coverage disagreements fell from 253 to 132 and from 488 to 225 pixel-frames. The mean frame-to-frame change in signed RGB error fell from 0.354 to 0.269 and from 0.268 to 0.220. The temporal measure operates in screen space and includes occlusion changes.
 - **Limits.** Full detail defines the reference field and uses the same finite tracer. It still reported 17 and 52 exhausted queries. This route does not establish perceptual equivalence over the other scenes, nor does it certify tangent hits. [Raw timing percentiles, memory, and image errors](results/CMR-PERF-002-M520.csv)
 
+## CMR-PERF-003 Bounded grazing retry
+
+**Metric → Grazing Retry** extends a straight primary query by up to 96 evaluations after it reaches the regular traversal limit. It continues from the next already computed conservative sample. Analytic intersections, finished marches, shadow rays and curved-ray segments keep their original limits. The footer reports retry and recovered-hit counts on rendered frames. The option is off by default. CMR4 presets save it and previous formats retain their original behavior.
+
+The hypothesis was that difficult silhouettes could approach the output from a 256-step trace with less total field work and a lower per-query cap. Extending a sphere-tracing iteration limit is an established technique. Both arms preserve the same distance bound and epsilon. The unit test checks that resuming produces the same sample sequence as a matching single budget. The 256-step reference is a finite numerical comparison using the same surface epsilon and field. It reported no exhausted queries in these fixtures.
+
+K-002 and K-008 use the same deterministic camera and time sweep as CMR-PERF-002, 24 harmonics, spatial scale 6, two workers, default epsilon 0.002 and full harmonic detail. Each resolution used two passes of 24 measured frames after five warmups. The M 520, compiler, Release flags, timing boundaries and screen-space error calculation match CMR-PERF-002. Hardware counters were not collected. The comparison reuses the same framebuffer and adds no per-ray or per-pixel storage.
+
+```sh
+./build/dre_cmr_bench 160 90 24 5 --grazing
+./build/dre_cmr_bench 320 180 24 5 --grazing
+```
+
+| Scene and internal size | 64-step median ms | 64 + retry median ms | Retry p95 ms | Retry p99 ms | Coverage disagreements vs 256 steps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| K-008, 160×90 | 14.49–14.86 | 15.58–21.35 | 21.53–31.34 | 29.41–35.28 | 271 → 6 |
+| K-008, 320×180 | 62.53–62.94 | 59.30–61.85 | 67.37–101.72 | 70.35–136.10 | 1027 → 10 |
+| K-002, 160×90 | 9.59–10.08 | 9.96–12.51 | 15.34–17.91 | 15.78–25.43 | 329 → 6 |
+| K-002, 320×180 | 38.04–38.41 | 39.75–41.45 | 52.57–66.94 | 53.60–84.42 | 1274 → 12 |
+
+At 320×180, exhausted queries fell from 4,674 to 52 in the gallery and from 3,051 to 29 on the cube. The retry recorded 2,298 and 1,861 recovered primitive hits, respectively. Some of those hits overlapped already covered pixels, so recovery counts differ from coverage corrections. Mean RGB error against the reference dropped below 0.002 levels per channel in all four comparisons. Sparse differences remained, with a maximum error of 180 levels across the two resolutions and scenes.
+
+Total evaluations increased by 1.7–2.5% against the 64-step control. The modest work increase did not translate into a stable wall-clock percentage in these runs. The retry is a quality option. It does not certify tangent hits or eliminate differences beyond the extended budget. [Paired timings, memory, and error measurements](results/CMR-PERF-003-M520.csv)
+
 ## Development checklist
 
 - [x] Opaque view controls, backend switching and a collapsible CMR panel

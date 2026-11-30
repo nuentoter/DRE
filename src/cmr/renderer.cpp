@@ -158,9 +158,12 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
             for (auto index=node.left;index<node.right;++index) {
                 if (index==skip) continue;
                 const auto hit=intersect(fields_[index],ray,first,last,phase,detail_[index],
-                                         s.iterations,s.epsilon,s.compiled,s.local_trace);
+                                         s.iterations,s.epsilon,s.compiled,s.local_trace,
+                                         s.grazing_retry && skip==no_object && !s.geodesic);
                 stats.field_evaluations+=hit.evaluations;
                 stats.exhausted+=hit.exhausted;
+                stats.retries+=hit.retried;
+                stats.recovered_queries+=hit.retried && hit.hit;
                 if (hit.hit && (!best.trace.hit || hit.distance<best.trace.distance)) {
                     best={hit,index};
                     last=hit.distance;
@@ -298,6 +301,8 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
         result.max_evaluations=std::max(result.max_evaluations,row.max_evaluations);
         result.hits+=row.hits;
         result.exhausted+=row.exhausted;
+        result.retries+=row.retries;
+        result.recovered_queries+=row.recovered_queries;
         result.geodesic_segments+=row.geodesic_segments;
         result.curve_worker_ms+=row.curve_worker_ms;
         result.max_residual=std::max(result.max_residual,row.max_residual);
