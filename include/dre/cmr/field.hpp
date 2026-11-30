@@ -1,0 +1,66 @@
+#pragma once
+
+#include "dre/chamber/scene.hpp"
+
+
+namespace dre::cmr {
+
+using chamber::Vec3;
+using chamber::Color;
+
+enum class Shape { sphere, box };
+enum class Reduction { fixed, spatial, time, average, truncated, coupled };
+
+struct Primitive {
+    Vec3 center{}, half{1,1,1};
+    Vec3 direction{1,.25,.5};
+    Color color{115,196,214};
+    Shape shape = Shape::sphere;
+    double harmonics = 1;
+    double yaw = 0;
+    bool spins = false;
+    bool operator==(const Primitive&) const = default;
+};
+
+struct FieldSettings {
+    Reduction reduction = Reduction::coupled;
+    unsigned count = 4, frequency = 1;
+    double amplitude = .16, spatial = 3, coupling = .65, radius = 1, deformation = 0;
+    Vec3 axis{.25,-.4,1};
+    bool harmonics = true, metric = true;
+    bool operator==(const FieldSettings&) const = default;
+};
+
+struct Harmonic { double cosine{}, sine{}; };
+struct Field {
+    Primitive primitive;
+    Vec3 inverse_scale, wave;
+    Vec3 lower, upper;
+    double lipschitz, harmonic_derivative, yaw_sine, yaw_cosine;
+    double amplitude;
+    unsigned count, frequency;
+};
+
+struct Sample {
+    double value{}, contribution{}, phase{};
+    Vec3 gradient{};
+};
+
+struct Ray { Vec3 origin, direction; }; // Direction has unit length.
+struct Trace {
+    double distance{}, residual{};
+    unsigned evaluations{};
+    bool hit{}, exhausted{};
+};
+
+double wrap_phase(double angle);
+double metric_length_squared(const FieldSettings& settings, Vec3 displacement, double phase_step);
+void validate(const FieldSettings& settings);
+Field compile(const Primitive& primitive, const FieldSettings& settings);
+Sample evaluate(const Field& field, Vec3 point, double phase, double count,
+                bool gradient = false, bool compiled = true);
+bool interval(const Ray& ray, Vec3 lower, Vec3 upper, double& first, double& last);
+Trace intersect(const Field& field, const Ray& ray, double first, double last,
+                double phase, double count, unsigned iterations, double epsilon, bool compiled = true);
+
+} // namespace dre::cmr

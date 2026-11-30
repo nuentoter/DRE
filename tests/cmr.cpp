@@ -1,0 +1,135 @@
+#include "dre/cmr/renderer.hpp"
+
+#include <cmath>
+#include <iostream>
+#include <limits>
+#include <numbers>
+#include <stdexcept>
+
+namespace {
+using namespace dre::cmr;
+constexpr double turn=2*std::numbers::pi;
+void require(bool condition,const char* error) {
+    if (!condition) throw std::runtime_error(error);
+}
+template<class Fn> void rejects(Fn fn) {
+    try { fn(); } catch (const std::invalid_argument&) { return; }
+    throw std::runtime_error("invalid CMR input accepted");
+}
+
+void fields() {
+    require(std::abs(wrap_phase(-.2)-(turn-.2))<1e-14,"negative phase wrap");
+    require(std::abs(wrap_phase(3*turn+.2)-.2)<1e-14,"positive phase wrap");
+    rejects([] { wrap_phase(std::numeric_limits<double>::infinity()); });
+    FieldSettings s;
+    s.count=32;
+    s.frequency=3;
+    auto f=compile({},s);
+    constexpr Vec3 p{.6,.4,.77};
+    const auto a=evaluate(f,p,.47,12.6,true,true);
+    const auto b=evaluate(f,p,.47+4*turn,12.6,true,false);
+    require(std::abs(a.value-b.value)<1e-13,"recurrence, truncation or periodic field mismatch");
+    const auto difference=[&](Vec3 delta) {
+        return (evaluate(f,p+delta,.47,12.6).value-evaluate(f,p-delta,.47,12.6).value)/2e-6;
+    };
+    require(std::abs(a.gradient.x-difference({1e-6,0,0}))<1e-8 &&
+            std::abs(a.gradient.y-difference({0,1e-6,0}))<1e-8 &&
+            std::abs(a.gradient.z-difference({0,0,1e-6}))<1e-8,"analytic gradient mismatch");
+
+    s.reduction=Reduction::average;
+    s.deformation=.7;
+    f=compile({},s);
+    require(f.count==0 && std::abs(evaluate(f,{1+.55*.7,0,0},0,32).value)<1e-14,"average baseline metric sphere");
+    require(metric_length_squared(s,{1,2,3},.4)>0 && metric_length_squared(s,{},0)==0,
+            "structured metric is not positive definite");
+    s.coupling=0;
+    const auto uncoupled=metric_length_squared(s,{1,2,3},-1);
+    require(uncoupled==metric_length_squared(s,{1,2,3},1),"zero coupling still mixes coordinates");
+    s.radius=0;
+    rejects([&]{ compile({},s); });
+    s.radius=1;
+    s.deformation=std::numeric_limits<double>::quiet_NaN();
+    rejects([&]{ compile({},s); });
+}
+
+void rays() {
+    FieldSettings s;
+    s.count=0;
+    auto f=compile({},s);
+    auto sample=intersect(f,{{0,0,-5},{0,0,1}},0,10,0,0,100,1e-5);
+    require(sample.hit && sample.distance==4,"analytic sphere entry");
+    sample=intersect(f,{{0,0,0},{1,0,0}},0,10,0,0,100,1e-5);
+    require(sample.hit && sample.distance==1,"analytic sphere exit from inside");
+    sample=intersect(f,{{1,0,-5},{0,0,1}},0,10,0,0,100,1e-5);
+    require(sample.hit && sample.distance==5,"analytic tangent");
+    require(!intersect(f,{{0,0,-5},{0,0,1}},0,3.99,0,0,100,1e-5).hit,"far clipping");
+    Primitive cube;
+    cube.shape=Shape::box;
+    f=compile(cube,s);
+    require(!intersect(f,{{1.01,0,-5},{0,0,1}},0,10,0,0,100,1e-5).hit,"box slab miss");
+    s.count=5;
+    s.deformation=.3;
+    f=compile({},s);
+    for (int i=-8;i<=8;++i) {
+        const Ray ray{{i*.075,.25,-4},{0,0,1}};
+        sample=intersect(f,ray,0,10,.2,s.count,256,.0001);
+        require(sample.hit && sample.residual<=.0001,"bounded harmonic traversal lost a crossing");
+        double prior=evaluate(f,ray.origin,.2,s.count).value;
+        for (int k=1;k<sample.distance*1000;++k) {
+            const double next=evaluate(f,ray.origin+ray.direction*(k*.001),.2,s.count).value;
+            require(next*prior>=0,"bounded traversal missed an earlier crossing");
+            prior=next;
+        }
+    }
+    require(intersect(f,{{0,0,-5},{0,0,1}},0,10,0,s.count,1,1e-6).exhausted,
+            "iteration failure was not reported");
+    rejects([&]{ intersect(f,{{0,0,-5},{0,0,2}},0,10,0,0,100,1e-5); });
+}
+
+void renderer() {
+    Renderer renderer;
+    Settings s;
+    s.threads=1;
+    constexpr unsigned width=80,height=48;
+    std::vector<std::uint32_t> a(width*height),b(a.size());
+    std::vector<float> depth(a.size());
+    auto stats=renderer.render(a,width,height,camera(0),s,0,depth);
+    require(!stats.cache_hit && stats.hits>100 && stats.field_evaluations>stats.hits,"invalid first frame metrics");
+    s.threads=3;
+    stats=renderer.render(b,width,height,camera(0),s,0);
+    require(stats.cache_hit && a==b,"multithreaded playback differs");
+    s.cache=false;
+    stats=renderer.render(b,width,height,camera(0),s,0);
+    require(!stats.cache_hit && a==b,"cache control changed image");
+    s.field.amplitude=0;
+    stats=renderer.render(b,width,height,camera(0),s,0);
+    require(stats.harmonics==0 && a!=b,"amplitude change did not invalidate scene");
+    s={};
+    for (unsigned i=0;i<scenes().size();++i) {
+        s.scene=i;
+        stats=renderer.render(b,width,height,camera(i),s,0);
+        require(stats.hits>100,"empty CMR gallery");
+    }
+    s.scene=6;
+    s.geodesic=true;
+    stats=renderer.render(b,width,height,camera(6),s,0);
+    require(stats.geodesic_segments>=stats.rays,"missing geodesic telemetry");
+    s.threads=0;
+    rejects([&]{ renderer.render(b,width,height,camera(0),s,0); });
+    auto bad=camera(0);
+    bad.pitch=std::numeric_limits<double>::infinity();
+    s.threads=1;
+    rejects([&]{ renderer.render(b,width,height,bad,s,0); });
+}
+}
+
+int main() {
+    try {
+        fields();
+        rays();
+        renderer();
+    } catch (const std::exception& e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    }
+}
