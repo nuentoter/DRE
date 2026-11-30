@@ -16,7 +16,7 @@ struct Settings {
     double phase = 0, speed = .8, epsilon = .002, geodesic_step = .25, budget_ms = 0;
     unsigned scene = 0, threads = 2, iterations = 64, repetitions = 12, geodesic_steps = 96;
     View view = View::shaded;
-    bool shared_sample = true;
+    bool shared_sample = true, local_trace = false, fold_phase = true;
     bool animation = false, compiled = true, cache = true, lod = false,
          analytic = true, material = true, shadows = false, geodesic = false;
     bool operator==(const Settings&) const = default;

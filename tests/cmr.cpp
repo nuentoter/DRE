@@ -74,6 +74,9 @@ void rays() {
         const Ray ray{{i*.075,.25,-4},{0,0,1}};
         sample=intersect(f,ray,0,10,.2,s.count,256,.0001);
         require(sample.hit && sample.residual<=.0001,"bounded harmonic traversal lost a crossing");
+        const auto local=intersect(f,ray,0,10,.2,s.count,256,.0001,true,true);
+        require(local.hit && std::abs(local.distance-sample.distance)<1e-10 &&
+                local.evaluations==sample.evaluations,"local-space traversal diverged from the control");
         double prior=evaluate(f,ray.origin,.2,s.count).value;
         for (int k=1;k<sample.distance*1000;++k) {
             const double next=evaluate(f,ray.origin+ray.direction*(k*.001),.2,s.count).value;
@@ -114,6 +117,19 @@ void renderer() {
     s.geodesic=true;
     stats=renderer.render(b,width,height,camera(6),s,0);
     require(stats.geodesic_segments>=stats.rays,"missing geodesic telemetry");
+    s={};
+    s.scene=1;
+    s.field.count=16;
+    s.field.reduction=Reduction::time;
+    auto alternate=s;
+    alternate.fold_phase=false;
+    std::vector<float> comparison_depth(depth.size());
+    for (double tick:{0.,.41,.92}) {
+        auto folded=renderer.render(a,width,height,camera(1),s,tick,depth);
+        auto full=renderer.render(b,width,height,camera(1),alternate,tick,comparison_depth);
+        require(a==b && depth==comparison_depth && folded.field_evaluations==full.field_evaluations+1,
+                "folded phase changed the animated image or did not account for preparation");
+    }
     s.threads=0;
     rejects([&]{ renderer.render(b,width,height,camera(0),s,0); });
     auto bad=camera(0);

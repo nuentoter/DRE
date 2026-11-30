@@ -27,7 +27,7 @@ unsigned number(char* text,unsigned low,unsigned high) {
     return value;
 }
 
-std::vector<Case> cases() {
+std::vector<Case> cases(std::string_view subset) {
     std::vector<Case> suite;
     const auto pair=[&](std::string_view baseline,std::string_view candidate,
                         cmr::Settings a, cmr::Settings b) {
@@ -36,6 +36,41 @@ std::vector<Case> cases() {
         suite.push_back({candidate,b,index});
     };
     cmr::Settings a,b;
+    if (subset=="--local") {
+        a.local_trace=false;
+        b.local_trace=true;
+        a.threads=b.threads=1;
+        pair("sphere_world","sphere_local",a,b);
+        a=b={};
+        a.local_trace=false;
+        b.local_trace=true;
+        a.field.count=b.field.count=16;
+        a.field.deformation=b.field.deformation=.55;
+        a.scene=b.scene=4;
+        a.animation=b.animation=true;
+        pair("living_world","living_local",a,b);
+        a=b={};
+        a.local_trace=false;
+        b.local_trace=true;
+        a.scene=b.scene=7;
+        a.lod=b.lod=true;
+        a.field.count=b.field.count=24;
+        a.field.spatial=b.field.spatial=6;
+        pair("lod_world","lod_local",a,b);
+        return suite;
+    }
+    if (subset=="--constant") {
+        a.threads=b.threads=1;
+        a.field.count=b.field.count=16;
+        a.field.reduction=b.field.reduction=cmr::Reduction::fixed;
+        a.fold_phase=false;
+        pair("fixed_sphere_samples","fixed_sphere_folded",a,b);
+        a.scene=b.scene=1;
+        a.field.reduction=b.field.reduction=cmr::Reduction::time;
+        a.animation=b.animation=true;
+        pair("animated_cube_samples","animated_cube_folded",a,b);
+        return suite;
+    }
     a.threads=b.threads=1;
     a.field.count=b.field.count=16;
     a.compiled=false;
@@ -108,15 +143,18 @@ std::string_view build() { return DRE_BUILD_TYPE; }
 
 int main(int argc,char** argv) {
     try {
-        if (argc!=1 && argc!=5) throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup]");
-        const unsigned width=argc==5 ? number(argv[1],16,1920) : 160;
-        const unsigned height=argc==5 ? number(argv[2],16,1080) : 90;
-        const unsigned frames=argc==5 ? number(argv[3],1,120) : 16;
-        const unsigned warmup=argc==5 ? number(argv[4],0,30) : 4;
+        const std::string_view subset=argc==6 ? argv[5] : "";
+        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant")
+            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant]]");
+        const bool supplied=argc>=5;
+        const unsigned width=supplied ? number(argv[1],16,1920) : 160;
+        const unsigned height=supplied ? number(argv[2],16,1080) : 90;
+        const unsigned frames=supplied ? number(argv[3],1,120) : 16;
+        const unsigned warmup=supplied ? number(argv[4],0,30) : 4;
         const auto machine=hardware();
         utsname system{};
         uname(&system);
-        const auto suite=cases();
+        const auto suite=cases(subset);
         std::vector<std::uint32_t> pixels(std::size_t(width)*height), control(pixels.size());
         std::vector<float> depth(pixels.size()),ref_depth(pixels.size());
         std::cout<<"case,width,height,frames,warmup,workers,median_ms,p95_ms,p99_ms,render_median_ms,"
@@ -131,7 +169,7 @@ int main(int argc,char** argv) {
         raster_state.camera=cmr::camera(9);
         chamber::Reference reference(width,height);
         std::cout<<std::setprecision(10);
-        for (unsigned c=0;c<=suite.size();++c) {
+        for (unsigned c=0;c<suite.size()+unsigned(subset.empty());++c) {
             const bool raster=c==suite.size();
             const auto& test=suite[std::min<std::size_t>(c,suite.size()-1)];
             const auto pose=cmr::camera(test.settings.scene);

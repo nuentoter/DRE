@@ -38,6 +38,8 @@ struct Field {
     Vec3 lower, upper;
     double lipschitz, harmonic_derivative, yaw_sine, yaw_cosine;
     double amplitude;
+    double folded_contribution = 0;
+    bool phase_folded = false;
     unsigned count, frequency;
 };
 
@@ -61,6 +63,7 @@ Sample evaluate(const Field& field, Vec3 point, double phase, double count,
                 bool gradient = false, bool compiled = true);
 bool interval(const Ray& ray, Vec3 lower, Vec3 upper, double& first, double& last);
 Trace intersect(const Field& field, const Ray& ray, double first, double last,
-                double phase, double count, unsigned iterations, double epsilon, bool compiled = true);
+                double phase, double count, unsigned iterations, double epsilon, bool compiled = true,
+                bool local_trace = false);
 
 } // namespace dre::cmr

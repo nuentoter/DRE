@@ -132,6 +132,12 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
             const double wave=length(f.wave)*std::max({f.inverse_scale.x,f.inverse_scale.y,f.inverse_scale.z});
             count=std::min(count,pixels_per_unit*1.2*budget_scale_/wave);
         }
+        f.phase_folded=false;
+        if (s.compiled && s.fold_phase && count>0 && dot(f.wave,f.wave)==0) {
+            f.folded_contribution=evaluate(f,f.primitive.center,phase,count).contribution;
+            f.phase_folded=true;
+            ++result.field_evaluations;
+        }
         counts_.push_back(count);
         result.max_lod=std::max(result.max_lod,static_cast<unsigned>(std::ceil(count)));
     }
@@ -152,7 +158,7 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
             for (auto index=node.left;index<node.right;++index) {
                 if (index==skip) continue;
                 const auto hit=intersect(fields_[index],ray,first,last,phase,counts_[index],
-                                         s.iterations,s.epsilon,s.compiled);
+                                         s.iterations,s.epsilon,s.compiled,s.local_trace);
                 stats.field_evaluations+=hit.evaluations;
                 stats.exhausted+=hit.exhausted;
                 if (hit.hit && (!best.trace.hit || hit.distance<best.trace.distance)) {

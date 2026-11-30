@@ -109,8 +109,9 @@ Field compile(const Primitive& p,const FieldSettings& s) {
     return f;
 }
 
-Sample evaluate(const Field& f,Vec3 point,double phase,double count,bool gradient,bool compiled) {
-    const auto q=to_local(f,point-f.primitive.center);
+namespace {
+template<bool gradient>
+Sample evaluate_local(const Field& f,Vec3 q,double phase,double count,bool compiled) {
     Sample sample;
     if (f.primitive.shape==Shape::sphere) {
         const double length=norm(q);
@@ -130,8 +131,10 @@ Sample evaluate(const Field& f,Vec3 point,double phase,double count,bool gradien
         }
     }
     sample.phase=f.frequency*phase+dot(f.wave,q);
-    count=std::clamp(count,0.,double(f.count));
-    if (count>0) {
+    if (count>0 && f.phase_folded) {
+        sample.contribution=f.folded_contribution;
+        sample.value+=sample.contribution;
+    } else if (count>0) {
         const double c=compiled ? std::cos(sample.phase) : 0;
         const double s=compiled ? std::sin(sample.phase) : 0;
         double cn=c,sn=s, derivative=0;
@@ -143,7 +146,7 @@ Sample evaluate(const Field& f,Vec3 point,double phase,double count,bool gradien
             const double weight=std::min(1.,count-i);
             const auto h=coefficients[i];
             sample.contribution+=weight*(h.cosine*cn+h.sine*sn);
-            if (gradient) derivative+=weight*(i+1)*(h.sine*cn-h.cosine*sn);
+            if constexpr (gradient) derivative+=weight*(i+1)*(h.sine*cn-h.cosine*sn);
             const double next=cn*c-sn*s;
             sn=sn*c+cn*s;
             cn=next;
@@ -152,8 +155,16 @@ Sample evaluate(const Field& f,Vec3 point,double phase,double count,bool gradien
         sample.value+=sample.contribution;
         sample.gradient=sample.gradient+f.wave*(derivative*f.amplitude);
     }
-    if (gradient) sample.gradient=world_gradient(f,sample.gradient);
+    if constexpr (gradient) sample.gradient=world_gradient(f,sample.gradient);
     return sample;
+}
+} // namespace
+
+Sample evaluate(const Field& f,Vec3 point,double phase,double count,bool gradient,bool compiled) {
+    const auto q=to_local(f,point-f.primitive.center);
+    count=std::clamp(count,0.,double(f.count));
+    return gradient ? evaluate_local<true>(f,q,phase,count,compiled)
+                    : evaluate_local<false>(f,q,phase,count,compiled);
 }
 
 bool interval(const Ray& ray,Vec3 lower,Vec3 upper,double& first,double& last) {
@@ -175,7 +186,7 @@ bool interval(const Ray& ray,Vec3 lower,Vec3 upper,double& first,double& last) {
 }
 
 Trace intersect(const Field& f,const Ray& ray,double first,double last,double phase,
-                double count,unsigned iterations,double epsilon,bool compiled) {
+                double count,unsigned iterations,double epsilon,bool compiled,bool local_trace) {
     if (!(first<=last && first>=0 && std::isfinite(last) && epsilon>0 && epsilon<=.1) ||
         !std::isfinite(phase) || !within(ray.origin,-1e100,1e100) ||
         !(std::abs(dot(ray.direction,ray.direction)-1)<1e-8))
@@ -186,12 +197,13 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
 
     // A polynomial or slab intersection is exact for undeformed phase slices
     // with zero harmonics. A sphere with constant phase stays an ellipsoid.
+    const Ray local{to_local(f,ray.origin-f.primitive.center),to_local(f,ray.direction)};
     if (compiled && (count==0 || (f.primitive.shape==Shape::sphere && dot(f.wave,f.wave)==0))) {
-        const Ray local{to_local(f,ray.origin-f.primitive.center),to_local(f,ray.direction)};
         double a=-100000,b=100000;
         if (f.primitive.shape==Shape::sphere) {
-            const auto offset=count ? evaluate(f,f.primitive.center,phase,count).contribution : 0.;
-            hit.evaluations=count!=0;
+            const auto offset=f.phase_folded ? f.folded_contribution :
+                count ? evaluate(f,f.primitive.center,phase,count).contribution : 0.;
+            hit.evaluations=count>0 && !f.phase_folded;
             const double radius=f.primitive.half.x-offset;
             if (radius<0) return hit;
             const auto uu=dot(local.direction,local.direction);
@@ -209,27 +221,33 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
         return hit;
     }
 
-    auto distance=first;
-    const auto speed=norm(to_local(f,ray.direction));
-    // Bound the derivative along this ray. Use all retained coefficients to
-    // keep this conservative even when a truncated reconstruction is selected.
+    const auto speed=norm(local.direction);
+    // Both sample paths use the same directional bound, order and tolerance.
     const double bound=(1+1e-12)*std::min(f.lipschitz,
-        speed+f.harmonic_derivative*std::abs(dot(f.wave,to_local(f,ray.direction))));
-    for (unsigned i=0;i<iterations;++i) {
-        const double value=evaluate(f,ray.origin+ray.direction*distance,phase,count,false,compiled).value;
-        ++hit.evaluations;
-        if (std::abs(value)<=epsilon) {
-            hit.hit=true;
-            hit.distance=distance;
-            hit.residual=std::abs(value);
-            return hit;
+        speed+f.harmonic_derivative*std::abs(dot(f.wave,local.direction)));
+    const auto march=[&]<bool local_samples>() {
+        auto distance=first;
+        for (unsigned i=0;i<iterations;++i) {
+            Vec3 point;
+            if constexpr (local_samples) point=local.origin+local.direction*distance;
+            else point=to_local(f,ray.origin+ray.direction*distance-f.primitive.center);
+            const double value=evaluate_local<false>(f,point,phase,count,compiled).value;
+            ++hit.evaluations;
+            if (std::abs(value)<=epsilon) {
+                hit.hit=true;
+                hit.distance=distance;
+                hit.residual=std::abs(value);
+                return;
+            }
+            const double next=distance+.999*std::abs(value)/bound;
+            if (next>last) return;
+            if (!(next>distance)) break;
+            distance=next;
         }
-        const double next=distance+.999*std::abs(value)/bound;
-        if (next>last) return hit;
-        if (!(next>distance)) break;
-        distance=next;
-    }
-    hit.exhausted=true;
+        hit.exhausted=true;
+    };
+    if (local_trace) march.template operator()<true>();
+    else march.template operator()<false>();
     return hit;
 }
 

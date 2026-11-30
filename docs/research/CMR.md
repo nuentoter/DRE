@@ -10,16 +10,18 @@ cmake --build build -j2
 ./build/dre_chamber --cmr --size 1366x768
 ```
 
-From World Lab, press **C** or open **Setup Menu** and choose **C CMR Backend**. **C** or **Esc** returns to World Lab. **E** hides or shows the CMR controls and releases or captures the mouse. With controls hidden, use the ordinary mouse look and **WASD** to fly. On the panel, click the left or right half of a row, or use **Tab**, the arrow keys and **Enter**. **F8** holds or resumes the animation clock and **F10** cycles diagnostics. The physical rail is part of the 3D scene, so the reciprocal-depth diagnostic replaces its material and label colors. The shaded, depth and wireframe HUD selector uses opaque fills after the scene, preserving a consistent visual reference without changing the diagnostic itself. Press **M** to click its three positions with a free pointer or press **F10** to cycle them.
+From World Lab, click the green **CMR** button beside **Setup Menu**, press **C**, or choose **C CMR Backend** from Setup Menu. **C** or **Esc** returns to World Lab. **E** hides or shows the CMR controls and releases or captures the mouse. With controls hidden, use the ordinary mouse look and **WASD** to fly. On the panel, click the left or right half of a row, or use **Tab**, the arrow keys and **Enter**. **F8** holds or resumes the animation clock and **F10** cycles diagnostics. The physical rail is part of the 3D scene, so the reciprocal-depth diagnostic replaces its material and label colors. The shaded, depth and wireframe HUD selector uses opaque fills after the scene, preserving a consistent visual reference without changing the diagnostic itself. Press **M** to click its three positions with a free pointer or press **F10** to cycle them.
 
 | Tab | Controls |
 | --- | --- |
-| Engine | Select a test environment, start or hold time, reset phase and time, restore recommended defaults, save or recall one local preset, change repetitions and set an optional adaptive LOD budget in milliseconds. |
+| Engine | Select a test environment, start or hold time, reset phase and time, restore recommended defaults, save or recall one local preset, change repetitions, set an optional adaptive LOD budget in milliseconds, and control held-frame reuse. |
 | Phase | Toggle harmonic geometry. Change phase in 5° steps, compactification radius, angular speed, harmonic count (0–32), amplitude, base frequency, spatial scale and reduction. Toggle material modulation separately. |
 | Metric | Set signed anisotropy, coupling strength and the coupling vector’s components. Toggle spatial deformation independently. Enable bounded curved rays, then adjust integration step length and step limit. |
-| Render | Choose a diagnostic, specialized or direct-trig evaluation, plan retention, adaptive harmonics, analytic or numerical normals, traversal limit and tolerance, internal resolution, worker count and optional shadows. Conservative traversal is enforced for harmonic fields. |
+| Render | Choose a diagnostic, compiled world-space, compiled local-space or direct-trig evaluation, plan retention, adaptive harmonics, analytic or numerical normals, traversal limit and tolerance, internal resolution, worker count and optional shadows. Conservative traversal is enforced for harmonic fields. |
 
 The recommended starting scale is 25% at 1366×768 and 50% at 640×480. Use the Render tab to change it. Preset save is explicit. The file is `cmr-preset-v1.txt` under SDL’s `DRE/WorldLab` preference directory, normally `~/.local/share/DRE/WorldLab` on Linux. Load validates the entire record before replacing current parameters. It restores settings, including the phase knob, rather than a moment in the animation clock.
+
+**Reuse Held Frame** starts enabled in the Engine tab. Consecutive frames with the same camera, controls, animation time and render target reuse the ray-traced pixels. The viewport still draws the HUD and presents the image. When the footer says **FRAME REUSED**, it reports zero field evaluations for that frame. Disable reuse for manual renderer timing on a stationary scene. The per-frame reuse check defers to timed LOD and cache-history views. The renderer recompiles or draws normally after camera motion, changes to settings or resolution, and a return from another backend.
 
 The footer reports measured frame interval, CPU pixel rendering time, field evaluations per frame and per primary ray, highest evaluations on one ray, exhausted primitive queries, highest active harmonic count, plan cache hit rate and compilation time. The detail line shows scene and plan payload and curved-ray segments. Curved rays add a summed worker duration for integration and segment traversal. It is aggregate worker time and can exceed the wall-clock frame duration. Field evaluations include normal probes and optional secondary shadow queries. An exhausted query means the configured iteration limit or floating-point progress bound was reached without resolving the candidate. It is not a count of proven missing surfaces.
 
@@ -101,12 +103,36 @@ Two sequential Release runs used 160×90, 16 measured frames after four warmups 
 
 The comparisons support the local recurrence and shared-sample optimizations on these workloads. They do not establish a general rendering advantage from compactification. [Raw timing, error and memory measurements](results/CMR-M520.csv)
 
+## CMR-PERF-001 Phase folding and local ray sampling
+
+The hypothesis was that a phase uniform in space can be evaluated once per field and frame, and that applying a field's affine transform once to a ray might be cheaper than transforming every sample. Both are standard forms of invariant code motion. The folding control evaluates the phase at each required sample. The local-ray control builds each sample in world space and transforms it. The candidates use the same harmonic recurrence, geometry, worker counts, coverage tests and shading.
+
+Each Release case used 160×90, six warmup frames and 28 measured frames with the hardware and flags above. Two passes ran in the same order. The animated cube and deformed Living Material use deterministic time steps. The sphere alone uses one worker and the Living Material and LOD use two. The benchmark's fixed and animated folding pair also use one worker. Timings include CPU frame preparation and rendering. Oracle rendering, output validation and presentation are outside the timed region. Hardware counters were not used in the comparisons. The observed tails vary between passes.
+
+```sh
+./build/dre_cmr_bench 160 90 28 6 --local
+./build/dre_cmr_bench 160 90 28 6 --constant
+```
+
+| Workload | Control median ms | Candidate median ms | Candidate p95 ms | Candidate p99 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Fixed sphere, folding | 19.54–20.99 | 11.76–12.21 | 17.65–20.73 | 18.29–23.06 |
+| Animated cube, folding | 15.63–16.79 | 12.35–13.41 | 13.72–18.96 | 13.74–32.72 |
+| Spatial sphere, local rays | 16.40–16.68 | 16.62–17.32 | 24.86–36.41 | 34.44–43.80 |
+| Deformed Living Material, local rays | 20.46–30.12 | 15.97–16.28 | 26.69–30.07 | 35.03–35.89 |
+| LOD gallery, local rays | 23.82–25.01 | 22.42–25.12 | 40.11–47.93 | 56.23–69.05 |
+
+Both candidates matched color and reciprocal depth throughout these fixtures, with zero coverage disagreements. Phase folding saved 59,220 field evaluations on the fixed sphere. On the animated cube it replaced the harmonic evaluation inside each sample with one value prepared per frame. The cube's geometry still takes the same traversal steps, so its field evaluation counter increases by 28 for preparation. The two folding pairs used the same storage in both arms, with 416 bytes of source geometry and 116,800 bytes for the compiled plan and output buffers.
+
+Phase folding improved both medians in both passes, so it remains enabled in compiled mode. It applies only when the compiled spatial wave is exactly zero. Local-space sampling had mixed timings and is selectable as **Compiled Local** in the lab. **Compiled World** remains the default. The active-harmonic directional bound and persistent worker scheduling remain open work. [Raw paired measurements](results/CMR-PERF-001-M520.csv)
+
 ## Development checklist
 
 - [x] Opaque view controls, backend switching and a collapsible CMR panel
 - [x] Compact field, six reductions, conservative traversal and K-001 through K-010
 - [x] Analytic normals, directional coupling, material sharing, bounded curved rays and measured diagnostics
 - [x] Retained dimensional plans, adaptive harmonic cutoff, scalar multithreading and comparative CSV benchmarks
+- [x] Held-frame reuse, phase folding, and paired local-space traversal measurements
 - [ ] Persistent worker scheduling, explicit SIMD kernels and field-only recurrence isolation
 - [ ] Extracted-mesh comparison at matched displacement and shading, plus large repeated-structure compression tests
 - [ ] Collision against reduced geometry and certified intersection refinement near grazing rays
