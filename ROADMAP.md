@@ -18,6 +18,9 @@
 - [ ] DRE-004 Mathematical alternatives
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry
+  - [x] [HYP-001 Hypergeometry data, CPU adapter, and exact mesh cache](docs/research/HYPER.md)
+  - [ ] HYP-SCENE-002 dimensional passage with validated sliced collision
+  - [ ] HYP-SCENE-003 expanded differential geometry and topology-event stress tests
 - [ ] DRE-007 Persistent visual memory
 - [ ] DRE-008 Differential projection
 - [ ] DRE-009 Adaptive reconstruction
