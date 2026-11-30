@@ -116,8 +116,8 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
         const double ratio=std::clamp(s.budget_ms/prior_ms_,.5,1.5);
         budget_scale_=std::clamp(budget_scale_*(1+.08*(ratio-1)),.25,1.);
     }
-    counts_.clear();
-    counts_.reserve(fields_.size());
+    detail_.clear();
+    detail_.reserve(fields_.size());
     for (auto& f:fields_) {
         if (f.primitive.spins) {
             const auto angle=wrap_phase(f.primitive.yaw+seconds*s.speed);
@@ -130,7 +130,7 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
             const double depth=std::max(.2,dot(f.primitive.center-camera.position,view.forward));
             const double pixels_per_unit=height/(2*view.ty*depth);
             const double wave=length(f.wave)*std::max({f.inverse_scale.x,f.inverse_scale.y,f.inverse_scale.z});
-            count=std::min(count,pixels_per_unit*1.2*budget_scale_/wave);
+            count=std::min(count,pixels_per_unit*(s.finer_lod ? 2.4 : 1.2)*budget_scale_/wave);
         }
         f.phase_folded=false;
         if (s.compiled && s.fold_phase && count>0 && dot(f.wave,f.wave)==0) {
@@ -138,11 +138,11 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
             f.phase_folded=true;
             ++result.field_evaluations;
         }
-        counts_.push_back(count);
+        detail_.push_back(trace_detail(f,count,s.active_bound));
         result.max_lod=std::max(result.max_lod,static_cast<unsigned>(std::ceil(count)));
     }
 
-    result.cache_bytes+=counts_.capacity()*sizeof(double);
+    result.cache_bytes+=detail_.capacity()*sizeof(TraceDetail);
     const auto render_begin=Clock::now();
     const auto query=[&](const Ray& ray,double near,double far,std::size_t skip,Stats& stats) {
         Hit best;
@@ -157,7 +157,7 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
             }
             for (auto index=node.left;index<node.right;++index) {
                 if (index==skip) continue;
-                const auto hit=intersect(fields_[index],ray,first,last,phase,counts_[index],
+                const auto hit=intersect(fields_[index],ray,first,last,phase,detail_[index],
                                          s.iterations,s.epsilon,s.compiled,s.local_trace);
                 stats.field_evaluations+=hit.evaluations;
                 stats.exhausted+=hit.exhausted;
@@ -213,7 +213,7 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
                 if (hit.trace.hit) {
                     const auto& field=fields_[hit.object];
                     const auto point=ray.origin+ray.direction*hit.trace.distance;
-                    const auto count=counts_[hit.object];
+                    const auto count=detail_[hit.object].count;
                     if (!inverse_depth.empty()) {
                         const double depth=dot(point-camera.position,view.forward);
                         if (depth>0) inverse_depth[index]=float(1/depth);

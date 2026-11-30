@@ -124,7 +124,30 @@ Each Release case used 160×90, six warmup frames and 28 measured frames with th
 
 Both candidates matched color and reciprocal depth throughout these fixtures, with zero coverage disagreements. Phase folding saved 59,220 field evaluations on the fixed sphere. On the animated cube it replaced the harmonic evaluation inside each sample with one value prepared per frame. The cube's geometry still takes the same traversal steps, so its field evaluation counter increases by 28 for preparation. The two folding pairs used the same storage in both arms, with 416 bytes of source geometry and 116,800 bytes for the compiled plan and output buffers.
 
-Phase folding improved both medians in both passes, so it remains enabled in compiled mode. It applies only when the compiled spatial wave is exactly zero. Local-space sampling had mixed timings and is selectable as **Compiled Local** in the lab. **Compiled World** remains the default. The active-harmonic directional bound and persistent worker scheduling remain open work. [Raw paired measurements](results/CMR-PERF-001-M520.csv)
+Phase folding improved both medians in both passes, so it remains enabled in compiled mode. It applies only when the compiled spatial wave is exactly zero. Local-space sampling had mixed timings and is selectable as **Compiled Local** in the lab. **Compiled World** remains the default. Persistent worker scheduling remains open work. [Raw paired measurements](results/CMR-PERF-001-M520.csv)
+
+## CMR-PERF-002 Detail and traversal comparison
+
+The **Render → Harmonic Detail** control offers four modes. **Full** retains all requested harmonics and is the default. **Adaptive** uses the continuous projected-scale cutoff. **Adaptive Fast** evaluates the same adaptive field and tightens ray steps using only its active terms. **Adaptive Fine** doubles the permitted cutoff before clamping to the authored count. The additional detail raises the highest retained spatial frequency. It still uses the fractional weighting on the last admitted term and may retain frequencies that alias on a given view. The preset reader accepts CMR1 and CMR2 alongside the new CMR3 format.
+
+The derivative bound follows the triangle inequality for the harmonic sum. For a cutoff `c` and harmonic index `n` starting at one, the coefficient weight is `clamp(c − (n − 1), 0, 1)`. The ray-direction derivative adds the sum of the weighted `n × |amplitudeₙ|` terms times the local phase speed to the base field's Lipschitz bound. This is a standard truncation-aware bound. The renderer prepares it once per active field per frame. The BVH keeps the original conservative bounds, so changing the cutoff requires no geometry rebuild. The different step sizes can terminate at different points inside the hit tolerance.
+
+The moving K-008 route uses 24 harmonics, spatial scale 6, two workers, 160 traversal iterations and the default surface epsilon of 0.002. Each size used two passes of 24 measured frames after five warmups on the M 520 with the same compiler and Release flags above. Camera translation, yaw and phase advance deterministically. Full detail is the appearance control for Adaptive and Fine. Fast compares against a separately timed Adaptive case with the same cutoff. CPU timing includes scene preparation and ray tracing. Error, oracle rendering and I/O run outside the timing. Hardware counters were not collected.
+
+```sh
+./build/dre_cmr_bench 160 90 24 5 --detail
+./build/dre_cmr_bench 320 180 24 5 --detail
+```
+
+| Internal size | Full median ms | Adaptive median ms | Fast median ms | Fine median ms |
+| --- | ---: | ---: | ---: | ---: |
+| 160×90 | 15.53–15.75 | 11.67–13.65 | 9.97–11.48 | 12.73–12.87 |
+| 320×180 | 65.51–73.54 | 44.99–48.45 | 41.76–44.32 | 49.66–54.97 |
+
+- **Speed.** At the same cutoff, the tighter bound cut field evaluations from 1,140,467 to 690,248 at 160×90 and from 4,459,712 to 3,167,408 at 320×180. Exhausted queries fell from 41 to zero and from 98 to four. Aggregate comparisons still show scheduling variation. The repeat Adaptive control alone measured 12.55–13.36 ms and 58.20–59.06 ms at the two sizes.
+- **Fast-mode fidelity.** Mean color error versus its Adaptive control stayed below 0.005 levels per channel. Coverage changed at seven pixel-frames at 160×90 and twenty at 320×180 across the 24 frames. Maximum color error reached 208 levels in isolated samples. The variant preserves the field definition and changes the sampled hit; exact image comparisons should use the same bound.
+- **Fine-mode fidelity.** Against Full detail, Fine reduced mean RGB error from 0.500 to 0.305 levels at 160×90 and from 0.305 to 0.205 at 320×180. Coverage disagreements fell from 253 to 132 and from 488 to 225 pixel-frames. The mean frame-to-frame change in signed RGB error fell from 0.354 to 0.269 and from 0.268 to 0.220. The temporal measure operates in screen space and includes occlusion changes.
+- **Limits.** Full detail defines the reference field and uses the same finite tracer. It still reported 17 and 52 exhausted queries. This route does not establish perceptual equivalence over the other scenes, nor does it certify tangent hits. [Raw timing percentiles, memory, and image errors](results/CMR-PERF-002-M520.csv)
 
 ## Development checklist
 

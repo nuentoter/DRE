@@ -185,14 +185,32 @@ bool interval(const Ray& ray,Vec3 lower,Vec3 upper,double& first,double& last) {
     return true;
 }
 
+TraceDetail trace_detail(const Field& f,double count,bool active_bound) {
+    if (!std::isfinite(count)) throw std::invalid_argument("invalid CMR harmonic count");
+    count=std::clamp(count,0.,double(f.count));
+    if (!active_bound || count==f.count) return {count,f.harmonic_derivative};
+
+    double derivative=0;
+    for (unsigned i=0;i<count;++i) {
+        const double n=i+1;
+        derivative+=std::min(1.,count-i)*n*(f.amplitude/(n*n));
+    }
+    return {count,derivative};
+}
+
 Trace intersect(const Field& f,const Ray& ray,double first,double last,double phase,
                 double count,unsigned iterations,double epsilon,bool compiled,bool local_trace) {
+    return intersect(f,ray,first,last,phase,trace_detail(f,count,false),iterations,epsilon,compiled,local_trace);
+}
+
+Trace intersect(const Field& f,const Ray& ray,double first,double last,double phase,
+                TraceDetail detail,unsigned iterations,double epsilon,bool compiled,bool local_trace) {
     if (!(first<=last && first>=0 && std::isfinite(last) && epsilon>0 && epsilon<=.1) ||
         !std::isfinite(phase) || !within(ray.origin,-1e100,1e100) ||
         !(std::abs(dot(ray.direction,ray.direction)-1)<1e-8))
         throw std::invalid_argument("invalid CMR ray interval");
     Trace hit;
-    count=std::clamp(count,0.,double(f.count));
+    const double count=detail.count;
     if (!interval(ray,f.lower,f.upper,first,last)) return hit;
 
     // A polynomial or slab intersection is exact for undeformed phase slices
@@ -222,9 +240,10 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
     }
 
     const auto speed=norm(local.direction);
-    // Both sample paths use the same directional bound, order and tolerance.
+    // The base field is 1-Lipschitz in local space. The harmonic
+    // part contributes at most the active derivative budget times phase speed.
     const double bound=(1+1e-12)*std::min(f.lipschitz,
-        speed+f.harmonic_derivative*std::abs(dot(f.wave,local.direction)));
+        speed+detail.harmonic_derivative*std::abs(dot(f.wave,local.direction)));
     const auto march=[&]<bool local_samples>() {
         auto distance=first;
         for (unsigned i=0;i<iterations;++i) {

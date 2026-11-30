@@ -84,6 +84,16 @@ void rays() {
             prior=next;
         }
     }
+    const auto active=trace_detail(f,1.5,true);
+    require(active.count==1.5 && std::abs(active.harmonic_derivative-s.amplitude*1.25)<1e-15,
+            "fractional harmonic derivative bound");
+    require(trace_detail(f,s.count,true).harmonic_derivative==f.harmonic_derivative &&
+            trace_detail(f,0,true).harmonic_derivative==0,"active bound endpoints");
+    const Ray center_ray{{0,0,-4},{0,0,1}};
+    const auto tighter=intersect(f,center_ray,0,10,.2,active,256,1e-6,true,false);
+    const auto baseline=intersect(f,center_ray,0,10,.2,1.5,256,1e-6);
+    require(tighter.hit && baseline.hit && std::abs(tighter.distance-baseline.distance)<1e-5 &&
+            tighter.evaluations<=baseline.evaluations,"active bound changed the crossing or added steps");
     require(intersect(f,{{0,0,-5},{0,0,1}},0,10,0,s.count,1,1e-6).exhausted,
             "iteration failure was not reported");
     rejects([&]{ intersect(f,{{0,0,-5},{0,0,2}},0,10,0,0,100,1e-5); });

@@ -12,10 +12,12 @@
 
 namespace {
 using namespace dre;
-struct Case { std::string_view name; cmr::Settings settings; unsigned control; };
+struct Case { std::string_view name; cmr::Settings settings; unsigned control; bool moving = false; };
 struct Measures {
     double color{}, depth{}, max_depth{};
     std::size_t misses{};
+    unsigned max_color{};
+    double temporal{};
 };
 
 unsigned number(char* text,unsigned low,unsigned high) {
@@ -57,6 +59,26 @@ std::vector<Case> cases(std::string_view subset) {
         a.field.count=b.field.count=24;
         a.field.spatial=b.field.spatial=6;
         pair("lod_world","lod_local",a,b);
+        return suite;
+    }
+    if (subset=="--detail") {
+        a.scene=b.scene=7;
+        a.animation=b.animation=true;
+        a.field.count=b.field.count=24;
+        a.field.spatial=b.field.spatial=6;
+        a.iterations=b.iterations=160;
+        const auto add=[&](std::string_view name,cmr::Settings s,unsigned control) {
+            suite.push_back({name,s,control,true});
+        };
+        add("gallery_full",a,0);
+        b.lod=true;
+        add("gallery_lod",b,0);
+        add("gallery_lod_bound_control",b,2);
+        b.active_bound=true;
+        add("gallery_lod_active_bound",b,2);
+        b.active_bound=false;
+        b.finer_lod=true;
+        add("gallery_lod_fine",b,0);
         return suite;
     }
     if (subset=="--constant") {
@@ -120,13 +142,30 @@ std::vector<Case> cases(std::string_view subset) {
     return suite;
 }
 
+chamber::Camera pose_at(const Case& test,unsigned frame) {
+    auto pose=cmr::camera(test.settings.scene);
+    if (test.moving) {
+        pose.position.x+=.15*std::sin(frame*.09);
+        pose.position.z+=.25*std::sin(frame*.12);
+        pose.yaw+=.04*std::sin(frame*.07);
+    }
+    return pose;
+}
+
 Measures error(std::span<const std::uint32_t> control,std::span<const std::uint32_t> image,
-               std::span<const float> ref_depth,std::span<const float> depth) {
+               std::span<const float> ref_depth,std::span<const float> depth,
+               std::span<const std::uint32_t> prior_control={},std::span<const std::uint32_t> prior_image={}) {
     Measures values;
     unsigned comparable=0;
     for (std::size_t i=0;i<image.size();++i) {
-        for (const auto shift:{0,8,16})
-            values.color+=std::abs(int((control[i]>>shift)&255)-int((image[i]>>shift)&255));
+        for (const auto shift:{0,8,16}) {
+            const auto channel=[shift](std::uint32_t p){ return int((p>>shift)&255); };
+            const int delta=channel(image[i])-channel(control[i]);
+            values.color+=std::abs(delta);
+            values.max_color=std::max(values.max_color,unsigned(std::abs(delta)));
+            if (!prior_image.empty())
+                values.temporal+=std::abs(delta-(channel(prior_image[i])-channel(prior_control[i])));
+        }
         values.misses+=(ref_depth[i]==0)!=(depth[i]==0);
         if (ref_depth[i]==0 || depth[i]==0) continue;
         const double deviation=std::abs(double(ref_depth[i])-depth[i]);
@@ -135,6 +174,7 @@ Measures error(std::span<const std::uint32_t> control,std::span<const std::uint3
         ++comparable;
     }
     values.color/=3*image.size();
+    values.temporal/=3*image.size();
     if (comparable) values.depth/=comparable;
     return values;
 }
@@ -144,8 +184,8 @@ std::string_view build() { return DRE_BUILD_TYPE; }
 int main(int argc,char** argv) {
     try {
         const std::string_view subset=argc==6 ? argv[5] : "";
-        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant")
-            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant]]");
+        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant" && subset!="--detail")
+            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant|--detail]]");
         const bool supplied=argc>=5;
         const unsigned width=supplied ? number(argv[1],16,1920) : 160;
         const unsigned height=supplied ? number(argv[2],16,1080) : 90;
@@ -160,7 +200,9 @@ int main(int argc,char** argv) {
         std::cout<<"case,width,height,frames,warmup,workers,median_ms,p95_ms,p99_ms,render_median_ms,"
                     "compile_median_ms,scene_bytes,cache_bytes,field_evals,max_evals_per_ray,"
                     "harmonics,max_lod,cache_hits,exhausted,curve_segments,curve_worker_ms,max_residual,"
-                    "rgb_mae,inv_depth_mae,inv_depth_max_error,coverage_disagreements,checksum,cpu,logical_threads,ram,os,compiler,build\n";
+                    "rgb_mae,inv_depth_mae,inv_depth_max_error,coverage_disagreements,checksum,cpu,logical_threads,ram,os,compiler,build";
+        if (subset=="--detail") std::cout<<",max_rgb_error,temporal_rgb_error";
+        std::cout<<'\n';
         chamber::Scene raster_scene;
         for (const auto& p:cmr::make_scene(9,12))
             raster_scene.boxes.push_back({p.center,p.half,p.color});
@@ -172,11 +214,11 @@ int main(int argc,char** argv) {
         for (unsigned c=0;c<suite.size()+unsigned(subset.empty());++c) {
             const bool raster=c==suite.size();
             const auto& test=suite[std::min<std::size_t>(c,suite.size()-1)];
-            const auto pose=cmr::camera(test.settings.scene);
+            std::vector<std::uint32_t> prior_control,prior_image;
             cmr::Renderer renderer, oracle;
             for (unsigned i=0;i<warmup;++i) {
                 if (raster) reference.render(raster_scene,raster_state);
-                else renderer.render(pixels,width,height,pose,test.settings,test.settings.animation ? double(i)/30 : 0,depth);
+                else renderer.render(pixels,width,height,pose_at(test,i),test.settings,test.settings.animation ? double(i)/30 : 0,depth);
             }
             std::vector<double> total, render_time, compile;
             std::uint64_t evaluations=0, hits=0, exhausted=0, segments=0, maximum_evaluations=0;
@@ -186,6 +228,7 @@ int main(int argc,char** argv) {
             std::size_t scene_bytes=raster_scene.payload_bytes(), cache_bytes=reference.payload_bytes();
             Measures image_error;
             for (unsigned i=0;i<frames;++i) {
+                const auto pose=pose_at(test,i);
                 const double seconds=test.settings.animation ? double(i)/30 : 0;
                 const auto start=Clock::now();
                 cmr::Stats stats;
@@ -215,7 +258,13 @@ int main(int argc,char** argv) {
                 if (raster || test.control!=c) {
                     // Re-render the control and compare outside the timed pass.
                     oracle.render(control,width,height,pose,suite[test.control].settings,seconds,ref_depth);
-                    const auto comparison=error(control,pixels,ref_depth,depth);
+                    const auto comparison=error(control,pixels,ref_depth,depth,prior_control,prior_image);
+                    if (subset=="--detail") {
+                        prior_control=control;
+                        prior_image=pixels;
+                        image_error.max_color=std::max(image_error.max_color,comparison.max_color);
+                        if (i>0) image_error.temporal+=comparison.temporal/(frames-1);
+                    }
                     image_error.color+=comparison.color/frames;
                     image_error.depth+=comparison.depth/frames;
                     image_error.max_depth=std::max(image_error.max_depth,comparison.max_depth);
@@ -230,7 +279,9 @@ int main(int argc,char** argv) {
                      <<image_error.depth<<','<<image_error.max_depth<<','<<image_error.misses<<','<<checksum<<','
                      <<std::quoted(machine.cpu)<<','<<machine.threads<<','<<machine.ram_bytes<<','
                      <<std::quoted(std::string(system.sysname)+" "+system.release)<<','
-                     <<std::quoted(__VERSION__)<<','<<build()<<'\n';
+                     <<std::quoted(__VERSION__)<<','<<build();
+            if (subset=="--detail") std::cout<<','<<image_error.max_color<<','<<image_error.temporal;
+            std::cout<<'\n';
         }
         return 0;
     } catch (const std::exception& error) {

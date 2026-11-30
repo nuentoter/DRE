@@ -16,7 +16,7 @@ struct Settings {
     double phase = 0, speed = .8, epsilon = .002, geodesic_step = .25, budget_ms = 0;
     unsigned scene = 0, threads = 2, iterations = 64, repetitions = 12, geodesic_steps = 96;
     View view = View::shaded;
-    bool shared_sample = true, local_trace = false, fold_phase = true;
+    bool shared_sample = true, local_trace = false, fold_phase = true, active_bound = false, finer_lod = false;
     bool animation = false, compiled = true, cache = true, lod = false,
          analytic = true, material = true, shadows = false, geodesic = false;
     bool operator==(const Settings&) const = default;
@@ -46,7 +46,7 @@ class Renderer {
     std::vector<Primitive> primitives_;
     std::vector<Field> fields_;
     std::vector<Node> tree_;
-    std::vector<double> counts_;
+    std::vector<TraceDetail> detail_;
     double budget_scale_ = 1, prior_ms_ = 0;
     std::size_t build_node(std::size_t first,std::size_t last);
 

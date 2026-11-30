@@ -55,6 +55,12 @@ struct Trace {
     bool hit{}, exhausted{};
 };
 
+// Prepare against the same field used by intersect. The renderer reuses this
+// value for all rays in a frame, including fractional harmonic LOD.
+struct TraceDetail {
+    double count, harmonic_derivative;
+};
+TraceDetail trace_detail(const Field& field, double count, bool active_bound);
 double wrap_phase(double angle);
 double metric_length_squared(const FieldSettings& settings, Vec3 displacement, double phase_step);
 void validate(const FieldSettings& settings);
@@ -65,5 +71,8 @@ bool interval(const Ray& ray, Vec3 lower, Vec3 upper, double& first, double& las
 Trace intersect(const Field& field, const Ray& ray, double first, double last,
                 double phase, double count, unsigned iterations, double epsilon, bool compiled = true,
                 bool local_trace = false);
+Trace intersect(const Field& field, const Ray& ray, double first, double last,
+                double phase, TraceDetail detail, unsigned iterations, double epsilon,
+                bool compiled, bool local_trace);
 
 } // namespace dre::cmr
