@@ -197,6 +197,8 @@ Two passes at each grid size used 24 timed batches after five warmups. Each batc
 
 Compared with Retry, Refine kept the same counts of missed crossings and unconfirmed hits, and improved mean depth error in each case by 41–43% for spheres and 5–27% for boxes. It used 7.5–9.5% more field evaluations, including slope evaluations. Wall-clock timings varied. Maximum depth errors were still large for some retained hits. The slope-only research control had lower maximum errors on this fixture and missed additional reference crossings. Refine remains an opt-in lab profile. [Paired timing percentiles, fixture memory, and ray errors](results/CMR-PERF-004-M520.csv)
 
+The [cross-renderer matrix and CMR-PERF-005 phase table report](DIFFERENTIAL_MATRIX.md) compare where periodic evaluation can be reused and where independent renderer controls remain useful.
+
 ## Development checklist
 
 - [x] Opaque view controls, backend switching and a collapsible CMR panel

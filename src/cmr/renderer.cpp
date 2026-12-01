@@ -142,6 +142,16 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
         result.max_lod=std::max(result.max_lod,static_cast<unsigned>(std::ceil(count)));
     }
 
+    const PhaseTable* table=nullptr;
+    if (s.phase_table && s.compiled && result.harmonics) {
+        if (!phase_table_ || phase_table_->harmonics()!=result.harmonics) {
+            const auto build_start=Clock::now();
+            phase_table_=std::make_unique<PhaseTable>(result.harmonics);
+            result.compile_ms+=milliseconds(build_start);
+        }
+        table=phase_table_.get();
+    }
+    if (phase_table_) result.cache_bytes+=sizeof(PhaseTable);
     result.cache_bytes+=detail_.capacity()*sizeof(TraceDetail);
     const auto render_begin=Clock::now();
     const auto query=[&](const Ray& ray,double near,double far,std::size_t skip,Stats& stats) {
@@ -161,9 +171,10 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
                 const auto hit=intersect(fields_[index],ray,first,last,phase,detail_[index],
                                          s.iterations,s.epsilon,s.compiled,s.local_trace,
                                          s.grazing_retry && straight_primary,
-                                         s.refine_contacts && straight_primary ? ContactMode::refine : ContactMode::residual);
+                                         s.refine_contacts && straight_primary ? ContactMode::refine : ContactMode::residual,table);
                 stats.field_evaluations+=hit.evaluations;
                 stats.exhausted+=hit.exhausted;
+                stats.phase_steps+=hit.phase_steps;
                 stats.retries+=hit.retried;
                 stats.recovered_queries+=hit.retried && hit.hit && !hit.contact_fallback;
                 stats.contact_fallbacks+=hit.contact_fallback;
@@ -304,6 +315,7 @@ Stats Renderer::render(std::span<std::uint32_t> pixels,unsigned width,unsigned h
         result.max_evaluations=std::max(result.max_evaluations,row.max_evaluations);
         result.hits+=row.hits;
         result.exhausted+=row.exhausted;
+        result.phase_steps+=row.phase_steps;
         result.retries+=row.retries;
         result.recovered_queries+=row.recovered_queries;
         result.contact_fallbacks+=row.contact_fallbacks;

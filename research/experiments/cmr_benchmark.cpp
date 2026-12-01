@@ -62,6 +62,20 @@ std::vector<Case> cases(std::string_view subset) {
         pair("lod_world","lod_local",a,b);
         return suite;
     }
+    if (subset=="--phase-table") {
+        for (const unsigned harmonics:{4u,24u}) {
+            a={};
+            a.scene=harmonics==4 ? 0 : 7;
+            a.animation=true;
+            a.field.count=harmonics;
+            a.iterations=160;
+            const auto control=static_cast<unsigned>(suite.size());
+            suite.push_back({harmonics==4 ? "sphere_recurrence" : "gallery_recurrence",a,control,true});
+            a.phase_table=true;
+            suite.push_back({harmonics==4 ? "sphere_phase_table" : "gallery_phase_table",a,control,true});
+        }
+        return suite;
+    }
     if (subset=="--grazing") {
         for (const auto scene:{7u,1u}) {
             a={};
@@ -202,9 +216,9 @@ std::string_view build() { return DRE_BUILD_TYPE; }
 int main(int argc,char** argv) {
     try {
         const std::string_view subset=argc==6 ? argv[5] : "";
-        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant" && subset!="--detail" && subset!="--grazing" && subset!="--contact")
-            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant|--detail|--grazing|--contact]]");
-        const bool audit=subset=="--detail" || subset=="--grazing";
+        if (argc!=1 && argc!=5 && subset!="--local" && subset!="--constant" && subset!="--detail" && subset!="--grazing" && subset!="--contact" && subset!="--phase-table")
+            throw std::invalid_argument("usage: dre_cmr_bench [width height frames warmup [--local|--constant|--detail|--grazing|--contact|--phase-table]]");
+        const bool audit=subset=="--detail" || subset=="--grazing" || subset=="--phase-table";
         const bool supplied=argc>=5;
         const unsigned width=supplied ? number(argv[1],16,1920) : 160;
         const unsigned height=supplied ? number(argv[2],16,1080) : 90;
@@ -227,6 +241,7 @@ int main(int argc,char** argv) {
                     "rgb_mae,inv_depth_mae,inv_depth_max_error,coverage_disagreements,checksum,cpu,logical_threads,ram,os,compiler,build";
         if (audit) std::cout<<",max_rgb_error,temporal_rgb_error";
         if (subset=="--grazing") std::cout<<",retries,recovered_queries";
+        if (subset=="--phase-table") std::cout<<",phase_steps,cold_compile_ms";
         std::cout<<'\n';
         chamber::Scene raster_scene;
         for (const auto& p:cmr::make_scene(9,12))
@@ -241,14 +256,19 @@ int main(int argc,char** argv) {
             const auto& test=suite[std::min<std::size_t>(c,suite.size()-1)];
             std::vector<std::uint32_t> prior_control,prior_image;
             cmr::Renderer renderer, oracle;
+            double cold_compile=0;
             for (unsigned i=0;i<warmup;++i) {
                 if (raster) reference.render(raster_scene,raster_state);
-                else renderer.render(pixels,width,height,pose_at(test,i),test.settings,test.settings.animation ? double(i)/30 : 0,depth);
+                else {
+                    const auto warmed=renderer.render(pixels,width,height,pose_at(test,i),test.settings,
+                                                        test.settings.animation ? double(i)/30 : 0,depth);
+                    if (i==0) cold_compile=warmed.compile_ms;
+                }
             }
             std::vector<double> total, render_time, compile;
             std::uint64_t evaluations=0, hits=0, exhausted=0, segments=0, maximum_evaluations=0;
             std::uint64_t checksum=14695981039346656037ull;
-            std::uint64_t retries=0, recovered=0;
+            std::uint64_t retries=0, recovered=0, phase_steps=0;
             double residual=0, curve_ms=0;
             unsigned max_lod=0, harmonics=0;
             std::size_t scene_bytes=raster_scene.payload_bytes(), cache_bytes=reference.payload_bytes();
@@ -276,6 +296,7 @@ int main(int argc,char** argv) {
                 hits+=stats.cache_hit;
                 exhausted+=stats.exhausted;
                 retries+=stats.retries;
+                phase_steps+=stats.phase_steps;
                 recovered+=stats.recovered_queries;
                 segments+=stats.geodesic_segments;
                 curve_ms+=stats.curve_worker_ms;
@@ -310,6 +331,7 @@ int main(int argc,char** argv) {
                      <<std::quoted(__VERSION__)<<','<<build();
             if (audit) std::cout<<','<<image_error.max_color<<','<<image_error.temporal;
             if (subset=="--grazing") std::cout<<','<<retries<<','<<recovered;
+            if (subset=="--phase-table") std::cout<<','<<phase_steps<<','<<cold_compile;
             std::cout<<'\n';
         }
         return 0;

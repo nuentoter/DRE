@@ -52,6 +52,33 @@ void fields() {
     rejects([&]{ compile({},s); });
 }
 
+void phase_table() {
+    FieldSettings parameters;
+    parameters.count=24;
+    parameters.reduction=Reduction::fixed;
+    const auto field=compile({},parameters);
+    const PhaseTable table(parameters.count);
+    for (int i=-4000;i<=4000;++i) {
+        const double phase=i*16.378193;
+        const auto cached=table.lookup(phase);
+        const auto exact=evaluate(field,{},phase,parameters.count).contribution/field.amplitude;
+        require(cached && std::abs(*cached-exact)<=table.error_bound(),"phase interpolation escaped its bound");
+    }
+    require(!table.lookup(std::numeric_limits<double>::infinity()) && !table.lookup(65537),
+            "unsupported phase must use the exact evaluator");
+
+    parameters.reduction=Reduction::coupled;
+    const auto spatial=compile({},parameters);
+    const auto detail=trace_detail(spatial,parameters.count,false);
+    const Ray ray{{.3,0,-4},{0,0,1}};
+    const auto traced=intersect(spatial,ray,0,10,.4,detail,160,.002,true,false,false,
+                                ContactMode::residual,&table);
+    const auto exact=intersect(spatial,ray,0,10,.4,detail,160,.002,true,false);
+    require(traced.phase_steps>0 && traced.evaluations>traced.phase_steps &&
+            traced.hit && exact.hit && traced.residual<=.002 &&
+            std::abs(traced.distance-exact.distance)<.003,"phase table changed the fixture hit");
+}
+
 void rays() {
     FieldSettings s;
     s.count=0;
@@ -177,6 +204,7 @@ void renderer() {
 int main() {
     try {
         fields();
+        phase_table();
         rays();
         renderer();
     } catch (const std::exception& e) {

@@ -41,6 +41,35 @@ Vec3 world_gradient(const Field& f,Vec3 v) {
 }
 } // namespace
 
+PhaseTable::PhaseTable(unsigned harmonics): harmonics_(harmonics) {
+    if (harmonics==0 || harmonics>coefficients.size())
+        throw std::invalid_argument("invalid CMR phase table size");
+    for (unsigned i=0;i<cells;++i) {
+        const double phase=turn*i/cells;
+        for (unsigned k=0;k<harmonics_;++k) {
+            const auto angle=(k+1)*phase;
+            const auto h=coefficients[k];
+            values_[i]+=h.cosine*std::cos(angle)+h.sine*std::sin(angle);
+        }
+    }
+    values_[cells]=values_[0];
+}
+
+double PhaseTable::error_bound() const {
+    // Each normalized harmonic contributes at most one to |H''|.
+    // Include headroom for evaluation and phase reduction rounding.
+    constexpr double interval=turn/cells;
+    return harmonics_*interval*interval/8+1e-9;
+}
+
+std::optional<double> PhaseTable::lookup(double phase) const {
+    if (!(std::abs(phase)<=65536)) return {};
+    const double coordinate=phase*(cells/turn);
+    const double whole=std::floor(coordinate);
+    const unsigned cell=static_cast<unsigned>(static_cast<int>(whole))&(cells-1);
+    return std::lerp(values_[cell],values_[cell+1],coordinate-whole);
+}
+
 double wrap_phase(double angle) {
     if (!std::isfinite(angle)) throw std::invalid_argument("non-finite CMR phase");
     const double phase=std::fmod(angle,turn);
@@ -205,7 +234,7 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
 }
 
 Trace intersect(const Field& f,const Ray& ray,double first,double last,double phase,
-                TraceDetail detail,unsigned iterations,double epsilon,bool compiled,bool local_trace,bool retry,ContactMode contact) {
+                TraceDetail detail,unsigned iterations,double epsilon,bool compiled,bool local_trace,bool retry,ContactMode contact,const PhaseTable* phase_table) {
     if (!(first<=last && first>=0 && std::isfinite(last) && epsilon>0 && epsilon<=.1) ||
         !std::isfinite(phase) || !within(ray.origin,-1e100,1e100) ||
         !(std::abs(dot(ray.direction,ray.direction)-1)<1e-8))
@@ -245,6 +274,8 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
     // part contributes at most the active derivative budget times phase speed.
     const double bound=(1+1e-12)*std::min(f.lipschitz,
         speed+detail.harmonic_derivative*std::abs(dot(f.wave,local.direction)));
+    const bool can_lookup=phase_table && count==phase_table->harmonics() && !f.phase_folded;
+    const double table_error=can_lookup ? f.amplitude*phase_table->error_bound()+1e-12 : 0;
     struct Contact { double distance,residual; };
     std::optional<Contact> fallback;
     const auto march=[&]<bool local_samples>() {
@@ -255,9 +286,28 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
             Vec3 point;
             if constexpr (local_samples) point=local.origin+local.direction*distance;
             else point=to_local(f,ray.origin+ray.direction*distance-f.primitive.center);
-            const double value=evaluate_local<false>(f,point,phase,count,compiled).value;
             ++hit.evaluations;
-            const double residual=std::abs(value);
+            const auto advance=[&](double residual) {
+                const double next=distance+.999*residual/bound;
+                if (next>last) return false;
+                if (!(next>distance)) {
+                    hit.exhausted=true;
+                    return false;
+                }
+                distance=next;
+                return true;
+            };
+            if (can_lookup) {
+                const auto base=evaluate_local<false>(f,point,phase,0,compiled);
+                if (const auto harmonic=phase_table->lookup(base.phase)) {
+                    const double lower=std::abs(base.value+f.amplitude*(*harmonic))-table_error;
+                    if (lower>epsilon) {
+                        ++hit.phase_steps;
+                        return advance(lower);
+                    }
+                }
+            }
+            const double residual=std::abs(evaluate_local<false>(f,point,phase,count,compiled).value);
             double tolerance=epsilon;
             if (contact==ContactMode::refine && residual<=epsilon && !fallback)
                 fallback=Contact{distance,residual};
@@ -272,14 +322,7 @@ Trace intersect(const Field& f,const Ray& ray,double first,double last,double ph
                 hit.residual=residual;
                 return false;
             }
-            const double next=distance+.999*std::abs(value)/bound;
-            if (next>last) return false;
-            if (!(next>distance)) {
-                hit.exhausted=true;
-                return false;
-            }
-            distance=next;
-            return true;
+            return advance(residual);
         };
         for (unsigned i=0;i<iterations;++i)
             if (!sample()) return;

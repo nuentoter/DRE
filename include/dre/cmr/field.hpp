@@ -2,6 +2,9 @@
 
 #include "dre/chamber/scene.hpp"
 
+#include <array>
+#include <optional>
+
 
 namespace dre::cmr {
 
@@ -44,6 +47,18 @@ struct Field {
     unsigned count, frequency;
 };
 
+// Shared normalized Fourier series on the compact phase circle.
+class PhaseTable {
+    static constexpr unsigned cells=1024;
+    std::array<double,cells+1> values_{};
+    unsigned harmonics_;
+public:
+    explicit PhaseTable(unsigned harmonics);
+    unsigned harmonics() const { return harmonics_; }
+    double error_bound() const;
+    std::optional<double> lookup(double phase) const;
+};
+
 struct Sample {
     double value{}, contribution{}, phase{};
     Vec3 gradient{};
@@ -52,7 +67,7 @@ struct Sample {
 struct Ray { Vec3 origin, direction; }; // Direction has unit length.
 struct Trace {
     double distance{}, residual{};
-    unsigned evaluations{};
+    unsigned evaluations{}, phase_steps{};
     bool hit{}, exhausted{}, retried{}, contact_fallback{};
 };
 
@@ -74,6 +89,7 @@ Trace intersect(const Field& field, const Ray& ray, double first, double last,
                 bool local_trace = false);
 Trace intersect(const Field& field, const Ray& ray, double first, double last,
                 double phase, TraceDetail detail, unsigned iterations, double epsilon,
-                bool compiled, bool local_trace, bool retry = false, ContactMode contact = ContactMode::residual);
+                bool compiled, bool local_trace, bool retry = false, ContactMode contact = ContactMode::residual,
+                const PhaseTable* phase_table = nullptr);
 
 } // namespace dre::cmr
