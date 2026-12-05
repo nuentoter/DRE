@@ -42,6 +42,14 @@ bool same_depth(const Reference& a, const Reference& b) {
     return std::memcmp(x.data(),y.data(),x.size_bytes()) == 0;
 }
 
+unsigned footprint_extension(unsigned frame) {
+    switch (frame % 12) {
+        case 4: return 32;
+        case 8: return 192;
+        default: return 0;
+    }
+}
+
 } // namespace
 
 void benchmark_regions(const Options& options, const Scene& scene, Reference& control) {
@@ -54,6 +62,12 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         const bool disturbed = cycle && tick%cycle >= cycle-cycle/4;
         return sample(disturbed ? Scenario::dynamic : options.scenario,tick);
     };
+    const auto region_at = [&](const State& previous, const State& current, unsigned frame) {
+        auto region = pixel_region(grid,predicted_damage(grid,scene,previous,current));
+        if (options.varying_backdrop_footprint && region.pixels())
+            region.right = std::min(grid.width,region.right+footprint_extension(frame));
+        return region;
+    };
     std::unique_ptr<Reference> cached;
     std::unique_ptr<ProjectionCache> cache;
     if (options.cache_projection) {
@@ -64,7 +78,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
     std::unique_ptr<StaticBackdrop> backdrop;
     if (options.static_backdrop) {
         restored = std::make_unique<Reference>(grid.width,grid.height);
-        backdrop = std::make_unique<StaticBackdrop>(options.backdrop_tiles);
+        backdrop = std::make_unique<StaticBackdrop>(options.backdrop_tiles,options.backdrop_policy);
     }
     std::vector<Sample> samples;
     samples.reserve(options.frames);
@@ -86,7 +100,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         };
         PixelRegion region;
         measurement.predict_ns = elapsed([&] {
-            region = pixel_region(grid,predicted_damage(grid,scene,previous,current));
+            region = region_at(previous,current,i);
         });
         measurement.pixels = region.pixels();
         const auto partial = [&] {
@@ -150,10 +164,14 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
 
     std::vector<double> cold, backdrop_cold, backdrop_cold_build;
     std::size_t cold_triangles = 0;
+    BackdropMetrics cold_backdrop_metrics;
+    std::size_t peak_backdrop_scratch = 0;
+    for (const auto& s : samples)
+        peak_backdrop_scratch = std::max(peak_backdrop_scratch,s.backdrop_metrics.scratch_bytes);
     if (cached) {
         const auto initial = state_at(options.tick);
         const auto current = state_at(options.tick+1);
-        const auto region = pixel_region(grid,predicted_damage(grid,scene,initial,current));
+        const auto region = region_at(initial,current,0);
         if (region.pixels()) {
             control.render(scene,current,options.diagnostic);
             const unsigned trials = std::min(31u,options.frames);
@@ -171,13 +189,18 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                     restored->render(scene,initial,options.diagnostic);
                     std::optional<StaticBackdrop> fresh_backdrop;
                     backdrop_cold.push_back(elapsed([&] {
-                        fresh_backdrop.emplace(options.backdrop_tiles);
+                        fresh_backdrop.emplace(options.backdrop_tiles,options.backdrop_policy);
                         restored->render_backdrop_region(scene,current,region,options.diagnostic,*fresh_backdrop);
                     }));
                     if (!std::ranges::equal(control.pixels(),restored->pixels()) || !same_depth(control,*restored))
                         throw std::runtime_error("cold backdrop redraw differs in color or depth");
-                    if (fresh_backdrop->metrics().build_ns)
-                        backdrop_cold_build.push_back(fresh_backdrop->metrics().build_ns);
+                    const auto m = fresh_backdrop->metrics();
+                    if (m.build_ns) backdrop_cold_build.push_back(m.build_ns);
+                    cold_backdrop_metrics.tile_misses += m.tile_misses;
+                    cold_backdrop_metrics.static_passes += m.static_passes;
+                    cold_backdrop_metrics.static_faces += m.static_faces;
+                    cold_backdrop_metrics.capacity_bypasses += m.capacity_bypasses;
+                    peak_backdrop_scratch = std::max(peak_backdrop_scratch,m.scratch_bytes);
                 }
             }
         }
@@ -192,7 +215,7 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
     persistent.render(scene,previous,options.diagnostic);
     for (unsigned i = 0; i < options.frames; ++i) {
         const auto current = state_at(options.tick+i+1);
-        const auto region = pixel_region(grid,predicted_damage(grid,scene,previous,current));
+        const auto region = region_at(previous,current,i);
         RasterProfile a, b;
         if (i%2 == 0) {
             control.render(scene,current,options.diagnostic,&a);
@@ -215,7 +238,8 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         if (cached) out << ",cached_ns,cache_use";
         if (spatial) out << ",index_build_ns,lookup_ns,submitted_static";
         if (restored) out << ",backdrop_ns,backdrop_use,backdrop_build_ns,restore_ns,animated_ns,restored_pixels";
-        if (options.backdrop_tiles) out << ",tile_hits,tile_misses,tile_evictions";
+        if (options.backdrop_tiles) out << ",tile_hits,tile_misses,tile_evictions,requested_tiles,capacity_bypasses,static_passes,static_faces,scratch_bytes";
+        if (options.varying_backdrop_footprint) out << ",footprint_extension_px";
         out << '\n';
         const auto profile_values = [&](const RasterProfile& p) {
             out << ',' << p.clear_ns << ',' << p.geometry_ns << ',' << p.raster_ns << ',' << p.diagnostic_ns;
@@ -237,8 +261,11 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                 out << ',' << s.backdrop_ns << ',' << usage_names[static_cast<unsigned>(s.backdrop_use)]
                     << ',' << m.build_ns << ',' << m.restore_ns << ',' << m.animated_ns << ',' << m.restored_pixels;
                 if (options.backdrop_tiles)
-                    out << ',' << m.tile_hits << ',' << m.tile_misses << ',' << m.evictions;
+                    out << ',' << m.tile_hits << ',' << m.tile_misses << ',' << m.evictions
+                        << ',' << m.requested_tiles << ',' << m.capacity_bypasses << ',' << m.static_passes
+                        << ',' << m.static_faces << ',' << m.scratch_bytes;
             }
+            if (options.varying_backdrop_footprint) out << ',' << footprint_extension(i);
             out << '\n';
         }
         out.close();
@@ -290,8 +317,12 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
                      "backdrop_cold_trials,backdrop_cold_builds,backdrop_cold_median_build_ns,"
                      "backdrop_cold_median_ns,backdrop_cold_p95_ns,backdrop_cold_p99_ns";
     if (options.backdrop_tiles)
-        std::cout << ",tile_slots,tile_hits,tile_misses,tile_evictions";
-    const auto id = options.backdrop_tiles ? "GFX-009" : restored ? "GFX-008" : policy == ProjectionPolicy::adaptive ? "GFX-007" :
+        std::cout << ",tile_slots,tile_hits,tile_misses,tile_evictions,backdrop_policy,requested_tiles,"
+                     "capacity_bypasses,static_passes,static_faces,peak_backdrop_scratch_bytes,"
+                     "cold_tile_misses,cold_static_passes,cold_static_faces,cold_capacity_bypasses";
+    const auto id = options.varying_backdrop_footprint ? "GFX-011" :
+                    options.backdrop_policy != BackdropPolicy::per_tile ? "GFX-010" :
+                    options.backdrop_tiles ? "GFX-009" : restored ? "GFX-008" : policy == ProjectionPolicy::adaptive ? "GFX-007" :
                     spatial ? "GFX-006" : cached ? "GFX-005" : "GFX-004";
     std::cout << '\n' << std::setprecision(12) << id << ",v1,TC-00" << static_cast<unsigned>(options.scenario)
               << ',' << views[static_cast<unsigned>(options.diagnostic)] << ',' << grid.width << ',' << grid.height
@@ -363,6 +394,13 @@ void benchmark_regions(const Options& options, const Scene& scene, Reference& co
         };
         std::cout << ',' << options.backdrop_tiles << ',' << sum(&BackdropMetrics::tile_hits)
                   << ',' << sum(&BackdropMetrics::tile_misses) << ',' << sum(&BackdropMetrics::evictions);
+        constexpr const char* policies[]{"per-tile","shared","shared-bypass"};
+        std::cout << ',' << policies[static_cast<unsigned>(options.backdrop_policy)]
+                  << ',' << sum(&BackdropMetrics::requested_tiles) << ',' << sum(&BackdropMetrics::capacity_bypasses)
+                  << ',' << sum(&BackdropMetrics::static_passes) << ',' << sum(&BackdropMetrics::static_faces)
+                  << ',' << peak_backdrop_scratch << ',' << cold_backdrop_metrics.tile_misses
+                  << ',' << cold_backdrop_metrics.static_passes << ',' << cold_backdrop_metrics.static_faces
+                  << ',' << cold_backdrop_metrics.capacity_bypasses;
     }
     std::cout << '\n';
     std::cout.flush();

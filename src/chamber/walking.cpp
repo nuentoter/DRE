@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <span>
 
 namespace dre::chamber {
 namespace {
@@ -15,7 +16,7 @@ constexpr double gravity = 9.81;
 
 bool touches_box(const Box& box, const State& state, Vec3 feet) {
     if (!box.solid) return false;
-    const auto offset = feet-box.center;
+    const auto offset = feet-box_center(box,state);
     const auto h = box.half_extent;
     // The broad phase keeps distant animated boxes out of the trigonometric path.
     const double limit = h.x+h.z+character_radius;
@@ -32,25 +33,34 @@ double ground(const Scene& scene, Vec3 feet) {
         if (std::abs(feet.x-tile.center.x) <= .5 && std::abs(feet.z-tile.center.z) <= .5)
             height = std::max(height,tile.center.y);
 
-    for (const auto& face : scene.surfaces) {
-        if (!face.walkable) continue;
-        const auto [a,b,c] = face.vertices;
-        if (feet.x < std::min({a.x,b.x,c.x}) || feet.x > std::max({a.x,b.x,c.x}) ||
-            feet.z < std::min({a.z,b.z,c.z}) || feet.z > std::max({a.z,b.z,c.z})) continue;
-        const auto u = b-a, v = c-a, p = feet-a;
-        const double area = u.x*v.z-u.z*v.x;
-        if (std::abs(area) <= epsilon) continue;
-        const double s = (p.x*v.z-p.z*v.x)/area, t = (u.x*p.z-u.z*p.x)/area;
-        if (s >= -epsilon && t >= -epsilon && s+t <= 1+epsilon)
-            height = std::max(height,a.y+s*u.y+t*v.y);
+    const auto surfaces = std::span<const Surface>(scene.surfaces);
+    const auto visit = [&](std::span<const Surface> faces) {
+        for (const auto& face : faces) {
+            if (!face.walkable) continue;
+            const auto [a,b,c] = face.vertices;
+            if (feet.x < std::min({a.x,b.x,c.x}) || feet.x > std::max({a.x,b.x,c.x}) ||
+                feet.z < std::min({a.z,b.z,c.z}) || feet.z > std::max({a.z,b.z,c.z})) continue;
+            const auto u = b-a, v = c-a, p = feet-a;
+            const double area = u.x*v.z-u.z*v.x;
+            if (std::abs(area) <= epsilon) continue;
+            const double s = (p.x*v.z-p.z*v.x)/area, t = (u.x*p.z-u.z*p.x)/area;
+            if (s >= -epsilon && t >= -epsilon && s+t <= 1+epsilon)
+                height = std::max(height,a.y+s*u.y+t*v.y);
+        }
+    };
+    std::size_t cursor = 0;
+    for (const auto& batch : scene.decorative_batches) {
+        visit(surfaces.subspan(cursor,batch.first-cursor));
+        cursor = batch.first+batch.count;
     }
+    visit(surfaces.subspan(cursor));
     return height;
 }
 
 double support(const Scene& scene, const State& state, Vec3 at, double ceiling, double terrain) {
     double highest = terrain <= ceiling+epsilon ? terrain : absent;
     for (const auto& box : scene.boxes) {
-        const auto top = box.center.y+box.half_extent.y;
+        const auto top = box_center(box,state).y+box.half_extent.y;
         if (top > highest && top <= ceiling+epsilon && touches_box(box,state,at)) highest = top;
     }
     return highest;
@@ -59,10 +69,12 @@ double support(const Scene& scene, const State& state, Vec3 at, double ceiling, 
 bool blocked(const Scene& scene, const State& state, Vec3 feet, double terrain) {
     if (terrain > feet.y+epsilon) return true;
     const auto head = feet.y+character_height;
-    for (const auto& box : scene.boxes)
-        if (box.center.y+box.half_extent.y > feet.y+epsilon &&
-            box.center.y-box.half_extent.y < head-epsilon && touches_box(box,state,feet))
+    for (const auto& box : scene.boxes) {
+        const auto y = box_center(box,state).y;
+        if (y+box.half_extent.y > feet.y+epsilon &&
+            y-box.half_extent.y < head-epsilon && touches_box(box,state,feet))
             return true;
+    }
     return false;
 }
 

@@ -6,14 +6,11 @@
 
 namespace dre::chamber {
 
-Vec3 operator+(Vec3 a, Vec3 b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
-Vec3 operator-(Vec3 a, Vec3 b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
-Vec3 operator*(Vec3 v, double scale) { return {v.x*scale, v.y*scale, v.z*scale}; }
-double dot(Vec3 a, Vec3 b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
-
 std::size_t Scene::payload_bytes() const {
     return sizeof(Scene) + boxes.capacity()*sizeof(Box) + tiles.capacity()*sizeof(Tile)
-        + surfaces.capacity()*sizeof(Surface) + lights.capacity()*sizeof(LocalLight);
+        + surfaces.capacity()*sizeof(Surface)
+        + decorative_batches.capacity()*sizeof(DecorativeSurfaceBatch) + lights.capacity()*sizeof(LocalLight)
+        + maze.exits.capacity()*sizeof(unsigned char);
 }
 
 Scene make_scene(Scenario scenario, unsigned stress_objects, std::uint32_t seed) {
@@ -99,7 +96,12 @@ State sample(Scenario scenario, std::uint64_t tick) {
 }
 
 double box_yaw(const Box& box, const State& state) {
-    return box.animated ? state.cube_angle + box.phase * (std::numbers::pi / 180) : 0;
+    return box.animated && box.lift == 0 ? state.cube_angle + box.phase * (std::numbers::pi / 180) : 0;
+}
+
+Vec3 box_center(const Box& box, const State& state) {
+    if (box.lift == 0) return box.center;
+    return box.center + Vec3{0,box.lift*state.lift_fraction,0};
 }
 
 } // namespace dre::chamber

@@ -14,8 +14,55 @@
   - [x] GFX-008 [Regional restore from a retained static color/depth backdrop](docs/research/STATIC_BACKDROP.md)
   - [x] MEM-001 [Three-plane backdrop restore kernels](docs/research/BACKDROP_COPY.md)
   - [x] GFX-009 [Lazy static backdrop tiles with a bounded memory budget](docs/research/LAZY_BACKDROP.md)
-  - [ ] GFX-010 Shared static projection for batches of missing backdrop tiles
+  - [x] GFX-010 [Shared static projection for batches of missing backdrop tiles](docs/research/SHARED_BACKDROP.md)
+  - [x] GFX-011 [Backdrop residency under varying redraw coverage](docs/research/VARYING_BACKDROP.md)
+  - [x] [World Laboratory](docs/research/chamber/WORLD_LAB.md) CPU reference workloads for Throne Room v2 and the Labyrinth
+  - [x] GFX-012 [Covered spans and deferred stone texturing](docs/research/RASTER_SPANS.md)
+  - [x] GFX-013 [Conservative row-block occlusion](docs/research/ROW_OCCLUSION.md)
+  - [x] GFX-014 [Box occlusion against the depth buffer](docs/research/BOX_OCCLUSION.md)
+  - [x] GFX-015 [Floor-cell depth queries](docs/research/CELL_OCCLUSION.md)
+  - [x] GFX-016 [Camera-ray reuse in deferred stone resolve](docs/research/STONE_RAYS.md)
+  - [x] GFX-017 [Packed reciprocal-depth interpolation](docs/research/PACKED_DEPTH.md)
+  - [x] GFX-018 [Labyrinth frame-time tail profile](docs/research/LABYRINTH_TAIL.md)
+  - [x] GFX-019 [Labyrinth row-span timing](docs/research/ROW_TIMING.md)
+  - [x] GFX-020 [Exact incremental scanline bounds](docs/research/INCREMENTAL_SPANS.md)
+  - [x] GFX-021 [Incremental span admission by triangle height](docs/research/SPAN_ADMISSION.md)
+  - [x] [TC-03 through TC-06](docs/research/chamber/WORLD_LAB.md#tc-03-through-tc-06) with three selectable geometry densities
+  - [x] [World Lab portal hub](docs/research/chamber/WORLD_LAB.md#world-lab-portal-hub) with an in-room destination console
+  - [x] [Portal research catalog and diagnostics](docs/research/ALTERNATIVE_GEOMETRY.md#running-the-lab) with experiment previews, contour bands, and depth edges
+  - [x] LAB-001 [World Lab performance fixture](docs/research/chamber/LAB_BENCHMARK.md) with fixed and moving views, live sparks, and exact color and depth controls
+  - [x] LAB-002 [World Lab graphics panel and pipeline comparison](docs/research/chamber/LAB_PIPELINES.md) with exact row bands, frame reuse, render scale, and relief detail
+  - [x] LAB-003 [Retain the lab backdrop across readout edits](docs/research/chamber/LAB_READOUT.md)
+  - [x] LAB-004 [Cross-test World Lab graphics settings and expose five presets](docs/research/chamber/LAB_PRESETS.md)
+  - [x] [LAB-005](docs/research/DIFFERENTIAL_MATRIX.md#lab-005-top-5-preset-retest-and-settings-triage) Preset retest and Flat rate canonicalization
+  - [ ] [Labyrinth above 60 FPS](docs/research/chamber/WORLD_LAB.md#reference-and-measurement) at 640×480 on the standard 16×16 scripted workload
 - [ ] DRE-004 Mathematical alternatives
+  - [x] [ALT-001–003](docs/research/ALTERNATIVE_GEOMETRY.md) sphere intersections, torus signed-distance tracing, and compact polynomial volumes
+  - [x] [ALT-004](docs/research/REEF_BOUNDING.md) conservative primitive rejection with exact Torus Reef output
+  - [x] [ALT-005](docs/research/REEF_CONTACTS.md) independent quartic contact audit and live inspection mode
+  - [x] [ALT-006](docs/research/REEF_HYBRID.md) selective quartic fallback for grazing and exhausted rays
+  - [x] [ALT-007](docs/research/REEF_EXITS.md) selective retry for buried interior exits
+  - [x] [ALT-008](docs/research/REEF_COMBINED.md) compose primitive pruning with guarded contacts
+  - [x] [ALT-009](docs/research/REEF_ADMISSION.md) select guarded pruning by camera position
+  - [x] [ALT-010](docs/research/REEF_TAIL.md) separate fallback cost from the Reef crossing frame-time tail
+  - [x] [ALT-011](docs/research/REEF_SQUARED.md) skip second square roots in guarded torus distance comparisons
+  - [x] [ALT-012](docs/research/REEF_POLYNOMIAL.md) reject losing torus distance candidates before both square roots
+  - [x] [ALT-013](docs/research/REEF_INTERVALS.md) skip empty ray intervals and audit first-hit depth
+  - [x] [ALT-014](docs/research/REEF_INTERVAL_ADMISSION.md) select interval setup by camera occupancy
+  - [x] [ALT-015](docs/research/APOLLONIUS_VAULT.md) trace multiplicatively weighted Voronoi cells as a separate lab engine
+  - [x] [ALT-016](docs/research/VAULT_BERNSTEIN.md) reject Vault competitors with Bernstein bounds before root solving
+  - [x] [ALT-017](docs/research/REEF_ANNULAR.md) subtract empty torus holes from marching intervals
+  - [x] [ALT-018](docs/research/REEF_ANNULAR_ADMISSION.md) switch from Annular to Polynomial inside the reef
+  - [x] [ALT-019](docs/research/REEF_BANDS.md) measure stepped torus bounds and document their clipping overhead
+  - [ ] [Directional steps](docs/research/ALTERNATIVE_GEOMETRY.md#research-directions) for the remaining crossing tail
+  - [ ] [Alternative geometry investigations](docs/research/ALTERNATIVE_GEOMETRY.md#research-directions) for local bounds, pruned fields, sparse volumes and geodesic traversal
+  - [x] [CMR Compactified Metric Rendering](docs/research/CMR.md) CPU backend, lab controls, K-001–010 and comparative measurements
+  - [x] [CMR-PERF-001](docs/research/CMR.md#cmr-perf-001-phase-folding-and-local-ray-sampling) Phase folding, held-frame reuse, and local traversal comparison
+  - [x] [CMR-PERF-002](docs/research/CMR.md#cmr-perf-002-detail-and-traversal-comparison) Moving detail audit, tighter adaptive traversal, and an Adaptive Fine profile
+  - [x] [CMR-PERF-003](docs/research/CMR.md#cmr-perf-003-bounded-grazing-retry) Bounded silhouette recovery with a high-budget comparison
+  - [x] [CMR-PERF-004](docs/research/CMR.md#cmr-perf-004-independent-contact-audit-and-refinement) Signed-crossing audit and bounded contact refinement
+  - [x] [CMR-PERF-005](docs/research/DIFFERENTIAL_MATRIX.md#cmr-perf-005-periodic-phase-table) Shared compact phase table and cross-renderer differential matrix
+  - [ ] CMR adaptive intersection verification at high harmonic frequencies, extracted mesh controls and repeated-field compression measurements
 - [ ] DRE-005 Memory architecture
 - [ ] DRE-006 Alternative geometry
   - [x] [HYP-001 Hypergeometry data, CPU adapter, and exact mesh cache](docs/research/HYPER.md)
@@ -31,5 +78,15 @@
 - [ ] DRE-014 Self-specializing computation
 - [ ] DRE-015 Fold
 - [ ] DRE-016 Open-world demo
+- [ ] DRE-017 [Efficient high-definition rendering](docs/research/NEXT.md#efficient-high-definition-rendering)
+  - [x] [HD-001 microscope measurement](docs/research/NEXT.md#hd-001-and-fx-001-microscope-runs)
+  - [ ] HD-001 Compare full-resolution shading with adaptive 2×2 shading at native depth and coverage
+- [ ] DRE-018 [Lighting and material effects](docs/research/NEXT.md#lighting-and-material-effects)
+  - [x] [FX-001 microscope measurement](docs/research/NEXT.md#hd-001-and-fx-001-microscope-runs)
+  - [ ] FX-001 Compare scalar and approximate roughness-controlled highlights
+  - [ ] FX-002 Measure depth-aware softening of lighting
+  - [ ] FX-003 Measure procedural texture filtering at different viewing distances
 
 C++20, Linux x86-64, CMake/Ninja, SDL2 software framebuffer. Initial target 1366x768 at 30 FPS on 4 GB systems, not a measured claim. Each experiment must record hypothesis, control, hardware, timing percentiles, memory, image error, temporal stability and failure conditions. License pending.
+
+Develop new world representations alongside renderer optimization. Expose runnable experiments through the World Lab portal and keep their comparison controls selectable.

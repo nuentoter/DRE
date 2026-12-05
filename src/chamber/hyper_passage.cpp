@@ -43,12 +43,12 @@ constexpr Solid layout[]{
     {{0,.025,11.7},{1.50,.025,.83},-1,1,0,{52,138,112},false},
 };
 
-chamber::Scene section(double from, double to) {
+void section(chamber::Scene& scene, double from, double to) {
     if (!std::isfinite(from) || !std::isfinite(to) ||
         std::abs(from)>passage_w_limit || std::abs(to)>passage_w_limit)
         throw std::invalid_argument("passage W must be within [-1,1]");
     const auto [begin,end]=std::minmax(from,to);
-    chamber::Scene scene;
+    scene.boxes.clear();
     scene.stationary={{-2,3.8,3},{220,236,255},1.5};
     scene.boxes.reserve(std::size(layout));
     for (const auto& object : layout) {
@@ -59,10 +59,19 @@ chamber::Scene section(double from, double to) {
         half.x+=std::abs(object.drift)*(last-first)*.5;
         scene.boxes.push_back(Box{center,half,object.color,0,false,!object.solid,object.solid});
     }
-    return scene;
 }
 } // namespace
 
-chamber::Scene make_passage(double w) { return section(w,w); }
-chamber::Scene sweep_passage(double from,double to) { return section(from,to); }
+void update_passage(chamber::Scene& scene,double w) { section(scene,w,w); }
+void update_passage_sweep(chamber::Scene& scene,double from,double to) { section(scene,from,to); }
+chamber::Scene make_passage(double w) {
+    chamber::Scene scene;
+    update_passage(scene,w);
+    return scene;
+}
+chamber::Scene sweep_passage(double from,double to) {
+    chamber::Scene scene;
+    update_passage_sweep(scene,from,to);
+    return scene;
+}
 } // namespace dre::hyper

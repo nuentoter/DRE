@@ -25,14 +25,16 @@ Configure a separate build with `-DDRE_DISPLAY=OFF` to build without SDL2. Use `
 
 `dre_gen001` through `dre_gen008` run independently. The suite supports `--experiment 1..8` and all drivers accept `--help`. See the [experiment specification](docs/research/MICROSCOPE.md) and [reference-machine results](docs/research/results/GENESIS-M520.md).
 
-## TC-001 · The Throne Room
+## DRE World Laboratory
 
 ```sh
 ./build/dre_chamber --size 640x480
-./build/dre_chamber_bench --mode TC-007 --size 320x240 --frames 101
+./build/dre_chamber_bench --room labyrinth --mode TC-007 --size 320x240 --frames 101
 ```
 
-Choose **Crowded Street**, **Applelight Forest**, or **The Throne Room** on the left and a microscope experiment on the right. For the Throne Room, use its motion selector to choose TC-001 through TC-008. Click **Start** when both choices are set. **Tab** moves between groups and the arrow keys and **Enter** let you select without a mouse. Move with **WASD** and look with the mouse. **F1** toggles walking collision and noclip. In noclip, **Q/E** fly down/up. Press **G** for experiment results or **Esc** for the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [versioned chamber specification](docs/research/chamber/README.md) for the full controls, reference images and comparison commands.
+Choose a room with **0–9** or click its row, then select **Play**. You can choose a scenario where available and add a microscope experiment from the research tabs. **F2–F8** set the same live options in the menu and in a room. Move with **WASD** and look with the mouse. **Tab** toggles scripted travel, **O** operates the Labyrinth gate, **F1** toggles collision, and **Esc** returns to the menu. The existing Throne Room v1, Crowded Street and Applelight Forest also appear in the menu. The headless benchmark works with `-DDRE_DISPLAY=OFF`. See the [World Laboratory guide](docs/research/chamber/WORLD_LAB.md) for configuration and benchmarking.
+
+The World Lab's far wall previews the selected experiment. Choose **Sphere Orchard**, **Torus Reef**, **Polynomial Nebula**, or **Apollonius Vault** under **Scene** and walk through the wall to enter its CPU renderer. `./build/dre_chamber --portal-experiment 58` stages Apollonius Vault directly. **F10** cycles views, **1–4** switches engines after crossing, and **Esc** returns to the hub. [Alternative geometry and controls](docs/research/ALTERNATIVE_GEOMETRY.md)
 
 ## GFX-001 · Persistent tile replay
 

@@ -62,7 +62,8 @@ bool TileRegion::covers(std::size_t tile, unsigned columns) const {
 
 TileRegion predicted_damage(const TileGrid& grid, const Scene& scene,
                             const State& previous, const State& current) {
-    if (previous.camera != current.camera || previous.moving != current.moving) return full(grid);
+    if (previous.camera != current.camera || previous.moving != current.moving ||
+        previous.lift_fraction != current.lift_fraction) return full(grid);
     if (previous.cube_angle == current.cube_angle) return {};
     const ViewGeometry view(current.camera,grid.width,grid.height);
     TileRegion region;

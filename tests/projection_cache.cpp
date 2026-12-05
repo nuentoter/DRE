@@ -123,9 +123,9 @@ void adaptive_transitions() {
     require(cache.index_bytes() == bytes,"adaptive round trip discarded retained capacity");
 }
 
-void backdrop_depth_ties(unsigned tile_budget) {
+void backdrop_depth_ties(unsigned tile_budget, BackdropPolicy policy = BackdropPolicy::per_tile) {
     Reference full(97,81), restored(97,81);
-    StaticBackdrop backdrop(tile_budget);
+    StaticBackdrop backdrop(tile_budget,policy);
     constexpr PixelRegion small{38,30,58,50};
     const Box moving_a{{0,0,4},{.8,.8,.8},{240,52,31},0,true};
     const Box moving_b{{0,0,4},{.8,.8,.8},{32,40,250},0,true};
@@ -162,9 +162,9 @@ void backdrop_depth_ties(unsigned tile_budget) {
     frame(small,ProjectionUse::built,1,Diagnostic::depth);
 }
 
-void lazy_tile_eviction() {
+void lazy_tile_eviction(BackdropPolicy policy) {
     Reference full(71,69), reuse(71,69);
-    StaticBackdrop cache(1);
+    StaticBackdrop cache(1,policy);
     const auto scene = make_scene(Scenario::cube);
     const auto state = sample(Scenario::cube,0);
     full.render(scene,state,Diagnostic::wireframe);
@@ -175,12 +175,65 @@ void lazy_tile_eviction() {
         const auto blocks = area.left == 30 ? 4u : 1u;
         require(cache.metrics().tile_misses == blocks && cache.metrics().tile_hits == 0,
                 "unexpected tile reuse with a one-slot cache");
+        require(cache.metrics().static_passes == (policy == BackdropPolicy::shared ? 1u : blocks),
+                "unexpected static projection count");
     }
     reuse.render_backdrop_region(scene,state,{69,67,71,69},Diagnostic::wireframe,cache);
     require(cache.metrics().evictions == 1,"missing LRU eviction");
     reuse.render_backdrop_region(scene,state,{69,67,71,69},Diagnostic::wireframe,cache);
     require(cache.metrics().tile_hits == 1 && cache.metrics().tile_misses == 0,"edge tile hit lost");
     exact(full,reuse);
+}
+
+void capacity_bypass_preserves_tiles() {
+    Reference full(71,69), restored(71,69);
+    StaticBackdrop cache(1,BackdropPolicy::shared_bypass);
+    const auto scene = make_scene(Scenario::cube);
+    const auto state = sample(Scenario::cube,0);
+    constexpr PixelRegion edge{69,67,71,69};
+    full.render(scene,state);
+    restored.render_backdrop_region(scene,state,{},Diagnostic::shaded,cache);
+    restored.render_backdrop_region(scene,state,edge,Diagnostic::shaded,cache);
+    require(cache.metrics().tile_misses == 1,"edge tile never built");
+    restored.render_backdrop_region(scene,state,{30,30,34,34},Diagnostic::shaded,cache);
+    exact(full,restored);
+    require(cache.metrics().capacity_bypasses == 1 && cache.metrics().requested_tiles == 4 &&
+            cache.metrics().tile_misses == 0 && cache.metrics().evictions == 0,
+            "oversized request disturbed cache");
+    restored.render_backdrop_region(scene,state,edge,Diagnostic::shaded,cache);
+    require(cache.metrics().tile_hits == 1,"capacity bypass discarded resident tile");
+    exact(full,restored);
+}
+
+void textured_backdrop_and_lift() {
+    constexpr PixelRegion full_area{0,0,97,81}, door_area{30,25,67,54};
+    Reference full(97,81), projected(97,81), restored(97,81);
+    ProjectionCache projection(32768,ProjectionPolicy::indexed);
+    StaticBackdrop backdrop(8,BackdropPolicy::shared);
+    Scene scene;
+    scene.boxes = {
+        {{0,0,7},{3,2,.2},{128,136,140},0,false,false,true,MaterialPattern::stone},
+        {{0,-.31,5},{.48,.30,.13},{85,127,106},0,false,false,true,MaterialPattern::flat,.58f}
+    };
+    State state;
+    state.camera.position = {0,0,0};
+    state.camera.pitch = 0;
+    full.render(scene,state);
+    const auto before = image_checksum(full.pixels());
+    projected.render_cached_region(scene,state,full_area,Diagnostic::shaded,projection);
+    restored.render_backdrop_region(scene,state,full_area,Diagnostic::shaded,backdrop);
+    exact(full,projected);
+    exact(full,restored);
+    for (const double lift : {1.,0.}) {
+        state.lift_fraction = lift;
+        full.render(scene,state);
+        projected.render_cached_region(scene,state,door_area,Diagnostic::shaded,projection);
+        restored.render_backdrop_region(scene,state,door_area,Diagnostic::shaded,backdrop);
+        require(projection.last_use() == ProjectionUse::reused,"door motion invalidated static projection");
+        require((image_checksum(full.pixels()) != before) == (lift > 0),"lift did not move the door pixels");
+        exact(full,projected);
+        exact(full,restored);
+    }
 }
 
 } // namespace
@@ -193,7 +246,11 @@ int main() {
         adaptive_transitions();
         backdrop_depth_ties(0);
         backdrop_depth_ties(4);
-        lazy_tile_eviction();
+        backdrop_depth_ties(4,BackdropPolicy::shared);
+        lazy_tile_eviction(BackdropPolicy::per_tile);
+        lazy_tile_eviction(BackdropPolicy::shared);
+        capacity_bypass_preserves_tiles();
+        textured_backdrop_and_lift();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

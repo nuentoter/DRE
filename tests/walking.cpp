@@ -1,4 +1,5 @@
 #include "dre/chamber/walking.hpp"
+#include "dre/chamber/world_lab.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -89,13 +90,81 @@ void oriented_obstacles() {
 
 void room_spawns() {
     constexpr auto scenario = Scenario::static_room;
-    for (auto room : {Room::chamber,Room::street,Room::forest}) {
+    for (auto room : {Room::chamber,Room::street,Room::forest,Room::throne,Room::labyrinth}) {
         const auto scene = make_room(room,scenario,0,baseline_seed);
         const auto state = room_state(room,scenario,0);
         auto walker = place_walker(scene,state,state.camera.position);
         require(bool(walker),"room spawn invalid");
         seconds(scene,state,*walker,{},60);
         require(walker->grounded && walker_fits(scene,state,*walker),"room spawn has no ground");
+    }
+}
+
+void maze_connectivity() {
+    constexpr int dx[]{0,1,0,-1}, dz[]{1,0,-1,0};
+    for (int size : {8,16,32,64}) {
+        const MazeConfig config{static_cast<unsigned>(size)};
+        const auto scene = make_room(Room::labyrinth,Scenario::dynamic,0,baseline_seed,config);
+        const auto repeat = make_room(Room::labyrinth,Scenario::dynamic,0,baseline_seed,config);
+        const auto other = make_room(Room::labyrinth,Scenario::dynamic,0,baseline_seed+1,config);
+        const auto& exits = scene.maze.exits;
+        require(exits.size() == std::size_t(size*size) && exits == repeat.maze.exits &&
+                exits != other.maze.exits,"maze topology is unstable or ignores the seed");
+        std::vector<bool> reached(exits.size());
+        std::vector<int> pending{size/2-2};
+        reached[pending.front()] = true;
+        for (std::size_t i = 0; i < pending.size(); ++i) {
+            const auto at = pending[i];
+            for (int dir = 0; dir < 4; ++dir) {
+                if (!(exits[at] & (1u<<dir))) continue;
+                const int x = at%size+dx[dir], z = at/size+dz[dir];
+                require(x >= 0 && x < size && z >= 0 && z < size,"maze passage exits the boundary");
+                const int next = x+z*size;
+                require((exits[next] & (1u<<((dir+2)%4))) != 0,"maze passage has no return edge");
+                if (reached[next]) continue;
+                reached[next] = true;
+                pending.push_back(next);
+            }
+        }
+        require(pending.size() == exits.size(),"maze contains unreachable cells");
+    }
+}
+
+void lab_gate_and_crossing() {
+    const auto closed = make_world_lab(false), open = make_world_lab(true);
+    const auto state = room_state(Room::world_lab,Scenario::static_room,0);
+    auto blocked = spawn(closed,state,{state.camera.position.x,0,state.camera.position.z});
+    auto traveller = blocked;
+    const auto start = traveller.eyes();
+    seconds(closed,state,blocked,{0,0,1},480);
+    for (unsigned step = 0; step < 480 && !crosses_lab_portal(start,traveller.eyes()); ++step)
+        walk(open,state,traveller,{0,0,1},1./60);
+    require(!crosses_lab_portal(start,blocked.eyes()),"closed far wall is passable");
+    require(crosses_lab_portal(start,traveller.eyes()),"open far wall blocks the walking route");
+}
+
+void maze_gate_and_route() {
+    constexpr MazeConfig config{8,3.5,3};
+    constexpr auto mode = Scenario::dynamic;
+    const auto scene = make_room(Room::labyrinth,mode,0,baseline_seed,config);
+    const auto closed = room_state(Room::labyrinth,mode,0,config);
+    const auto open = room_state(Room::labyrinth,mode,70,config);
+    const Vec3 gate{closed.camera.position.x,eye_height,config.spacing};
+    require(!place_walker(scene,closed,gate) && bool(place_walker(scene,open,gate)),
+            "rendered gate pose and walking collision disagree");
+    for (unsigned z = 0; z < config.size; ++z) {
+        for (unsigned x = 0; x < config.size; ++x) {
+            const auto exits = scene.maze.exits[x+z*config.size];
+            const Vec3 north{(x+.5)*config.spacing,eye_height,(z+1)*config.spacing};
+            const Vec3 east{(x+1)*config.spacing,eye_height,(z+.5)*config.spacing};
+            require(bool(place_walker(scene,open,north)) == bool(exits&1) &&
+                    bool(place_walker(scene,open,east)) == bool(exits&2),
+                    "maze walls disagree with logical passage edges");
+        }
+    }
+    for (unsigned tick = 0; tick < 1100; tick += 7) {
+        const auto state = room_state(Room::labyrinth,mode,tick,config);
+        require(bool(place_walker(scene,state,state.camera.position)),"scripted route crosses solid geometry");
     }
 }
 } // namespace
@@ -106,6 +175,9 @@ int main() {
         falls_and_slopes();
         oriented_obstacles();
         room_spawns();
+        maze_connectivity();
+        maze_gate_and_route();
+        lab_gate_and_crossing();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;
