@@ -1,6 +1,5 @@
 # DRE-ZERO: Minimum Necessary Computation
-Status: research design, unvalidated. Branch: research/dre-zero.
-Parent: DRE Genesis. Preserve main and existing GEN acceptance gates.
+This proposal originated on `research/dre-zero`. Genesis validation is recorded in the [reference-machine report](results/GENESIS-M520.md). The compound optimization stacks remain unvalidated.
 
 ## Research questions
 Can shared relevance, dependency and representation structures eliminate more CPU work than isolated optimizations, at equivalent correctness and bounded visual error? Can the management cost remain below savings on older x86-64 CPUs with 4 GB RAM?
@@ -26,7 +25,7 @@ For sequential conditional reductions r_i, remaining work W = W0 * product(1-r_i
 Pair interaction I(A,B) = T(A)+T(B)-T(0)-T(A+B), with positive values indicating extra absolute savings beyond additive expectation. Also report multiplicative reference T(A)*T(B)/T(0), with fixed overhead caveats. Report quality and memory alongside timings.
 
 ## Experimental protocol
-First satisfy Genesis validation (see NEXT.md). Then compare baseline, ten singles, 45 pairs, five stacks, all-enabled and leave-one-out variants. Use deterministic seeds and camera paths; randomized configuration order, warmup, repeated trials, median/p95/p99, checksums, error bounds, peak memory, allocations, instructions/cache misses when available. Separate setup and runtime; include bookkeeping. Report negative results and hardware/compiler flags. Do not infer full-engine speedups from microbenchmarks.
+Use the Genesis validation gates and benchmark harness. Compare baseline, ten singles, 45 pairs, five stacks, all-enabled and leave-one-out variants. Use deterministic seeds and camera paths, randomized configuration order, warmup, repeated trials, median/p95/p99, checksums, error bounds, peak memory, allocations, and instructions and cache misses when available. Separate setup and runtime and include bookkeeping. Report negative results and hardware/compiler flags. Draw full-engine conclusions from end-to-end measurements.
 Scenes: static throne room/spinning cube, moving corridors, dense city, wilderness, 100k entities, geometry gallery, dynamic lighting, million primitives. Include adversarial all-dirty, all-visible, random motion, low-reuse and tiny scenes. No claimed savings until measured.
 
 ## Milestones
@@ -41,7 +40,7 @@ Z07 residual SIMD/cache/perceptual kernels.
 Z08 factorial interaction benchmarks and error analysis.
 Z09 lab integration with independent toggles and telemetry.
 Z10 regression, memory budgets and minimal runtime.
-No merge to main until validation and explicit approval.
+Use the acceptance criteria below before integrating stack implementations into the engine.
 
 ## Prior-art starting points (bibliography, not novelty claims)
 - Teller and Sequin, Visibility Preprocessing for Interactive Walkthroughs (1991).

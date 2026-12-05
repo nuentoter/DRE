@@ -1,8 +1,19 @@
-# DRE-P / DRE-E standalone milestone
-Build: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build && ctest --test-dir build --output-on-failure`. Run `./build/dre_math_bench 320 240` (or 640 480) to emit CSV and PPM images. Optional SDL2: configure with `-DDRE_MATH_DISPLAY=ON`, run `dre_math_lab`; P/E selects engine, Space toggles animation, R toggles reuse, Escape exits. SDL2 path not built here (dependency absent).
+# DRE-P and DRE-E research prototypes
 
-Integration: copy headers into DRE include/dre; use Scene::rebuild and Renderer::render; copy ARGB pixels into DRE Framebuffer. Keep scene alive and do not replace it by assignment while renderer caches it; use rebuild to invalidate. Separate standalone CMake project; do not overwrite DRE CMakeLists.
+DRE-P renders ratio-derived spheres. DRE-E renders convex solids described by six half-spaces. Both use perspective primary rays, nearest-hit selection, Lambert shading, and whole-frame reuse keyed to the immutable scene snapshot, camera, and engine.
 
-Phase 4: ratio-derived radial objects and six-plane solids, repeated layout; general construction DAG and CSG not implemented. Phase 5: perspective primary rays, nearest hit, Lambert lighting. Phase 6: whole-frame reuse on unchanged scene/camera/engine; no partial dirty-region reuse. Phase 7: optional standalone SDL keyboard controls, not actual DRE panel. Phase 8: preliminary timings, not quality-equivalent comparison (spheres versus cubes). No reference rasterizer or image-error control.
+From the DRE repository root, configure and build with CMake and Ninja.
 
-Benchmark: Xeon Platinum 8573C, GCC 14.2, CMake Release defaults, single thread, 36 objects, three warmups, 15 samples, full recompute, nearest-rank p95/p99 (both maximum with 15 samples), output/checksum excluded. Frame bytes only, not total memory. Debug UBSan and Release CTest passed in original prototype testing. No hardware counters or target laptop measurements. Prior art: analytic ray-sphere and convex half-space clipping, procedural geometry and framebuffer caching are established techniques. No novelty or speedup claim. Future work: equivalent geometry controls, robust scene identity, per-object invalidation, spatial acceleration, full lab integration. Generated PPM images are reproducible using the benchmark and are not committed.
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Run `build/research/dre-math/dre_math_lab` to open the SDL2 software preview. **P** and **E** select the engine, **Space** toggles animation, **R** toggles reuse, and **Escape** exits. The root `DRE_DISPLAY` option controls the preview. The standalone build uses `cmake -S research/dre-math -B build-math` with optional `-DDRE_MATH_DISPLAY=ON`.
+
+Run `build/research/dre-math/dre_math_bench 320 240` or supply another resolution. The benchmark writes CSV to standard output and two PPM images to the working directory. Each sample renders all 36 objects with reuse disabled, and checksums are verified outside the timed interval. The image fixtures differ between the engines, so their timings describe separate workloads.
+
+The branch's original [320×240](benchmark.csv) and [640×480](benchmark-640.csv) results came from a Xeon Platinum 8573C with GCC 14.2 and CMake Release defaults. They use one thread, three warmups, 15 samples, and nearest-rank p95 and p99. Memory figures cover the frame buffer. Hardware counters, total memory, equivalent-geometry controls, and image-error bounds are pending. Analytic ray–sphere intersection, convex half-space clipping, procedural geometry, and framebuffer caching are established techniques.
+
+General construction DAGs, CSG, partial dirty-region reuse, spatial acceleration, and World Lab integration remain future work.

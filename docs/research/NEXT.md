@@ -34,6 +34,8 @@ Use the [standard 16×16 Labyrinth run](chamber/WORLD_LAB.md#reference-and-measu
 
 Keep Fold and runtime code generation deferred until workload evidence justifies them.
 
+The [DRE Math prototypes](../../research/dre-math/README.md) provide separate sphere and convex half-space workloads with whole-frame reuse. [DRE-ZERO](ZERO.md) proposes controls and acceptance criteria for measuring interactions among optimization techniques.
+
 ## Efficient high-definition rendering
 
 **HD-001 · Adaptive shading at native resolution.** Test whether sharing material evaluation across 2×2 blocks lowers CPU render time while preserving sharp silhouettes and stable texture under motion. Use 1366×768 and 1920×1080 native output. The control evaluates the same material at every winning pixel. The candidate uses one evaluation in blocks owned by a single visible primitive when the material footprint fits the chosen tolerance. Use a full-rate fallback at silhouettes, depth discontinuities, mixed owners and high-frequency materials. Count block classification and fallback as part of the render cost. An unconditional 2×2 mode can quantify the cost and quality of the eligibility test.
