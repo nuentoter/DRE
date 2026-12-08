@@ -34,6 +34,8 @@ Hardware hardware() {
 }
 double percentile(std::vector<double> s,double p) {
  if(s.empty() || !std::isfinite(p) || p<0 || p>1) throw std::invalid_argument("percentile");
+ if(std::any_of(s.begin(),s.end(),[](double sample){return !std::isfinite(sample);}))
+  throw std::invalid_argument("non-finite percentile sample");
  std::sort(s.begin(),s.end());
  if(p == .5) return std::midpoint(s[(s.size()-1)/2], s[s.size()/2]);
  const auto rank = static_cast<std::size_t>(std::ceil(p*s.size()));

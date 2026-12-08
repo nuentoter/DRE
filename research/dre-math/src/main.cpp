@@ -53,7 +53,10 @@ int main(int argc, char **argv) {
             char rgb[] = {char((p >> 16) & 255), char((p >> 8) & 255), char(p & 255)};
             f.write(rgb, 3);
         }
-        if (!f)
+        f.close();
+        if (!f) {
+            std::cerr << "Unable to write " << name << ".ppm\n";
             return 1;
+        }
     }
 }
