@@ -92,3 +92,6 @@ A shared waveform plus residuals retained individual deviations within .005 abso
 
 ## 067–069-P — Conditional collectivity
 Residual quantization beat direct quantization on three structured fixtures but lost on high variation. Collectivity is conditional, not a universal identity. Workload size changed the preferred sine representation; measured selection matched four held-out request batches at the same sizes. Reusable equivalence indexes still lost to cheap direct lookup: knowing sameness can cost more than recomputing. Candidate principles 33 conditional collectivity, 34 workload-dependent transformation, 35 equivalence overhead. These are engineering impressions, not new theorems.
+
+## 070–072-P — Persistence is not restoration
+Mass remained conserved while shape recovery failed at larger perturbations. Two interacting waves failed a fixed-position recovery criterion; identity may require a translation-aware contract, but the failed criterion must remain recorded. Landmark bounds guided exact navigation with far fewer expansions. Partial knowledge can be useful without pretending to be complete. Candidate principles 36 distinguish conservation, persistence and restoration; 37 distinguish intrinsic identity from spatial placement; 38 certified partial knowledge can guide exact computation. Established mathematics, no new theorem.
