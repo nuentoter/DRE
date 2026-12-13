@@ -80,3 +80,6 @@ My strongest impression is that mathematics may be treated as a changing languag
 
 ## 051-P — Repetition and identity
 All eleven recovered programs ran again; ten archived outputs matched under a coarse timing-exclusion filter. Repetition is not independent confirmation. The distinction between an identity contract and a convenient comparison is already visible in our own audit: a broad filter can hide meaningful differences. Preserve provenance, narrow the comparison contract, and distinguish repeatability from truth. The absence of a separate 003 archive remains a gap. No new mathematical or physical conclusion follows.
+
+## 052-P — Identity has a domain
+A polynomial can retain exact identity across zero padding and evaluation forms; floating cancellation fails at large magnitude. Identity is not a universal license to rewrite: the domain and arithmetic semantics determine permissible transformations. Horner's established method is faster in this pilot, not evidence of a novel engine. Our language must make refusal explicit and distinguish finite tests from proofs.
