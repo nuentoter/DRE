@@ -89,3 +89,6 @@ Factorization and temporal addressing work when the workload matches the represe
 
 ## 066-P — Individuality within collective expression
 A shared waveform plus residuals retained individual deviations within .005 absolute error in synthetic data. This is not exact identity, nor evidence of superior compression: direct quantization may be smaller. The distinction between shared organization and individual variation is useful, but its computational value must be earned against a matched control.
+
+## 067–069-P — Conditional collectivity
+Residual quantization beat direct quantization on three structured fixtures but lost on high variation. Collectivity is conditional, not a universal identity. Workload size changed the preferred sine representation; measured selection matched four held-out request batches at the same sizes. Reusable equivalence indexes still lost to cheap direct lookup: knowing sameness can cost more than recomputing. Candidate principles 33 conditional collectivity, 34 workload-dependent transformation, 35 equivalence overhead. These are engineering impressions, not new theorems.
