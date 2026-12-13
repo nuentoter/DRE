@@ -101,3 +101,6 @@ Hierarchical residuals preserved exact integer individuality in a supplied struc
 
 ## 081-P — Repetition disciplines interpretation
 The native polynomial advantage reversed on replay while implicit terrain retained its advantage. Exact pointwise checks strengthened the correctness evidence without establishing independent validity. A measured advantage belongs to its experimental conditions, not to an expression in isolation. Epoch V will explicitly investigate this distinction.
+
+## 095-P — Cooperation is conditional
+Combining implicit terrain and conditional updates won on one training fixture but failed to generalize. Conditional scans retain the cost of scanning and add branches. The mathematical relationship between optimizations is not necessarily multiplicative; it depends on implementation and workload. Candidate principle 43: compositional economy must be measured jointly, not inferred from isolated gains. Epoch V should select conventional, hybrid or DREM+ modes against strong controls, including the cost of selection itself. No new theorem or formal validation.
