@@ -73,3 +73,14 @@ Executed Python and C++17 (-O3) runners, seed 7301, one BLAS thread, 1 GiB addre
 
 ## 081-S
 081 partial native evidence audit: GCC 14.2.0 C++17 -O3 -Wall -Wextra -Werror and separate -O1 UBSan, 1 GiB virtual memory, 60s per run. Both pointwise checks returned 41 polynomial inputs and 131072 terrain observations, zero mismatches; no UBSan diagnostics. Shared state evolution is not independently verified. Replay 077 direct .45249 ms vs Horner .471127 ms (previous advantage reversed); 079 dense .311771 ms vs tile .210852 ms (32.37% reduction). No timing gate or independent workload. Local evidence archive partial, excludes original 001–003; full archival and target laptop pending.
+
+## 082–095-S
+# 082–095 screening closure
+Executed native C++17 -O3 -Wall -Wextra -Werror, 1 GiB virtual memory, 60s timeout, peak RSS 2940 KiB. Protocol written locally before run. 082/086 201 bounded integer polynomial identities; 083 4096 trivial group residual roundtrips; 085 1024 elementary scalar bound checks (not navigation); 088 100 versioned-cache checks. 084/087/090 native terrain interface with periodic tile and dense override array, conditional update scan. 089 training measurements only, no implemented selector. 091–094 factorial two-mode ablation, 4096 entities, 65536 terrain cells, 32 ticks, 65536 queries/run, 32 or 2048 updates/tick, 11 repeats per configuration, construction included. No interacting dynamics, true sparse list, factorized DAG, serialized codec or integrated navigation. 095 seeds 95,96 same workload family. All 264 runs pointwise match dense reference (17,301,504 observations); reference shares update implementation. Median ms by seed/update, modes dense/implicit/conditional/both:
+81/32 .564416/.443387/.598897/.383558
+81/2048 .49226/.459942/.841897/.821557
+95/32 .347675/.305142/.36475/.35756
+95/2048 .458599/.450958/.880504/.841216
+96/32 .296929/.306714/.36442/.354285
+96/2048 .492209/.436216/.83101/.81719
+Training combined wins low density but loses both held-out low-density cases vs best fixed. Implicit wins three of four held-out fixtures, >10% on two, but p95 regressions and no paired CI, no stronger adaptive control or laptop. No formal validation. Fixed benchmark order and noisy timing confound. Epoch IV screening closure only; full protocols outstanding. Source and raw results local, not committed.
