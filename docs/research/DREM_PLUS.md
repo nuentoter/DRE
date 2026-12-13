@@ -22,3 +22,57 @@ Element E=(amplitude, frequency vector, phase); evaluation F(q)=sum A cos(k dot 
 - DREM+014 Ablation and synthesis: remove each candidate operator/basis in turn on frozen DREM+012/013 tests; retain only measurable improvements; publish Pareto frontier and negative results. Pass reproducibility if independent reruns match hashes for discrete outputs and declared tolerances for continuous outputs.
 
 Each iteration gets its own directory, fixture generator, reference implementation, candidate implementation, test runner and result JSON. No iteration requires success of earlier iterations; freeze a reference implementation of any dependency. Integrate into DRE World Lab only after standalone validation. No claim that this proves the Riemann Hypothesis or a frequency-based ontology.
+
+
+## Research constitution
+Encode relationships before objects; compute necessary observations before full reconstruction; invent alternatives when existing methods obstruct progress, but verify them against independent controls. No assumption of universal compression or new physical laws.
+
+## Generation II — geometry
+Each line specifies fixture; control; acceptance gate. Apply the common resource, seed, reporting and accounting rules above. Unless specified, numerical errors are normalized RMSE <= 1% and discrete answers must match exactly. Performance hypotheses require improvement over the strongest equal-fidelity control, not merely raw storage.
+- DREM+015 Coordinate Independence: 256-point clouds under 100 rigid transforms; distance-matrix and coordinate controls; invariant encoding or equivalent decoded distances, smaller than best control.
+- DREM+016 Emergent Dimensionality: 128-point samples of 1–6 dimensional manifolds plus noisy variants; PCA and intrinsic-dimension estimators; recover clean dimensions on every seed, report noise failure threshold.
+- DREM+017 Dimensional Folding: 4D and 5D hypercube grids with 4096 samples; tensor and coordinate controls; exact adjacency and <=1% distance error, report storage.
+- DREM+018 Relational Distance: weighted 256-node graphs with known shortest paths; Dijkstra and landmark embedding; exact discrete path lengths or <=1% declared approximation, faster median queries.
+- DREM+019 Spectral Topology: 64^3 voxel spheres, tori and disconnected objects; cubical homology control; exact Betti numbers, include isospectral counterexamples and report ambiguity.
+- DREM+020 Emergent Curvature: sampled plane, sphere and saddle; mesh curvature control; correct curvature sign away from singularities and <=5% magnitude error.
+- DREM+021 Geometric Equivalence: 100 pairs of transformed and distinct fields; canonical mesh/field comparison; zero false equivalences on frozen fixtures.
+- DREM+022 Infinite Extension: periodic and aperiodic rule-generated tiles; procedural generator control; exact 1000 queries at coordinates up to 10^9 with bounded memory; no claim of verifying infinity by sampling.
+
+## Generation III — mathematical invention
+- DREM+023 Resonance Calculus: differentiate/integrate 100 finite trigonometric sums; analytic and automatic differentiation controls; max error <=1e-6, report cost.
+- DREM+024 Relational Arithmetic: 10000 bounded integer operations; native integer and symbolic controls; exact results including overflow contract, report cost.
+- DREM+025 Phase Logic: all truth tables up to three inputs and 100 random circuits; Boolean evaluator; exact truth tables, report noise margins and operation count.
+- DREM+026 Interference Algebra: 100 bounded linear transforms encoded as wave combinations; matrix multiplication control; max error <=1e-6, compare arithmetic count.
+- DREM+027 Spectral Factorization: 64 synthetic mixed signals plus noise; FFT, sparse pursuit and dictionary controls; <=1% reconstruction error and smaller equal-fidelity encoding.
+- DREM+028 Mathematical Mutation: enumerate bounded expression rewrites on 100 training expressions; standard simplifier; prove identities symbolically or exhaust finite domains, test held-out expressions, reject unverified rewrites.
+- DREM+029 Recursive Mathematics: recursive trees to depth 16; DAG and grammar controls; exact subtree queries, smaller encoding or faster queries.
+- DREM+030 Mathematical Evolution: fixed search budget on mixed field workloads; random search and conventional autotuner; >=10% held-out improvement in chosen cost with unchanged error contract.
+
+## Generation IV — emergent systems
+- DREM+031 Emergent Matter: coupled lattice fields on 64^2 grid for 512 ticks; standard reaction-diffusion simulator; predefine persistence as connected pattern surviving 128 ticks, compare stability and cost.
+- DREM+032 Emergent Motion: translated localized wave packets over 256 ticks; explicit advection control; centroid trajectory <=1% error and bounded shape drift.
+- DREM+033 Emergent Attraction: two localized patterns with specified coupling, 100 initial separations; conventional pair-force control; reproducible decreasing separation in predefined attractive regime, report energy and exceptions.
+- DREM+034 Emergent Repulsion: colliding localized patterns across 100 initial conditions; collision solver; predefined exclusion threshold respected, report overlap and conservation error.
+- DREM+035 Spectral Conservation: closed Hamiltonian oscillator network, 1024 ticks; symplectic integrator; relative invariant drift <=1e-4, distinguish exact identities from numerical observations.
+- DREM+036 Emergent Causality: 1024-event dependency DAG; topological sort; exact reachability and no ordering violations, report cycles separately.
+- DREM+037 Self-Organization: 64^2 local-rule lattice, 512 ticks; cellular automaton control; predefined cluster/order metrics exceed shuffled null on held-out seeds, compare cost.
+- DREM+038 Mathematical Ecosystem: 4096 interacting agents, 256 ticks; agent simulator; exact discrete event accounting, continuous error <=1%, report persistence and resource balance; no claim of biological life.
+
+## Generation V — observation and computation
+- DREM+039 Observer-Dependent Resolution: 1000 camera queries in closed world; octree/LOD control; image error <=1% and lower peak memory or latency.
+- DREM+040 Multiple Observers: eight concurrent views over 256 ticks; shared-state renderer; exact shared discrete state and consistent timestamps, report throughput.
+- DREM+041 Nonlocal Queries: 1000 random distant point and region queries; indexed sparse storage; exact answers, lower median latency or storage; no physical nonlocality claim.
+- DREM+042 Predictive Resonance: periodic and chaotic trajectories, horizons 1–256; direct stepping and fast exponentiation; <=1% error on declared supported class, report failure horizon and fallback.
+- DREM+043 Computational Interference: 100 expression DAGs with redundant terms; common-subexpression elimination and compiler optimization; exact integer or <=1e-6 floating output, fewer operations and measured speed.
+- DREM+044 Spectral Memory: 10000 key/value records with structured and random payloads; hash map and zstd; exact retrieval, lower bytes at comparable latency on structured class, report random limits.
+- DREM+045 Self-Optimizing Mathematics: mixed query trace with changing workload; static and adaptive conventional controls; >=10% total runtime improvement including rewrite cost, no correctness regression.
+
+## Generation VI — mathematical universe
+- DREM+046 Universal Encoding: typed geometry, graph, logic and dynamic state fixtures; separate best conventional codecs; exact discrete roundtrip and <=1% continuous error, report aggregate size and query cost; universal means common interface, not universal compression.
+- DREM+047 Billion-Element World: implicit 1000^3 logical cells, structured and irregular patches; procedural sparse world control; 1000 exact point/region queries, <=1 GiB peak process memory, report logical versus materialized size and latency.
+- DREM+048 Inverse Reality: infer rules from 100 synthetic systems with hidden parameters; system identification and symbolic regression; held-out trajectory <=1% error on identifiable cases, report non-identifiability.
+- DREM+049 Mathematical Discovery: bounded candidate identity search with known and withheld examples; symbolic simplifier and enumerator; independently prove each accepted identity or exhaust its finite domain; do not claim novelty without literature review.
+- DREM+050 Genesis: frozen decoder combining validated operators on unseen structured worlds with geometry, entities and 256 ticks; best composite conventional control; exact discrete state, <=1% continuous error, >=10% lower total encoded bytes, no slower median query, <=1 GiB RAM. Report failed gates and ablations.
+
+## Execution and continuation
+Each iteration is closed independently; failed dependencies use frozen reference controls. Freeze fixture definitions and thresholds before implementation. Use explicit wall-clock limits; timeout is a recorded result, not a pass. Report p50/p95/p99, bytes, RAM, precision, hardware, compiler, seeds, hashes and negative results. DREM+050 is an epoch boundary, not a project endpoint. No experiments 015–050 have been implemented or run.
