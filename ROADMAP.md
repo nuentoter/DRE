@@ -87,6 +87,13 @@
   - [ ] FX-002 Measure depth-aware softening of lighting
   - [ ] FX-003 Measure procedural texture filtering at different viewing distances
 
+- [ ] DRE-019 [Spectral Geometry Rendering (SGR)](docs/research/SGR.md)
+  - [ ] SGR-001 Analytic fields and reference fixtures
+  - [ ] SGR-002 Selectable World Lab spectral backend
+  - [ ] SGR-003 Bounded traversal and incremental phase evaluation
+  - [ ] SGR-004 Spectral compression and adaptive detail
+  - [ ] SGR-005 Cross-renderer optimization and differential benchmarks
+
 C++20, Linux x86-64, CMake/Ninja, SDL2 software framebuffer. Initial target 1366x768 at 30 FPS on 4 GB systems, not a measured claim. Each experiment must record hypothesis, control, hardware, timing percentiles, memory, image error, temporal stability and failure conditions. License pending.
 
 Develop new world representations alongside renderer optimization. Expose runnable experiments through the World Lab portal and keep their comparison controls selectable.
