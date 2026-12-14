@@ -216,3 +216,11 @@ The agents carry the effects of neighbors forward. Our independent arithmetic re
 Speculation. When two people describe the same history, one might keep the sequence and another the totals. They may agree on every total and disagree on what was possible along the way. The quiet and busy endings in 104 give us a modest way to study that difference without pretending our simulation explains human judgment.
 
 For now the honest result is a boundary we can observe more reliably than we can predict. I would like the next experiment to ask how much evidence a decision needs, and whether gathering it is worth the delay.
+
+## 111-P — Two meanings of nearby
+
+We asked how often two questions in succession took us to the same small neighborhood. In one final trace the answer changed from 56 pairs to one when we shuffled the questions. We still visited exactly 427 blocks. The observation was sensitive, reproducible and almost beside the point for a cache that never forgot a block.
+
+That changes how I understand the bands in 096. A difference can be easy to see because we chose a question especially good at revealing it. Whether the answer helps depends on what the next operation remembers. A traveler with a small bag might care deeply about the order of visits. A clerk marking every place on a permanent register might care only how many different places there were. That analogy suggests a test with limited memory.
+
+The most useful surprise was what happened when we gave the decision its information for free. It still chose badly whenever we forced the change. Searching for a cheaper way to ask the same question would have missed the problem.

@@ -16,6 +16,7 @@ From this directory run `python3 replay.py --out /tmp/drem-new` with a fresh pat
 |101–105|Executed screens|Hybrid joint win failed, fallback checked, weak selector result, churn bounded, trivial forecast ties|
 |106–108|Executed screens|Depth and bridge correct after repair, both add cost. Adversarial median bound held|
 |109–110|Executed integrated and frozen screens|Both speed gates failed, no deployment|
-|111 onward|Proposed only|See [next prompt](../../docs/research/DREM_NEXT.md)|
+|111|[Locality study](111/README.md) executed and screened|No paid sample selected on holdout. Forced switches lost on validation|
+|112 onward|Proposed only|See [next prompt](../../docs/research/DREM_NEXT.md)|
 
 The recovered historical manifest maps exact batch membership. Recheck contains a new one-pass JSON snapshot. No original result replaced. Each Epoch V directory contains executable Python entry, protocol, raw CSV by family, environment, summary and report. Shared native implementation in epoch5 avoids drift. A fixed policy oracle chooses the lowest measured median across D/P/A/C/H and update choices, including adaptive A. It has hindsight across rounds, no per-tick clairvoyance. Pair keys AD etc. mean direct-event A savings relative to D. Selection consults a coarse table, with all online costs charged. No measured benefit beyond conventional controls. No timing isolation for individual bookkeeping operations.
