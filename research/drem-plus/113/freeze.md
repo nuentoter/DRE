@@ -1,0 +1,3 @@
+# Pilot closure before release
+
+Baseline 3ac4de9. All 8 pilot fixtures passed exact outputs, mapping, conflict, evaluation and pairing checks. The initial analysis invocation referenced a removed CAPS import from 112 and stopped before data processing. Corrected the import and analyzed unchanged raw trials. No candidate qualified on two seeds. No policy training. L vs strongest pooled control M lost 31.070% in the even family. R vs L saved 23.54–37.53% at one lane, 7.15–12.61% at 16 lanes despite equal mixer counts at full occupancy. Arithmetic translation H beat L by 2.65–4.08% in this build. Do not infer instruction costs from algebra. Preserve L as primary, predictions, modes, generator, analysis and all thresholds unchanged for final.
