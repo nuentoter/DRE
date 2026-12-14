@@ -107,3 +107,7 @@ Combining implicit terrain and conditional updates won on one training fixture b
 
 ## Laptop replay — Mathematical context
 The same native representation changed its performance advantage across hardware and repetitions. Hierarchical identity and certified bounds retained their numerical properties, while implicit terrain and forecasting showed conditional economy. This reinforces discernment: correctness can be invariant under a contract while computational value depends on context. No new mathematical law or formal performance validation follows from replay.
+
+## 096-P — What counts as structure?
+
+A shuffled landscape would keep exactly the histogram we measured. An observer walking across it could experience a different world at every step. Even a precise description of variation can forget the relationships a question depends on.

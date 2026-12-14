@@ -1,0 +1,15 @@
+Classification|Exact dimensions, update and request counts plus empirical low-byte entropy and redundancy distinguish constant and noisy inputs. Fail on equal entropy.
+Conventional boundaries|Adaptive A beats dense D on sparse traffic. Train only on these four uniform conditions.
+Experimental boundaries|Procedural P beats D for sparse requests and loses for heavy requests. Repeat all four densities.
+Identity contracts|Reject out-of-domain cells, overflow and inexact encoding requests. Exact bounds required.
+Translation|Dense to residual wire and back preserves every cell. Reject corrupted framing and measure conversion.
+Hybrid expression|H beats both D and P within one condition by splitting expensive and cheap layers.
+Boundary detection|Unsupported precision or insufficient table budget forces procedural fallback without error.
+Automatic selection|Training table S beats A on clustered validation. Never select an unverified alternative.
+Switching|Two confirming ticks and a switch cap avoid churn on alternating loads. Verify rollback after injected failure.
+Amortization|Predict H versus D from nearest training density on unseen query sizes. Require majority correct.
+Recursive expression|Recursive addition of residual bits preserves output at depths 1 and 4 and refuses depth 9. Measure overhead against H.
+Interoperability|Transport every observation through DRE framebuffer storage losslessly. Compare native path.
+Adversarial selection|Worst median S penalty vs A at most 10 percent over four stressors.
+Genesis V|Apply integrated gate to rising and falling mixed loads. Cross terrain choices with direct and batched updates.
+Frozen validation|Repeat integrated gate on reflected and braided families with independently calculated pointwise reference.
