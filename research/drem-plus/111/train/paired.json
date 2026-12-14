@@ -1,0 +1,44 @@
+{
+  "rows": [
+    {
+      "idx": 0,
+      "control": "K",
+      "oracle": "P"
+    },
+    {
+      "idx": 1,
+      "control": "A",
+      "oracle": "P"
+    },
+    {
+      "idx": 2,
+      "control": "M",
+      "oracle": "M"
+    },
+    {
+      "idx": 3,
+      "control": "M",
+      "oracle": "M"
+    },
+    {
+      "idx": 4,
+      "control": "A",
+      "oracle": "P"
+    },
+    {
+      "idx": 5,
+      "control": "K",
+      "oracle": "P"
+    },
+    {
+      "idx": 6,
+      "control": "M",
+      "oracle": "M"
+    },
+    {
+      "idx": 7,
+      "control": "M",
+      "oracle": "M"
+    }
+  ]
+}

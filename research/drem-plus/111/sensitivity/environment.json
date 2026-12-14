@@ -1,0 +1,22 @@
+{
+  "cpu": "model name\t: Intel(R) Core(TM) i5 CPU       M 520  @ 2.40GHz",
+  "ram": "MemTotal:        7921136 kB",
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "flags": [
+    "-std=c++17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "gcc": "g++ (GCC) 16.2.1 20260810",
+  "hashes": {
+    "inputs.py": "45a4c6c83bd24fe0858cc88a2c6960a54af330a080fea568c5d30a127ba2cc3e",
+    "bench.cpp": "0dac6d0a69a31843dd5812550c606cc76ab4a2c61e0937a81570344978b0d116",
+    "protocol.md": "41404f52d260f5fcb9637170cd0a73e9be531df2b21e2e3043122c7fe7c5728b",
+    "run.py": "3ad5a0153a8afe7ee22a6ace5ac258f5cb5ccb49155acd9e3fa035238e4a67bb",
+    "analyze.py": "6e93c84ce706a63814c63d6c2bbf5a7af29004a65b89aae115a8c095f03e34c1"
+  },
+  "forced_source_sha256": "0b5ad38ad91202c52b6f91096a5bd2a8f1236da9c7a0186fb47a5db6b3d566af"
+}

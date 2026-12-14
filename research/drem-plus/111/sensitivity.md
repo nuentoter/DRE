@@ -1,0 +1,3 @@
+# Exploratory validation sensitivity, declared after calibration
+
+The fitted compact L line is strictly above M for every nonnegative count. The primary policy therefore cannot exercise a paid change. Keep that rule unchanged. On the already declared **validation only**, replace the 5% economic test by true in a separate build. S pays and follows the 32/64 vote, O uses a free vote, K stays unchanged. Test whether free and paid switches improve on K where votes reach 32. Report per-case paired intervals and count of positive lower bounds. Do not train, tune, or report as independent evidence. Reuse exact locked inputs, execution limits and randomization. No final data access.
