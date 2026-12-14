@@ -1,0 +1,87 @@
+{
+  "residual": [
+    {
+      "spread": 0.001,
+      "direct_error": 0.004999842416632556,
+      "residual_error": 0.004401887673974536,
+      "direct_bytes": 4772,
+      "residual_bytes": 2190
+    },
+    {
+      "spread": 0.01,
+      "direct_error": 0.004999882446807685,
+      "residual_error": 0.004999908466443373,
+      "direct_bytes": 25645,
+      "residual_bytes": 15770
+    },
+    {
+      "spread": 0.1,
+      "direct_error": 0.004999697629935573,
+      "residual_error": 0.004999989316207903,
+      "direct_bytes": 38208,
+      "residual_bytes": 33428
+    },
+    {
+      "spread": 1.0,
+      "direct_error": 0.004999887102462075,
+      "residual_error": 0.004999590590484604,
+      "direct_bytes": 47058,
+      "residual_bytes": 48556
+    }
+  ],
+  "forecast": {
+    "sizes": [
+      100,
+      1000,
+      10000,
+      100000
+    ],
+    "train_ns": [
+      [
+        2153.0,
+        97905.0
+      ],
+      [
+        10666.0,
+        98656.0
+      ],
+      [
+        94870.0,
+        106748.0
+      ],
+      [
+        2041503.0,
+        185685.0
+      ]
+    ],
+    "test_ns": [
+      [
+        2204.0,
+        101891.0
+      ],
+      [
+        10736.0,
+        98917.0
+      ],
+      [
+        105316.0,
+        109383.0
+      ],
+      [
+        1949381.0,
+        185435.0
+      ]
+    ],
+    "correct": 4
+  },
+  "index": {
+    "build_ns": 15057803,
+    "bytes": 880000,
+    "median_ns": {
+      "direct": 84195.0,
+      "reuse": 91766.0,
+      "rebuild": 7225636.0
+    }
+  },
+  "rss_kib": 102928
+}

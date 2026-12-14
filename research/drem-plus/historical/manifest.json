@@ -1,0 +1,122 @@
+[
+  {
+    "ids": "001",
+    "source": "sources/001.py",
+    "reference": "reference/001.json",
+    "kind": "python"
+  },
+  {
+    "ids": "002",
+    "source": "sources/002.py",
+    "reference": "reference/002.json",
+    "kind": "python"
+  },
+  {
+    "ids": "003",
+    "source": "sources/003.py",
+    "reference": "reference/003.json",
+    "kind": "python"
+  },
+  {
+    "ids": "004-008",
+    "source": "sources/004-008.py",
+    "reference": "reference/004-008.json",
+    "kind": "python"
+  },
+  {
+    "ids": "009-013",
+    "source": "sources/009-013.py",
+    "reference": "reference/009-013.json",
+    "kind": "python"
+  },
+  {
+    "ids": "015-018,020,022",
+    "source": "sources/015-018_020_022.py",
+    "reference": "reference/015-018_020_022.json",
+    "kind": "python"
+  },
+  {
+    "ids": "023-029",
+    "source": "sources/023-029.py",
+    "reference": "reference/023-029.json",
+    "kind": "python"
+  },
+  {
+    "ids": "031-038",
+    "source": "sources/031-038.py",
+    "reference": "reference/031-038.json",
+    "kind": "python"
+  },
+  {
+    "ids": "039-045",
+    "source": "sources/039-045.py",
+    "reference": "reference/039-045.json",
+    "kind": "python"
+  },
+  {
+    "ids": "046-050",
+    "source": "sources/046-050.py",
+    "reference": "reference/046-050.json",
+    "kind": "python"
+  },
+  {
+    "ids": "014,019,021,030",
+    "source": "sources/014_019_021_030.py",
+    "reference": "reference/014_019_021_030.json",
+    "kind": "python"
+  },
+  {
+    "ids": "052",
+    "source": "sources/052.py",
+    "reference": "reference/052.json",
+    "kind": "python"
+  },
+  {
+    "ids": "053-064",
+    "source": "sources/053-064.py",
+    "reference": "reference/053-064.json",
+    "kind": "python"
+  },
+  {
+    "ids": "066",
+    "source": "sources/066.py",
+    "reference": "reference/066.json",
+    "kind": "python"
+  },
+  {
+    "ids": "067-069",
+    "source": "sources/067-069.py",
+    "reference": "reference/067-069.json",
+    "kind": "python"
+  },
+  {
+    "ids": "070-072",
+    "source": "sources/070-072.py",
+    "reference": "reference/070-072.json",
+    "kind": "python"
+  },
+  {
+    "ids": "073-076,078",
+    "source": "sources/073-076_078.py",
+    "reference": "reference/073-076_078.json",
+    "kind": "python"
+  },
+  {
+    "ids": "077,079",
+    "source": "sources/077_079.cpp",
+    "reference": "reference/077_079.json",
+    "kind": "cpp"
+  },
+  {
+    "ids": "081",
+    "source": "sources/081.cpp",
+    "reference": null,
+    "kind": "cpp"
+  },
+  {
+    "ids": "082-095",
+    "source": "sources/082-095.cpp",
+    "reference": "reference/082-095.json",
+    "kind": "cpp"
+  }
+]

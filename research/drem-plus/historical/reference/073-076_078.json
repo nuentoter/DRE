@@ -1,0 +1,31 @@
+{
+  "073": {
+    "exact": true,
+    "direct_bytes": 165557,
+    "hierarchical_bytes": 51030
+  },
+  "074": {
+    "exact": true,
+    "raw_bytes": 40008,
+    "delta_bytes": 80016
+  },
+  "075": {
+    "exact": true,
+    "max_overhead": 1
+  },
+  "076": {
+    "counts": [
+      10,
+      56
+    ],
+    "expression": "((1+x)*(1+x))",
+    "exact_coefficients": true
+  },
+  "078": {
+    "adaptive_bytes": 133200,
+    "raw_bytes": 368730,
+    "zlib_bytes": 133530,
+    "exact": true
+  },
+  "peak_rss_kib": 98316
+}

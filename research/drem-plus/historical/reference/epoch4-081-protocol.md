@@ -1,0 +1,1 @@
+081 protocol: reproduce native Epoch III runner, then compare every polynomial input and terrain observation pointwise. Gate zero mismatches. Compile C++17 -O3 with warnings and separately UBSan; 1 GiB virtual memory, 60s per execution. No performance gate.

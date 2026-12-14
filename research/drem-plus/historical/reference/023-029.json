@@ -1,0 +1,35 @@
+{
+  "023": {
+    "cases": 100,
+    "max_error_vs_finite_difference": 5.139341396898089e-07
+  },
+  "024": {
+    "multiplications_correct": 10000
+  },
+  "025": {
+    "xor_correct": 4,
+    "cases": 4
+  },
+  "026": {
+    "max_error": 2.220446049250313e-15,
+    "cases": 100,
+    "note": "linear superposition only"
+  },
+  "027": {
+    "cases": 64,
+    "max_relative_error": 2.1171393461739357e-14,
+    "note": "aligned only"
+  },
+  "028": {
+    "verified_cases": 4913,
+    "operations_before": 3,
+    "operations_after": 2,
+    "note": "known identity, not automated discovery"
+  },
+  "029": {
+    "depth": 16,
+    "expanded_nodes": 131071,
+    "unique_nodes": 17,
+    "note": "identical subtrees only; exact by recurrence"
+  }
+}
