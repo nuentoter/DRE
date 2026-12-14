@@ -158,3 +158,32 @@ Numbers follow the discovery journal. Labels below describe limited evidence. No
 * II–III. No explicit assignment of 32 located in the journals. Preserve the gap. Individual residuals in 066 are a possible intended topic. Conditional collectivity, workload dependence and equivalence overhead (33–35) have supporting and adverse cases. Conservation versus recovery (36) is supported by 070. Placement-independent restoration (37) is untested after 071. Certified guidance (38) worked in 072 with preprocessing excluded.
 * III–IV. Hierarchical individuality (39) worked with supplied grouping. Reversible expansion (40) has a counterexample to economy in 074. Bounded construction (41) rediscovered a supplied square. Retaining a verified form (42) is a conservative decision rule. Joint economy (43) requires measurement, as the combined losses in 095 and 109 show.
 * V. The strongest result is a reproducible refusal to switch to H under this training rule. A bin predictor tied a constant answer. Seek sign-changing workloads before spending effort on a larger model. Keep conventional execution as default.
+
+## Epoch V restart v2 — 096-S
+[Preregistered campaign](../../research/drem-plus/restart-v2/PROTOCOL.md). Phase 0 verified at 90d0323. All subsequent v2 entries use the numbered reports in research/drem-plus/restart-v2 for raw data, bootstrap intervals, hardware, RSS and reproducible commands. Independent Python integer answers and native comparison on the M520. Prior families remain exposed. No formal promotion.
+
+096 passed the matched histogram test. Both fields measured 3 bits. Agreement over horizontal and vertical edges was 0.972441 in bands and 0.125092 after permutation. Identical event streams. No outcome data used. A single feature separates this pair without establishing predictive value. Next cross cost and density.
+
+## Restart 097-S
+The conventional control changed with expense. At 4096 observations per tick dense vs direct lost 13.09/14.42% for one mixing round yet saved 21.30% [20.07,22.12] and 20.46% [19.64,21.30] for ten. Sparse dense evaluation lost throughout. Lazy blocks never led these uniform streams. Check matched repeated controls.
+
+## Restart 098-S
+All eight packed streams including expected answers matched 097 hashes. Dense wins repeated on the two expensive high-demand cases. C lost 4.52–186.56% against best conventional. Training selected PPPPPDPD. A failed C margin always leaves a conventional choice. Test narrow contracts before using the model on fresh streams.
+
+## Restart 099-S
+Endpoint, index overflow, residual overflow, fractional, negative and infinity probes passed. Binary64 cancellation differed at 1e16. Finite contract screening only. Test actual frames.
+
+## Restart 100-S
+16384 cells roundtripped on a 32775-byte state checkpoint. Rejected changed magic, version, seed, mixer depth and truncated length. Dense path median 833950 ns for the diagnostic including construction, inverse, negative cases and checking. Payload corruption and event history outside contract. Test both layer partitions.
+
+## Restart 101-S
+No joint winner. H saved 17.59/15.85% vs direct at high density but lost 4.87/4.34% to dense. J saved 51.59/51.50% vs dense at low density but lost 41.42/38.34% vs direct. Explicitly challenge refusal.
+
+## Restart 102-S
+Forced D accepted at 32 bits and 65536 bytes and refused at 31 bits or 65535 bytes. These are acceleration table eligibility checks. The process budget remains separate. Evaluate learned policy.
+
+## Restart 103-S
+Clustered validation S0 selected PDPD with paired gains 0.03/0.28/0.04/−0.62% against respective strongest conventional controls. Timed lookup medians 30–40 ns include clock overhead, exclude offline fitting. No consistent advantage. Check temporal changes.
+
+## Restart 104-S
+Shared first three frames led to two switches on quiet suffix and one on busy suffix. W0 cost 114.41% extra vs staying P on quiet, saved 17.27% on busy. F0 with an additional discarded D build cost 255.07% and 10.77% extra vs P. One simulated rollback per F0, peak simultaneous table allocation 131072 bytes. No stale observation. Cap bounded churn without guaranteeing economy. Lock density predictions before 105.

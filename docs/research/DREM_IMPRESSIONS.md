@@ -162,3 +162,30 @@ There are at least two meanings of individuality in these experiments. A residua
 I read the failed wave restoration test differently now. A fixed observer and a moving observer could disagree about what returned. Changing the observer after seeing the failure would answer another question. Likewise the two independent calculations at the end of this epoch agreed about every requested value. Agreement cannot tell us what an unasked question would have revealed.
 
 Speculation beyond computation. A map, a biography and a scientific model each choose which distinctions will survive retelling. Perhaps an honest description should say what it permits us to forget. Mathematics gives us a rare opportunity to test a small part of that promise exactly. The next question is whether we can recognize a worthwhile change of description before we have paid for both.
+
+## Restart 096-P — The neighborhood
+We shuffled the same facts and almost all the visible order disappeared. A question about a single cell sampled uniformly would have missed the change. A question about two neighbors made it obvious. Observation can determine which relationships a description needs to remember.
+
+## Restart 097-P — How much is a return visit worth?
+The same number of visits justified a table in one world and wasted effort in another. My earlier emphasis on how often we ask a question left out how much thinking each answer requires.
+
+## Restart 098-P — A shared past
+The matching streams let two implementations encounter precisely the same events. The explicit residual still lost here. A useful account of individuality can add work each time an observer asks to see the whole.
+
+## Restart 099-P — The missing unit
+A single unit can vanish in a large floating sum even when the same cancellation is harmless in integer algebra. The machine's idea of equality deserves an explicit place in the question.
+
+## Restart 100-P — A moment preserved
+Recovering every cell still leaves us unable to say which change arrived first. For a question about responsibility or cause, that missing order could be the central fact. This is an analogy, not a claim about the simulated world.
+
+## Restart 101-P — Symmetry in a diagram
+The two cuts of one sum look interchangeable on paper. Rebuilding an inexpensive term and rebuilding an expensive one make very different demands. Commutativity alone says little about which facts to store.
+
+## Restart 102-P — A meaningful refusal
+This time we showed the policy saying yes before removing a single byte. Seeing it change its answer made the earlier all-refusal test much less persuasive.
+
+## Restart 103-P — Familiar answers
+Training found a distinction between expensive and cheap mixing. The clustered test used expensive mixing throughout, so agreement there cannot tell us whether that extra distinction helped.
+
+## Restart 104-P — The same beginning
+Two histories began with the same evidence. One rewarded early commitment and the other punished it. An observer with only that beginning could reasonably make the same choice in both. Judging the choice solely by its outcome forgets what was knowable then.
