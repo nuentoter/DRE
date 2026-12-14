@@ -189,3 +189,18 @@ Training found a distinction between expensive and cheap mixing. The clustered t
 
 ## Restart 104-P — The same beginning
 Two histories began with the same evidence. One rewarded early commitment and the other punished it. An observer with only that beginning could reasonably make the same choice in both. Judging the choice solely by its outcome forgets what was knowable then.
+
+## Restart 105-P — A useful mistake
+This time the sign changed. The prediction still missed the case just before the change. We had learned what happened at two distant workloads and supplied our own boundary between them. The measurements exposed the assumption hidden in that boundary.
+
+## Restart 106-P — Unfolding
+Recovering the same residual through several levels reminds me of the expanded harmonics in 002. A longer explanation can preserve a fact perfectly while doing little to help someone find it.
+
+## Restart 107-P — Crossing a boundary
+The asymmetric values crossed the interface intact. The trouble in the previous pass was who had already done the addition. Sharing a number requires sharing a description of the work represented by that number.
+
+## Restart 108-P — The burst
+An unusually busy beginning can justify an investment in a future that never arrives. Even the static selector knew the full request count here. Its error came from the coarse categories we gave it.
+
+## Restart 109-P — Similar totals
+The two mixed worlds requested the same number of observations. Their order differed, and the switching penalties were far apart. Their addresses and seeds also differed. To credit order alone we would need a cleaner pair.

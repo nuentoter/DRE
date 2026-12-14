@@ -187,3 +187,18 @@ Clustered validation S0 selected PDPD with paired gains 0.03/0.28/0.04/−0.62% 
 
 ## Restart 104-S
 Shared first three frames led to two switches on quiet suffix and one on busy suffix. W0 cost 114.41% extra vs staying P on quiet, saved 17.27% on busy. F0 with an additional discarded D build cost 255.07% and 10.77% extra vs P. One simulated rollback per F0, peak simultaneous table allocation 131072 bytes. No stale observation. Cap bounded churn without guaranteeing economy. Lock density predictions before 105.
+
+## Restart 105-S
+Predictions frozen at bb04f38. Dense vs direct paired gains −140.408/−80.217/−25.143/+5.423% on 320/720/1600/3000 queries per tick. Both signs observed. PPPD by measured median. Learned PPDD scored 3/4, tied constant P and lost to A at 4/4. Rejected predictive advantage. The 1600 case contradicted its training bin despite a positive training interval. Check overhead of decomposition.
+
+## Restart 106-S
+Depth 2 and 6 bit decompositions added 4.266% and 3.554% paired median over flat H. Depth 9 and six nodes for depth 6 refused. Same 32775-byte checkpoint, no savings. This is a chain rather than a general expression tree. Check transport.
+
+## Restart 107-S
+24576 observations matched independent integers with sentinel residuals. B roundtrip plus framebuffer added 132.817% [130.789,134.996] against H. The combined cost includes serialization and reconstruction so it cannot be assigned entirely to the framebuffer. Test adversarial traces.
+
+## Restart 108-S
+S0 losses vs strongest conventional were 5.180/0.731/23.499/3.748%. Burst was worst by median and by individual paired penalty (73.374%). Four of four fixtures stayed conventional, one chose procedural and three dense. No invalid contract forced a fallback. The early burst selected D even though total requests were below the domain size. Test unchanged model jointly.
+
+## Restart 109-S
+Quadratic sweep and rotating hotspot both favored P0 among conventional controls. S0 vs P0 gains −1.869% [−2.662,−0.869] and −0.049% [−0.994,0.343], p95 ratios 1.072 and 0.964. Neither reaches 10%. Clean W0 lost 9.282% and 35.727%. Full scans with H took 639629/625036 median ns vs H direct 576154/561605. All 18 combinations per fixture verified. Freeze PPPPPDPD, thresholds and independent Python oracle before first release of final inputs.

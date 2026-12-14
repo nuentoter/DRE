@@ -1,0 +1,25 @@
+{
+  "model": "PPPPPDPD",
+  "flags": [
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "cpu": "model name\t: Intel(R) Core(TM) i5 CPU       M 520  @ 2.40GHz",
+  "ram": "MemTotal:        7921136 kB",
+  "compiler": "g++ (GCC) 16.2.1 20260810",
+  "hashes": {
+    "research/drem-plus/restart-v2/bench.cpp": "8470a3c43fca37bcb0cfc10a1a1c3b290127ea996d4282ebe96142888411a726",
+    "research/drem-plus/epoch5/bridge.cpp": "38594ee2ca0f0f99b4ba28331db117941528ec7aa7a10139969d9ea49125adb7",
+    "src/core.cpp": "f3a9bad96fb50db232b416d776c73788028390cb80f04278205601d1a76b8063",
+    "research/drem-plus/restart-v2/run.py": "eff8432ddfa661a3f9168465ba9a8e52fd8f3a6aedc2a177320a6ecb2a4528e2",
+    "research/drem-plus/restart-v2/inputs.py": "bb3d865d06270a5574a6f18941e7c97759d8ac73ba3c60fbf367a2686f713003",
+    "research/drem-plus/epoch5/world.cpp": "12f7c1877338fa9193ab4bd1f3c10723676b9fe0eca3e97f4bb869e130bb939a",
+    "include/dre/core.hpp": "b2f49323509e88922cdf4f87c82097d9f22a224a78ea3de42ec09198e89ab320",
+    "research/drem-plus/restart-v2/PROTOCOL.md": "8a84e9959780c732b18ceee847002e9f6aabc79028e56d8e5d023400cd052655",
+    "research/drem-plus/restart-v2/109/protocol.md": "7a2946d57be9a1dcd96ecfc4b0c7e429f0544ae4798298a649012c667f129c08"
+  }
+}
