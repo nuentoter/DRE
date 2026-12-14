@@ -224,3 +224,13 @@ We asked how often two questions in succession took us to the same small neighbo
 That changes how I understand the bands in 096. A difference can be easy to see because we chose a question especially good at revealing it. Whether the answer helps depends on what the next operation remembers. A traveler with a small bag might care deeply about the order of visits. A clerk marking every place on a permanent register might care only how many different places there were. That analogy suggests a test with limited memory.
 
 The most useful surprise was what happened when we gave the decision its information for free. It still chose badly whenever we forced the change. Searching for a cheaper way to ask the same question would have missed the problem.
+
+## 112-P — Returning after forgetting
+
+In 111 we changed the order of the questions and the number of places visited stayed fixed. This time we kept even the number of neighboring matches fixed. The smaller cache still had to fill four times as often. We had to ask what happened between a visit and a return.
+
+There were two different kinds of memory in the experiment. The map could survive a change in the values because it described where to look. A remembered answer could become wrong while the map remained entirely useful. I find that distinction more interesting than the saving itself. It gives a precise meaning to the question of what survives a change.
+
+We also got better at counting the places visited. That more accurate answer could not distinguish the cheap journey from the expensive one. The temptation now is to invent a cleverer prediction. First I want to know why we are paying to translate addresses when the fastest method can work directly with the names it already has.
+
+Speculation. A person may remember how to find an answer long after the answer has changed. The simulation gives a modest example of that distinction. It says nothing about the mechanism of human memory.

@@ -11,3 +11,9 @@
 ## [111](111/protocol.md) — Locality observation
 
 For a permutation π of 0 through 16383, define Bπ(i) = floor(π(i)/16). A sampled pair contributes one iff Bπ(i) = Bπ(j). Sum over eight disjoint pairs per frame and eight frames. For identity π, (14,15) contributes one and (15,16) zero. The count lies in [0,64]. A threshold of 32 proposes block caching only after an economic check. A permutation changes layout, while using its inverse on block fill preserves the logical cell argument exactly. A vote cannot determine the number of distinct blocks across the trace. See [executable definition](111/bench.cpp).
+
+## [112](112/protocol.md) — Coverage and replacement
+
+Given physical block sequence b and capacity c in {32,128,1024}, the direct-mapped slot is b mod c. Fill on empty or different tag, count replacement only when occupied, then set tag to b. For 0,32,0 at capacity 32 the result is three fills and two replacements, despite two distinct blocks. At 1024 slots the same sequence gives two fills and zero replacements. A fresh cache begins each trace. The inverse mapping can survive only equal generations. Reconstructing a mixed value from the inverse is exact when its tag and generation are valid.
+
+For trace seed s define h(b)=(661b+73s) mod 1024. C estimates coverage as eight times the number of distinct h(b) below 128. Multiplication by 661 is invertible modulo 1024. This prevents collisions within the sample but does not ensure a representative sample of every address family. J estimates the number of runs from 64 sampled transitions. Dividing by four uses the fixture's known four runs per block. Neither is an identity transform. See [native implementation](112/bench.cpp).

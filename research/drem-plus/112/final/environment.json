@@ -1,0 +1,21 @@
+{
+  "stage": "final",
+  "flags": [
+    "-std=c++17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "compiler": "g++ (GCC) 16.2.1 20260810",
+  "cpu": "model name\t: Intel(R) Core(TM) i5 CPU       M 520  @ 2.40GHz",
+  "ram": "MemTotal:        7921136 kB",
+  "hashes": {
+    "bench.cpp": "3ed5f2dd9fc6d4429a8991e6be90c26f19fd52bcd640e959b796758f08719049",
+    "inputs.py": "ac40de7dad4ebc3b01a8034977845dfbf0588a686cc6a260083ddfb58fdf4e58",
+    "protocol.md": "6612614664bf490cf460d59849d35feba7ed7d6e92e2dd916175386d02af5f7e",
+    "run.py": "8c1a034355a74c9f2aa57cff6e793df9eae152fca888c54f65907c1fc13b98c2"
+  }
+}
