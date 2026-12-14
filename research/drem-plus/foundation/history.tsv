@@ -1,0 +1,96 @@
+id	topic	background
+001	Resonance alphabet	Moving frequencies improved off-grid fits at high encoding cost. Compare matched error.
+002	Harmonic binding	Products expanded into many modes. Keep direct factors as control.
+003	Prime arithmetic	Exact factor records grew and phase signatures collided. Test storage separately from arithmetic.
+004	Spectral occupancy	Sharp boundaries favored packed compression. Match geometric error.
+005	Graph geometry	Fitted distances missed the error gate and used reference scale.
+006	Linear oscillators	Analytic time queries saved history storage. Include the common rule payload.
+007	Repeated worlds	Known tiles admit conventional dictionaries. Introduce variation.
+008	Point queries	Compact tiles cost more per lookup. Count requests.
+009	Ring history	Full spectral history lost to stepping. Separate isolated observations.
+010	Template residuals	Noisy tile recovery matched dictionary controls. Charge template discovery.
+011	Noise refusal	Tagged raw blocks capped expansion. Include the tag.
+012	Ballistic entities	Procedural controls matched storage. Interactions remain open.
+013	Logical extent	Indexed motion answered sparse queries. Terrain interactions were absent.
+014	Deduplication	Dynamic grouping reversed the single Genesis timing. Include index construction.
+015	Rigid invariance	Pairwise distances survived transforms. Count quadratic storage.
+016	Intrinsic dimension	Clean linear subspaces were easy. Test noisy nonlinear samples.
+017	Coordinate packing	Packing retained coordinates. It does not demonstrate dimensional reduction.
+018	Landmark estimates	Lower bounds failed as distances. Use them to guide exact search.
+019	Cospectral graphs	Equal adjacency spectra concealed connectivity. Require complementary signatures.
+020	Curvature	Analytic surfaces allowed local finite differences. Check mesh error.
+021	Shape equivalence	Labeled distances admit reflections. Declare chirality and label semantics.
+022	Rule addressing	Parity answered distant indices. Compare prefix generation.
+023	Spectral differentiation	Derivatives agreed on smooth samples. Vary step and frequency.
+024	Exponent multiplication	Multiplication was exact. Include addition and conversions.
+025	Phase logic	XOR alone leaves general logic unresolved.
+026	Superposition	Matrix products matched weighted sums. Count all terms.
+027	Aligned spectra	Sparse FFT worked on-grid. Perturb frequencies.
+028	Distributivity	Bounded enumeration checked an existing identity. Define arithmetic semantics.
+029	Shared expression trees	Modeled node counts omitted time and serialization.
+030	Polynomial selection	Operation counts favored alternatives. Measure optimized runtime.
+031	Diffusion	Mass persisted while peaks spread. Check both invariants.
+032	Fourier translation	Periodic shifts matched roll. State boundary conditions.
+033	Attraction	Prescribed positive potential produced approach. Check momentum.
+034	Repulsion	Reversing potential changed separation. Check the same invariant.
+035	Energy drift	Bounded integration drift depends on step size.
+036	Causal cones	Locality held under nearest-neighbor rules. Track actual dependencies.
+037	Synchronization	Identical frequencies aligned. Retain individual error checks.
+038	Population dynamics	Coupled equations cycled. Monitor invariant drift.
+039	Progressive observation	Cutoff changed reconstruction error. Declare acceptable resolution.
+040	Request overlap	Repeated requests exist. Grouping can still lose.
+041	Prefix sums	Exact range answers need an index. Include updates.
+042	Prediction	Known clean frequencies extrapolated. Independent noise limited recovery.
+043	Integer cancellation	Exact cancellation can remove work. Floating arithmetic differs.
+044	Denoising	Fitted signals discarded residuals. Separate estimation from identity.
+045	Tagged blocks	Adaptive savings were small. Compare a matched adaptive codec.
+046	Mixed compression	Framing narrowed gains. Measure actual mixed bytes.
+047	Periodic extent	A large address space can repeat a small tile. Count independent values.
+048	Affine inference	Recovery depended on the supplied family. Test ambiguity.
+049	Degree selection	Validation chose a quadratic. Reserve independent data.
+050	Genesis I	One deduplicated timing suggested savings. Require repeated ablation.
+051	Replay audit	Broad timing filters risk hiding changes. Inspect field-level differences.
+052	Typed polynomial identity	Canonical integer forms agreed. Large float cancellation failed.
+053	Factorized binding	Direct factors avoided expansion. Compare conventional factorization.
+054	Sine tables	Many queries amortized construction. Find a crossover.
+055	Landmark bounds	Admissibility alone leaves search time unknown.
+056	Ballistic addressing	Sparse time queries favored a formula. Compare checkpointing.
+057	Localized wave	A stationary profile persisted. Perturb the initial conditions.
+058	Collective identity	High synchronization hid unacceptable individual deviations.
+059	Versioned reuse	Correct cache hits leave bookkeeping costs unresolved.
+060	Framed refusal	Tagged raw fallback bounded overhead on noise.
+061	Bounded algebra	Enumeration verified distributivity within limits. Discovery remains open.
+062	Adaptive parity	Matching a conventional threshold by construction gives no advantage.
+063	Genesis II	Grouping cheap requests lost on interacting entities.
+064	Policy validation	An equivalent conventional policy defeated the speed target.
+065	Epoch II synthesis	Carry failures into residual and amortization studies.
+066	Individual residuals	Quantized residuals bounded error. Compare direct quantization.
+067	Conditional compression	Higher spread erased residual savings. Include real framing.
+068	Workload forecasting	Repeated query sizes limit generalization. Hold out sizes.
+069	Index reuse	Even prebuilt indexing lost against cheap lookups.
+070	Wave persistence	Mass survived larger disturbances than shape.
+071	Wave restoration	Fixed-position comparison failed. Preregister any alignment allowance.
+072	Exact navigation	Landmarks cut expansions. Include preprocessing and geometric search.
+073	Hierarchical residuals	Supplied groups yielded compact payloads. Test learned grouping and decoding.
+074	Reversible deltas	Wide deltas doubled storage. State overflow policy.
+075	Adaptive blocks	Raw fallback capped growth. Include decision cost.
+076	Expression enumeration	Bounded grammar recovered a supplied square. Hold out targets.
+077	Native polynomials	Horner timings varied across machines. Verify each value.
+078	Adaptive storage	Marginal fixed-codec gains require a matched adaptive control.
+079	Genesis III	Periodic terrain showed variable speed. Add irregular changes.
+080	Epoch III synthesis	Replace checksums with pointwise tests and preserve losses.
+081	Native evidence audit	Separate pointwise checks shared state evolution. Verify dynamics independently.
+082	Identity checks	Bounded polynomial examples leave general contracts unresolved.
+083	Group codec	Trivial residual roundtrips lacked a complete serialized decoder.
+084	Implicit terrain	Periodic tile plus dense overrides still allocates per-cell storage.
+085	Bound checking	A scalar inequality cannot validate navigation.
+086	Expression structure	A polynomial equality does not exercise a factorized graph.
+087	Selective simulation	Conditional scans still traverse the full array.
+088	Dependency invalidation	Version increments covered one cache. Test interacting dependencies.
+089	Cost estimation	Training observations alone did not implement a selector.
+090	Representation interface	Terrain modes shared a narrow interface. Define conversion semantics.
+091	Pairwise ablation	Compare implicit terrain with conditional scanning separately.
+092	Joint ablation	Combined gains did not generalize. Keep interaction terms.
+093	Mixed workloads	Update density varied within a common family. Broaden the distribution.
+094	Genesis IV	Query equivalence shared update code. Add interactions.
+095	Held-out synthesis	Changed seeds reused the family. Reserve independent families.

@@ -1,5 +1,6 @@
 # DRE-Math+ evidence index
 
+Before restarting any iteration, use the [evidence foundation](foundation/README.md) and [Epoch V Phase 0](../../docs/research/DREM_EPOCH_V.md).
 Read [continuity](CONTINUITY.md), [notation](NOTATION.md), [measurement protocol](epoch5/protocol.md), [commands](epoch5/validation.md) and the [scientific journal](../../docs/research/DREM_SCIENTIFIC.md). No formal validation or production promotion.
 
 From this directory run `python3 replay.py --out /tmp/drem-new` with a fresh path to replay historical batches once and 096–110 in order with fresh training. Requires Linux, GNU time and timeout, GCC supporting C++17 plus C++20 for the isolated DRE adapter, Python 3.11+, NumPy, SciPy and NetworkX. Use --repeat 3 for historical triplicates. For example `python3 replay.py --range 103 110 --out /tmp/drem-held` uses recorded 097 when training is absent. Individual run.py wrappers use the same implementation. Replays of exposed holdouts cannot provide fresh independent validation. Run python3 audit.py only with the original local archive.
