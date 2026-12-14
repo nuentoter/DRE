@@ -1,0 +1,38 @@
+{
+  "seed": 6601,
+  "rows": [
+    {
+      "spread": 0.001,
+      "aggregate_error": 0.004594975382763988,
+      "residual_error": 0.004594975382763988,
+      "raw_bytes": 262144,
+      "residual_bytes": 67584,
+      "exact_error": 3.3881317890172014e-21
+    },
+    {
+      "spread": 0.01,
+      "aggregate_error": 0.03872478943208435,
+      "residual_error": 0.004999851153636825,
+      "raw_bytes": 262144,
+      "residual_bytes": 67584,
+      "exact_error": 1.734723475976807e-18
+    },
+    {
+      "spread": 0.1,
+      "aggregate_error": 0.45861614632946934,
+      "residual_error": 0.004999962830386229,
+      "raw_bytes": 262144,
+      "residual_bytes": 67584,
+      "exact_error": 5.551115123125783e-17
+    },
+    {
+      "spread": 1.0,
+      "aggregate_error": 4.686962627564261,
+      "residual_error": 0.004999624963485161,
+      "raw_bytes": 262144,
+      "residual_bytes": 67584,
+      "exact_error": 4.440892098500626e-16
+    }
+  ],
+  "peak_rss_kib": 38380
+}

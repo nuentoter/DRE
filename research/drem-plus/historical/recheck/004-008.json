@@ -1,0 +1,215 @@
+{
+  "004": [
+    {
+      "raw_packed": 32768,
+      "zlib": 766,
+      "spectral": [
+        [
+          128,
+          0.9649589565555952,
+          2560
+        ],
+        [
+          1024,
+          0.9846833578792342,
+          20480
+        ],
+        [
+          8192,
+          0.9984262295081967,
+          163840
+        ],
+        [
+          65536,
+          1.0,
+          1310720
+        ]
+      ]
+    },
+    {
+      "raw_packed": 32768,
+      "zlib": 788,
+      "spectral": [
+        [
+          128,
+          0.895926719937634,
+          2560
+        ],
+        [
+          1024,
+          0.9802676233879569,
+          20480
+        ],
+        [
+          8192,
+          0.9974634146341463,
+          163840
+        ],
+        [
+          65536,
+          1.0,
+          1310720
+        ]
+      ]
+    },
+    {
+      "raw_packed": 32768,
+      "zlib": 1952,
+      "spectral": [
+        [
+          128,
+          0.7928569715286273,
+          2560
+        ],
+        [
+          1024,
+          0.9331396070834265,
+          20480
+        ],
+        [
+          8192,
+          0.9881818181818182,
+          163840
+        ],
+        [
+          65536,
+          1.0,
+          1310720
+        ]
+      ]
+    }
+  ],
+  "005": [
+    0.29644046630937604,
+    0.2502259340383672,
+    0.2453721661040261,
+    0.24579670995590477,
+    0.2650550449402026,
+    0.31004777309858095,
+    0.2922172118419875,
+    0.3529950356920093,
+    0.454717281282724,
+    0.5723370034198096
+  ],
+  "006": [
+    {
+      "error": 7.779210490530141e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251479
+    },
+    {
+      "error": 9.39746024868951e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251238
+    },
+    {
+      "error": 7.547936889027645e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251037
+    },
+    {
+      "error": 8.15649821206823e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251189
+    },
+    {
+      "error": 7.323715265508397e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251386
+    },
+    {
+      "error": 8.992529980477571e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251011
+    },
+    {
+      "error": 7.581057101142901e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251404
+    },
+    {
+      "error": 7.956948023133634e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 251343
+    },
+    {
+      "error": 8.388285254163014e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 250947
+    },
+    {
+      "error": 8.185576169245842e-05,
+      "rule_bytes": 8704,
+      "snapshot_bytes": 262144,
+      "zlib_bytes": 250886
+    }
+  ],
+  "007": [
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 172509,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 169562,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 173590,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 171690,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 173581,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 174152,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 169805,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 176910,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 171641,
+      "raw_bytes": 262144
+    },
+    {
+      "dictionary_bytes": 4608,
+      "zlib_bytes": 170026,
+      "raw_bytes": 262144
+    }
+  ],
+  "008": {
+    "exact": true,
+    "dense_ms": 6.975237999995443,
+    "tile_ms": 13.046013000121093,
+    "dense_bytes": 2097152,
+    "tile_bytes": 33280
+  }
+}

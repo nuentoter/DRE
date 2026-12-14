@@ -1,0 +1,128 @@
+{
+  "009": {
+    "error": 0.00011472456136345752,
+    "rule_bytes": 65544,
+    "snapshot_bytes": 8388608,
+    "spectral_ms": 177.5391869998657,
+    "step_ms": 77.40408700010448
+  },
+  "010": [
+    {
+      "grammar_bytes": 2355,
+      "zlib_bytes": 3240,
+      "dictionary_baseline_bytes": 2355
+    },
+    {
+      "grammar_bytes": 2356,
+      "zlib_bytes": 3251,
+      "dictionary_baseline_bytes": 2356
+    },
+    {
+      "grammar_bytes": 2362,
+      "zlib_bytes": 3247,
+      "dictionary_baseline_bytes": 2362
+    },
+    {
+      "grammar_bytes": 2371,
+      "zlib_bytes": 3228,
+      "dictionary_baseline_bytes": 2371
+    },
+    {
+      "grammar_bytes": 2353,
+      "zlib_bytes": 3191,
+      "dictionary_baseline_bytes": 2353
+    },
+    {
+      "grammar_bytes": 2363,
+      "zlib_bytes": 3240,
+      "dictionary_baseline_bytes": 2363
+    },
+    {
+      "grammar_bytes": 2360,
+      "zlib_bytes": 3236,
+      "dictionary_baseline_bytes": 2360
+    },
+    {
+      "grammar_bytes": 2360,
+      "zlib_bytes": 3243,
+      "dictionary_baseline_bytes": 2360
+    },
+    {
+      "grammar_bytes": 2335,
+      "zlib_bytes": 3267,
+      "dictionary_baseline_bytes": 2335
+    },
+    {
+      "grammar_bytes": 2373,
+      "zlib_bytes": 3247,
+      "dictionary_baseline_bytes": 2373
+    }
+  ],
+  "011": [
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ],
+    [
+      32768,
+      32784,
+      32769
+    ]
+  ],
+  "012": {
+    "exact": true,
+    "candidate_bytes": 53760,
+    "procedural_baseline_bytes": 53760,
+    "compressed_history_bytes": 3384350,
+    "logical_cells": 2097152,
+    "entities": 4096
+  },
+  "013": {
+    "exact": true,
+    "query_ms": 0.36295899985816504,
+    "representation_bytes": 430080,
+    "logical_cells": 16777216,
+    "entities": 16384
+  }
+}

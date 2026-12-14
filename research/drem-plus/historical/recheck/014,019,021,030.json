@@ -1,0 +1,44 @@
+{
+  "014": {
+    "direct": {
+      "median_ms": 21.89975900000718,
+      "p95_ms": 24.76570019985047
+    },
+    "dedup": {
+      "median_ms": 43.52504799999224,
+      "p95_ms": 44.93600289993083
+    },
+    "cached": {
+      "median_ms": 20.270154999934675,
+      "p95_ms": 37.608666800065286
+    },
+    "index_bytes": 1197600
+  },
+  "019": {
+    "adjacency_spectrum_error": 6.938893903907228e-18,
+    "components": [
+      1,
+      2
+    ],
+    "laplacian_zero_counts": [
+      1,
+      2
+    ],
+    "cycle_ranks": [
+      0,
+      1
+    ]
+  },
+  "021": {
+    "positive_max": 3.552713678800501e-15,
+    "negative_min": 0.010931418396180614,
+    "positives": 100,
+    "negatives": 100
+  },
+  "030": {
+    "fixtures": 100,
+    "heldout_queries": 10000,
+    "selected_alternative": 100,
+    "mean_model_cost_reduction": 0.6588888888888887
+  }
+}

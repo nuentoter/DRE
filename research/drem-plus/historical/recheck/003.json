@@ -1,0 +1,15 @@
+{
+  "count": 65536,
+  "exact_roundtrip": 65536,
+  "prime_bytes": 581635,
+  "binary_bytes": 131072,
+  "max_log_decode_error": 1.1641532182693481e-10,
+  "rounded_log_correct": 65536,
+  "phase_unique": {
+    "8": 256,
+    "16": 29487,
+    "24": 65535,
+    "32": 65536
+  },
+  "elapsed_seconds": 1.5316881489998195
+}

@@ -1,0 +1,39 @@
+{
+  "seed": 7001,
+  "persistence": [
+    {
+      "perturbation": 0,
+      "error": 3.0359435116212965e-06,
+      "mass_relative": 2.41889841490206e-13
+    },
+    {
+      "perturbation": 0.01,
+      "error": 0.010277381212359351,
+      "mass_relative": 2.4277834947106526e-13
+    },
+    {
+      "perturbation": 0.05,
+      "error": 0.050017600112348674,
+      "mass_relative": 2.4053029207282724e-13
+    },
+    {
+      "perturbation": 0.1,
+      "error": 0.09971266739794575,
+      "mass_relative": 2.461464812055498e-13
+    }
+  ],
+  "collision_fixed_profile_error": 0.12845906170345428,
+  "graph": {
+    "errors": 0,
+    "expanded": [
+      55190,
+      8258
+    ],
+    "search_seconds": [
+      0.4775627159992837,
+      0.07936998900072467
+    ],
+    "index_bytes": 32768
+  },
+  "rss_kib": 60428
+}

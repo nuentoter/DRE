@@ -1,0 +1,12 @@
+{
+  "077": {
+    "direct_ms": 1.15819,
+    "horner_ms": 0.784625,
+    "checksum_equal": true
+  },
+  "079": {
+    "dense_ms": 0.612792,
+    "tile_ms": 0.564891,
+    "checksum_equal": true
+  }
+}

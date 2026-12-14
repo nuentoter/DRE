@@ -150,3 +150,15 @@ The selector survived the chosen disturbances largely by remaining conventional.
 
 ## 109-P — Cooperation revisited
 The ring produces collective motion from neighbor interactions. Our observation policy sees costs, yet knows very little about that motion. Speculation only, an observer in another field might likewise preserve a pattern while missing which individual changes produced it.
+
+## 110-P — What the observer owes the world
+
+We began with the thought that a shape might be heard in its frequencies. I still find it striking that moving the frequencies off a fixed grid could make a difficult signal easy to describe. Somewhere in the work of finding that description, however, we spent much more time than the description itself suggested. This epoch returned to that original surprise in a different form. A table of heights took time to build and then became useful simply because an observer kept asking.
+
+The final selector chose an ordinary dense table twice. In both worlds the choice made sense, and in neither did the machinery of choosing earn a measurable advantage. That is an uncomfortable outcome for a project devoted to transformation. It also gives us a concrete way to recognize a successful act of restraint. We can name the alternative we declined, the observations we promised to preserve and the evidence that would change our minds.
+
+There are at least two meanings of individuality in these experiments. A residual preserves the detail that distinguishes one cell from another. A history distinguishes two cells that arrived at the same height by different routes. Our checkpoint keeps the first distinction and gives up the second. The ring adds another complication. A neighbor can carry the consequence of an earlier difference after the local state has changed. Collective motion can emerge from those exchanges, but the rules of exchange were ours. Nothing here explains physical emergence.
+
+I read the failed wave restoration test differently now. A fixed observer and a moving observer could disagree about what returned. Changing the observer after seeing the failure would answer another question. Likewise the two independent calculations at the end of this epoch agreed about every requested value. Agreement cannot tell us what an unasked question would have revealed.
+
+Speculation beyond computation. A map, a biography and a scientific model each choose which distinctions will survive retelling. Perhaps an honest description should say what it permits us to forget. Mathematics gives us a rare opportunity to test a small part of that promise exactly. The next question is whether we can recognize a worthwhile change of description before we have paid for both.

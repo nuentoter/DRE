@@ -1,0 +1,48 @@
+{
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "cpu": [
+    "processor\t: 0",
+    "vendor_id\t: GenuineIntel",
+    "cpu family\t: 6",
+    "model\t\t: 37",
+    "model name\t: Intel(R) Core(TM) i5 CPU       M 520  @ 2.40GHz",
+    "stepping\t: 5",
+    "microcode\t: 0x7",
+    "cpu MHz\t\t: 2660.104",
+    "cache size\t: 3072 KB",
+    "physical id\t: 0",
+    "siblings\t: 4",
+    "core id\t\t: 0",
+    "cpu cores\t: 2",
+    "apicid\t\t: 0",
+    "initial apicid\t: 0",
+    "fpu\t\t: yes",
+    "fpu_exception\t: yes",
+    "cpuid level\t: 11",
+    "wp\t\t: yes",
+    "flags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ht tm pbe syscall nx rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 cx16 xtpr pdcm pcid sse4_1 sse4_2 popcnt aes lahf_lm pti ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid dtherm ida arat vnmi flush_l1d",
+    "vmx flags\t: vnmi preemption_timer invvpid ept_x_only flexpriority tsc_offset vtpr mtf vapic ept vpid unrestricted_guest",
+    "bugs\t\t: cpu_meltdown spectre_v1 spectre_v2 spec_store_bypass l1tf mds swapgs itlb_multihit spectre_v2_user",
+    "bogomips\t: 4788.19",
+    "clflush size\t: 64",
+    "cache_alignment\t: 64",
+    "address sizes\t: 36 bits physical, 48 bits virtual",
+    "power management:",
+    "",
+    "processor\t: 1",
+    "vendor_id\t: GenuineIntel"
+  ],
+  "settings": {
+    "repeat": 1,
+    "timeout": 60,
+    "memory_mib": 1024,
+    "out": "/tmp/dv/history",
+    "only": null
+  },
+  "dependencies": {
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "networkx": "3.7"
+  }
+}

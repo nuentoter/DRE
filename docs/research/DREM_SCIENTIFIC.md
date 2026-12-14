@@ -135,3 +135,26 @@ S vs A on alternating, cheap, noisy and burst traffic gave 0.825/−0.595/−0.1
 
 ## 109-S — Genesis V
 A0 fastest conventional and fixed-policy oracle both times. S0 rising/falling medians 580387/677520 ns vs 581574/671936. Paired gains 0.040% [−1.003,4.057] and 0.506% [−1.461,3.146], p95 ratios 0.840/0.970. Gate failed. H0 lost 4.43/6.16%, full delta scan H1 lost 25.74/24.15% against A0. Freeze PDPD without tuning. Validate new families.
+
+## 110-S — Frozen validation and five-epoch synthesis
+
+Freeze 26b5e53, model PDPD. [Paired measurements](../../research/drem-plus/110/README.md), [independent check](../../research/drem-plus/110/independent.txt). Same M 520, 7921136 KiB physical memory, GCC 16.2.1, C++17 -O3 and C++20 DRE adapter. Training on four 097 uniform conditions, validation including clustered, adversarial and rising/falling requests, first execution of reflected and braided families after freeze. Holdout seeds 11012 and 11013. Fresh state, one initial round, 21 paired rounds, shuffled order, full checkpoint and verification. Oracle and strongest conventional were identical on both.
+
+|Family|Control median ns|S0 median ns|Paired savings, 95% interval|p95 ratio|Peak KiB|
+|---|---:|---:|---:|---:|---:|
+|Reflected|A0 415594|433930|−1.822% [−7.992,0.195]|1.082|13808|
+|Braided|D0 590098|598330|−1.395% [−3.687,0.002]|1.023|14024|
+
+Both missed 10% and both intervals include zero. Both p95 ratios within tolerance. No speed advantage demonstrated. W0 lost 35.74% against D0 on braided, p95 ratio 1.412. The switching cap cannot recover late construction. H0 lost 5.54/6.38% against matched controls. S0 chose dense in both, so differences include measurement variation between equivalent choices. No inference of a general selector penalty. Python independently reproduced 27648 and 39168 reference answers on the exported event streams. Across 096–110, 5214 completed mode-rounds including initial rounds, 230353024 comparisons, zero timing-run mismatches, peak reported 14052 KiB. Preserve the separate failed bridge preflight. Single investigator, shared inputs, no hardware counters, process RSS includes inherited high-water effects. Small samples make tail estimates unstable. The simulator uses synthetic modular terrain, prescribed interactions and known request counts. An autonomous predictor of future workload, arbitrary mathematical expressions, separate laboratory replication and general cost guarantees remain open.
+
+### Evidence register by historical candidate number
+
+Numbers follow the discovery journal. Labels below describe limited evidence. No universal principle was established.
+
+* I, 1–7. 1 adaptive representation and 7 refusal have fixture support in 045 and 097–102. 2 deferred expansion, 3 resolution dependence, 4 time addressing and 5 archetypes have constructive examples in 002,003,006,010. 6 selective materialization has a crossover in 098. Unconditional spectral economy failed 001/004/009.
+* I, 8–14. Clean dimension recovery (8), partial bounds (9), addressability (10), operation dependence (11), rewriting (12) and invariant identity (14) have bounded examples. 013 as a principle of structural sharing remains a model in experiment 029. Packing, cospectrality and finite arithmetic forbid broader identity inferences.
+* I, 15–23. Behavior, invariants and locality (15–17) have model examples 031–038. Aggregate identity (18) failed 058. Progressive resolution (19), overlap (20) and indexing (21) are observable. Universal shared evaluation savings failed 014/063/069. Prediction (22) failed under noise. Cost-aware selection (23) remains useful as a question, the strong advantage failed 064/109/110.
+* I, 24–31. Extensibility (24) has a narrow bridge. Logical extent (25) and ambiguity (26) have examples. Minimal explanation (27) is a preference. Transformation cost (28), complementary signatures (29) and explicit equivalence (30) have supporting cases in 014,019,052,100. Verified selection (31) established finite correctness only.
+* II–III. No explicit assignment of 32 located in the journals. Preserve the gap. Individual residuals in 066 are a possible intended topic. Conditional collectivity, workload dependence and equivalence overhead (33–35) have supporting and adverse cases. Conservation versus recovery (36) is supported by 070. Placement-independent restoration (37) is untested after 071. Certified guidance (38) worked in 072 with preprocessing excluded.
+* III–IV. Hierarchical individuality (39) worked with supplied grouping. Reversible expansion (40) has a counterexample to economy in 074. Bounded construction (41) rediscovered a supplied square. Retaining a verified form (42) is a conservative decision rule. Joint economy (43) requires measurement, as the combined losses in 095 and 109 show.
+* V. The strongest result is a reproducible refusal to switch to H under this training rule. A bin predictor tied a constant answer. Seek sign-changing workloads before spending effort on a larger model. Keep conventional execution as default.
