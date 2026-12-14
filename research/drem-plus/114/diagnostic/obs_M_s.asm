@@ -93,4 +93,3 @@
  2f7:	jmp    1f1 <obs_M_s+0x71>
  2fc:	ret
  2fd:	nopl   (%rax)
-

@@ -244,3 +244,11 @@ A count of completed calculations leaves out their order and what happens betwee
 The arithmetic address change also surprised me. On paper we added steps to finding a cell. In this program that path ran a little faster than the simplest logical block path. The result gives me a reason to be careful when I describe one expression as simpler. I can count the symbols on a page much more confidently than I can predict what the machine will do with them.
 
 Speculation. Two explanations can eventually supply the same facts, yet one may be easier to follow because each fact arrives when the reader can use it. That is a question about attention worth keeping separate from what we measured here.
+
+## 114-P — The machine's version of a multiplication
+
+Last time we wondered whether waiting to calculate a value helped because we could use it straight away. We now have some evidence for that smaller idea. Asking the program to read the value back after storing it took extra time. But it would have been easy to make that observation carry too much of the explanation.
+
+What changed my mind was seeing the two ways a multiplication appeared in the compiled program. In one place I could point to a multiply instruction. In another I had to follow a sequence of shifts, additions and subtractions acting on several numbers together. The same mathematical word had received two very different translations. Changing which translation the compiler could use reversed the outcome of the experiment.
+
+We began this project wondering what relationships a change of mathematical expression could reveal. Here we held the expression still and changed the process that interprets it. That gives us a practical reason to keep the interpreter in our description of the experiment. There is no need to infer a new mathematical law from this. I would like to change just the multiplication next and see how much of the reversal survives.

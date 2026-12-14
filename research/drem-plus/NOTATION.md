@@ -25,3 +25,9 @@ Write cell x = 16b + j, 0 ≤ b < 1024 and 0 ≤ j < 16. For generation v in {0,
 For I/J an arbitrary permutation of 64 slots acts on b mod 64. Within each slot independently permute the 16 banks, then independently permute the lanes of each block. Each step is bijective and preserves the block conflict relation. Arbitrary cell shuffles X/Y lack this guarantee. See [generator](113/inputs.py) and [native evaluation](113/bench.cpp).
 
 R keeps a 16-bit mask per logical slot. After a tag change the mask is zero. Testing bit j is meaningful only after matching the tag. A miss computes and stores lane j then sets that bit. A second request for the same lane needs no new mixed value until eviction or a changed generator. Residuals and agent offsets remain separate. This is conventional partial validity, no new identity law.
+
+## [114](114/protocol.md) — Controlled first-use spacing
+
+For a group of eight conflict-free blocks and their lane permutations, let d be 1 or 8. Partition the group into batches of d blocks. At each lane rank 0 through 15, emit the next lane of each block in that batch. Thus successive lanes of a block have request indices differing by d. First-to-last span is 15d. For example, d=8 gives span 120 while visiting exactly the same 128 cells as d=1. Spacing is measured in requests, distinct from execution latency. Identity holds pointwise for each trace with its own observation order. The frequency histogram alone does not specify that order. See [generator](114/inputs.py).
+
+E fills every lane at a tag change. V adds the same validity mask used by R but marks all lanes at first fill. R marks each requested lane after computing its mixed value and uses that result immediately. W requires a memory reread after the same store. Each complete conflict-free group ensures all sixteen lanes of each newly installed block are requested before eviction. Mask resets on tag change and immutable per-trace mixer inputs are necessary for equality.

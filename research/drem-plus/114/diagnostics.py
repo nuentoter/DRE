@@ -23,7 +23,7 @@ def inspect(tmp,out):
                     continue
                 counts[symbol]=dict(Counter(re.findall(r'(?m)^\s*[0-9a-f]+:\s+(\w+)',body)))
                 if obj!='prior.o':
-                    (out/(name+'.asm')).write_text(body)
+                    (out/(name+'.asm')).write_text(body.rstrip()+'\n')
     save(out/'instructions.json',counts)
 
 
