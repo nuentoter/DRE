@@ -1,0 +1,1 @@
+8f52eb6 UBSan preflight 107 1 PDCH aborted with uncaught int on pointwise comparison, no sanitizer diagnostic. Reproduced twice before timing. B built C but evaluated H, adding cheap twice. Now explicitly use H for bridge. No raw rows flushed on abort.

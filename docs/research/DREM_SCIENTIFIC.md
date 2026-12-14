@@ -92,3 +92,46 @@ Uploaded archive runs/20261213-193441: 20 batches x3, 60/60 exit zero; summed ru
 ## 096-S — Classification
 
 [Protocol and raw data](../../research/drem-plus/096/protocol.md). The exact 128² two-layer problem with six mixing rounds separates constant and noisy residuals by low-byte entropy 0 vs 7.98924 bits and distinct symbols 1 vs 256. Query/update totals 384/96 and 3072/12288. Diagnostic passed. A histogram alone cannot identify spatial repetition. Background compilation confounds times. Next measure conventional costs.
+
+## Epoch V measurement key
+
+Each numbered README under research/drem-plus links protocol, shared implementation, hashes, raw CSV, RSS and percentile tables. [Methods](../../research/drem-plus/epoch5/protocol.md) and [test log](../../research/drem-plus/epoch5/validation.md). Below, positive percentages are paired median time savings. All completed timing rows passed pointwise checks. Diagnostic gates remain screens.
+
+## 097-S — Conventional boundaries
+A vs D saved 51.47% [51.22,51.99] and 52.02% [51.64,52.67] sparse. Training selected PDPD. Heavy traffic favored construction. Test new seeds.
+
+## 098-S — Procedural boundaries
+P vs D saved 52.06/51.99% sparse and lost 65.23/56.60% heavy. Crossover supported. P is also a strong conventional procedural evaluator. Isolate identity next.
+
+## 099-S — Identity
+Three negative contract cases and one upper endpoint passed each run. Exact unsigned domain only. No evidence for approximate rewrites. Check serialized inverse.
+
+## 100-S — Translation
+16384 cells exact, truncated frame rejected. Median timed construction, conversion and checking 401913 ns pooled over warm modes. 32774 actual bytes. This roundtrip excludes arbitrary bit corruption. Compare split evaluation.
+
+## 101-S — Hybrid
+H saved 0.63% against D sparse but lost 106.92% to P. Heavy saved 29.93% against P but lost 13.29% to D. Joint win failed. Test refusal.
+
+## 102-S — Boundaries
+S returned P in both cases, 65.05% slower than unconstrained A on heavy traffic. PPPP default makes this weak evidence for refusal. Force an otherwise eligible table in separate check. The 1 KiB budget covers extra table only.
+
+## 103-S — Automatic selection
+Versus A, gains 0.247/0.655/−0.269/−1.151% on clustered requests. Weak positive-median criterion met, no positive lower bound. Last interval [−8.258,−0.190]. Same decisions as A here. Test switching.
+
+## 104-S — Switching
+Alternating and rising traces committed 0 and 1 switches with one simulated rollback each. W lost 54.51/35.66% against A. Includes deliberately discarded construction. Churn bounded, economy unsupported. Test conversion predictions.
+
+## 105-S — Amortization
+097 H minus D medians positive in bins 0,1,3. Predict losses for 800,2800,8192 requests/tick respectively. Observed H losses 4.09/4.68/10.50%. Two unseen sizes correct plus one repeated size. Always predicting loss ties the model. No established crossover forecast. Test deeper partitions.
+
+## 106-S — Recursion
+Depths 1 and 4 exact, 9 refused. Costs rose 13.72/15.40% vs H, unchanged 32774-byte checkpoint. This is a narrow nested bit decomposition. Check a native interface.
+
+## 107-S — Interoperability
+Initial B double addition failed before timing. Corrected B preserves 98304 words, costs 38.32% [33.04,51.96] extra vs H. No display or production change. Stress selection.
+
+## 108-S — Adversarial
+S vs A on alternating, cheap, noisy and burst traffic gave 0.825/−0.595/−0.128/−1.553%. Worst observed paired median penalty below 10%, no worst-case guarantee. Cheap fixture reduces queries, retains mixing kernel. Test joint controls.
+
+## 109-S — Genesis V
+A0 fastest conventional and fixed-policy oracle both times. S0 rising/falling medians 580387/677520 ns vs 581574/671936. Paired gains 0.040% [−1.003,4.057] and 0.506% [−1.461,3.146], p95 ratios 0.840/0.970. Gate failed. H0 lost 4.43/6.16%, full delta scan H1 lost 25.74/24.15% against A0. Freeze PDPD without tuning. Validate new families.

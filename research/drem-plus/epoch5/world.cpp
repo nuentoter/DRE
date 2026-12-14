@@ -215,7 +215,7 @@ Result run(const Problem &p, int id, char mode, bool batch,
   char fixed = mode == 'A' ? (p.queries > N ? 'D' : 'P')
                : mode == 'S'
                    ? policy.choose(p.queries / 12, p.updates / 12, contract)
-               : depth ? 'H'
+               : (depth || mode == 'B') ? 'H'
                        : mode;
   if (id == 102 && mode == 'S' && fixed != 'P')
     throw 1;
@@ -280,6 +280,7 @@ Result run(const Problem &p, int id, char mode, bool batch,
     throw 1;
   return stats;
 }
+#ifndef DREM_INPUT_AUDIT
 int main(int argc, char **argv) {
   if (argc != 4)
     return 2;
@@ -322,3 +323,4 @@ int main(int argc, char **argv) {
     }
   }
 }
+#endif

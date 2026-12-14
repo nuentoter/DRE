@@ -111,3 +111,42 @@ The same native representation changed its performance advantage across hardware
 ## 096-P — What counts as structure?
 
 A shuffled landscape would keep exactly the histogram we measured. An observer walking across it could experience a different world at every step. Even a precise description of variation can forget the relationships a question depends on.
+
+## 097-P — A familiar choice
+An ordinary threshold already captured much of the benefit we hoped to discover. A fair test has to give familiar mathematics the same knowledge of the question.
+
+## 098-P — The observer returns
+A rule can leave most of a landscape unvisited. When the observer keeps returning, a stored answer becomes worthwhile. That changes how I read the old implicit terrain result.
+
+## 099-P — A boundary of identity
+One extra unit beyond the largest permitted residual breaks the promise of the representation. The fact itself remains perfectly intelligible.
+
+## 100-P — Coming back
+We recovered every height. We could still have forgotten the order in which the land changed. The checkpoint answers a question about the present.
+
+## 101-P — Two local successes
+The split expression could beat either rival in different circumstances. It never beat both together. Choosing which comparison to remember could manufacture an illusion of progress.
+
+## 102-P — Refusal
+A budget can make a slow answer the only admissible one. The experiment also exposed how easily a default refusal can masquerade as an intelligent decision.
+
+## 103-P — Agreement
+The trained policy rediscovered the choices of a simple threshold here. What would it take for learning to earn its place? A case where the simpler rule makes a consequential mistake.
+
+## 104-P — Hesitation
+Waiting steadied the response to alternating demand. It also delayed a useful decision on a rising workload. Restraint has a cost even when no switch occurs.
+
+## 105-P — A prediction without a challenge
+Three correct forecasts sound impressive until one notices that the same answer worked every time. A convincing test needs a reason to change one's mind.
+
+## 106-P — Individuality
+The last bit of a residual can distinguish neighbors. Recovering it through several levels preserved individuality but offered no evidence that the hierarchy itself explained the difference.
+
+## 107-P — Shared meaning
+Two components agreed on the word size and initially disagreed about which terms were already included. That small failure made the abstract concern about identity tangible.
+
+## 108-P — Apparent stability
+The selector survived the chosen disturbances largely by remaining conventional. A more searching counterexample would change future demand while holding the first observations identical.
+
+## 109-P — Cooperation revisited
+The ring produces collective motion from neighbor interactions. Our observation policy sees costs, yet knows very little about that motion. Speculation only, an observer in another field might likewise preserve a pattern while missing which individual changes produced it.

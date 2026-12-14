@@ -1,0 +1,21 @@
+{
+  "cpu": "model name\t: Intel(R) Core(TM) i5 CPU       M 520  @ 2.40GHz",
+  "ram": "MemTotal:        7921136 kB",
+  "os": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "gcc": "g++ (GCC) 16.2.1 20260810",
+  "flags": [
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "sha256": {
+    "research/drem-plus/epoch5/world.cpp": "d9bce4eef1ec02f820043423989480c57ed8324ee0896666bd82ec81f9a352ab",
+    "research/drem-plus/epoch5/bridge.cpp": "38594ee2ca0f0f99b4ba28331db117941528ec7aa7a10139969d9ea49125adb7",
+    "src/core.cpp": "f3a9bad96fb50db232b416d776c73788028390cb80f04278205601d1a76b8063",
+    "include/dre/core.hpp": "b2f49323509e88922cdf4f87c82097d9f22a224a78ea3de42ec09198e89ab320",
+    "research/drem-plus/replay.py": "ca61bb326dad74f7f2e1b90d23b40ba9d719996df2402da92817ee311bcf2596"
+  },
+  "model": "PDPD"
+}
