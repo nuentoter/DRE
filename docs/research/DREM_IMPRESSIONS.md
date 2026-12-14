@@ -104,3 +104,6 @@ The native polynomial advantage reversed on replay while implicit terrain retain
 
 ## 095-P — Cooperation is conditional
 Combining implicit terrain and conditional updates won on one training fixture but failed to generalize. Conditional scans retain the cost of scanning and add branches. The mathematical relationship between optimizations is not necessarily multiplicative; it depends on implementation and workload. Candidate principle 43: compositional economy must be measured jointly, not inferred from isolated gains. Epoch V should select conventional, hybrid or DREM+ modes against strong controls, including the cost of selection itself. No new theorem or formal validation.
+
+## Laptop replay — Mathematical context
+The same native representation changed its performance advantage across hardware and repetitions. Hierarchical identity and certified bounds retained their numerical properties, while implicit terrain and forecasting showed conditional economy. This reinforces discernment: correctness can be invariant under a contract while computational value depends on context. No new mathematical law or formal performance validation follows from replay.
