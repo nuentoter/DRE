@@ -1,0 +1,3 @@
+# DREM+112 freeze
+
+Pilot 712001–2 complete. The best individual block gain among all eight fixtures was −17.57% against the strongest conventional median. No policy is eligible for fitting. Preserve V1024 as the primary fixed mode and keep all controls, estimator parameters and workloads unchanged for first execution of the final families. Aggregate small and large gains vs rebuilding B1024 were 8.024% and 4.056%, vs strongest conventional M −23.640% and −25.171%. The bounded sample reduced mean absolute error to 8 blocks over four traces, compared with 55 for the informed adjacency estimator and 1316 for unscaled run extrapolation. Confirmation on independent address families pending.
