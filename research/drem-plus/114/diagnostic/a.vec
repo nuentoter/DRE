@@ -1,0 +1,2 @@
+observe.cpp:54:27: optimized: loop vectorized using 16 byte vectors and unroll factor 4
+observe.cpp:54:27: optimized: loop vectorized using 16 byte vectors and unroll factor 4

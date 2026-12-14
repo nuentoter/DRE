@@ -1,0 +1,24 @@
+{
+  "stage": "pilot",
+  "flags": [
+    "-std=c++17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "scalar_extra": "-fno-tree-vectorize",
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10 (main, Nov  4 2026, 18:21:50) [GCC 16.2.1 20260810]",
+  "compiler": "g++ (GCC) 16.2.1 20260810",
+  "cpu": "model name\t: Intel(R) Core(TM) i5 CPU       M 520  @ 2.40GHz",
+  "ram": "MemTotal:        7921136 kB",
+  "hashes": {
+    "bench.cpp": "7ad9580121f56825ee348a9b689d8513a37350662488a0d273ff8247cae4fdf1",
+    "observe.cpp": "9951c1145dda0e24dc7f28f8c4647f568626dcde37945dc25554b91a6309f077",
+    "observation.hpp": "96864fdfe5b7b522848c6595a4faff2bf58c939bcb2f9ada892183f016743ad7",
+    "inputs.py": "0ae5915e0bebe062b01715cf41d131ab4c26a1e3b027a7f4055f9a720322669d",
+    "protocol.md": "79741444b8a9d9a9b63cace5abfd5ed924bf0d693a8dd89819c0e76addd2f3a8",
+    "run.py": "9c83a6d3b5cb98c910bc5aeb27a10e532a52aa66b5b832749fc184993f58df8d"
+  }
+}

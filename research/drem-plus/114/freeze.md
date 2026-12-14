@@ -1,0 +1,3 @@
+# DREM+114 freeze
+
+Pilot analysis complete. Neither demand build qualified against its matched conventional controls on both seeds. No policy training. Across individual pilots R saved 0.74–1.25% vs E in the auto build and lost 7.65–8.55% in the scalar build. The aggregated pilot auto time comparison was effectively tied (−0.002%). Keep Ra as primary, all specified contrasts, costs and schedules unchanged before any final release. Separate post-pilot replay of the unchanged 113 full-lane fixtures yielded R vs L savings 7.08–12.51% with GCC defaults and 0.05–1.06% with tree vectorization disabled. This is a build dependency, not identification of a processor mechanism. Diagnostics and historical replays are excluded from the gate.

@@ -1,0 +1,3 @@
+# Exploratory 113 comparison after the 114 pilot
+
+The separated 114 pilot did not reproduce the original magnitude of the R advantage. Check the unchanged 113 translation unit at the exact archived full-occupancy pilot inputs (02,03,06,07) under ordinary GCC -O3 and with tree vectorization disabled across the whole program. Counterbalance build order by fixture. Predeclare R vs L paired median gains within each binary, bootstrap 2000 paired rounds, unmodified original 101 warm rounds, full exact checks, same resource limits. These inputs are exposed. Changing whole-program flags affects more than the mixer. This ablation is supplementary evidence, excluded from the integrated test and from policy training. Do not change the 114 implementation.
