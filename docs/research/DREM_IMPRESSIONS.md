@@ -204,3 +204,15 @@ An unusually busy beginning can justify an investment in a future that never arr
 
 ## Restart 109-P — Similar totals
 The two mixed worlds requested the same number of observations. Their order differed, and the switching penalties were far apart. Their addresses and seeds also differed. To credit order alone we would need a cleaner pair.
+
+## Restart 110-P — What changed when we asked again?
+
+The first pass left a question I could not answer. Was our forecast right because it understood the work, or because it kept saying the same thing? This time the preferred answer did change. The predictor changed its mind too early. That single mistake taught me more about its limits than the earlier string of correct answers.
+
+The opening pair is worth remembering alongside the final pair. The same number of cells of each kind could describe a set of bands or a scattered field. We found a way to tell them apart by inspecting neighbors. Then our selector made its decisions without that information. It would be tempting to call locality the missing ingredient. We have yet to show that paying to measure it changes a useful decision. A distinction can be real and still have little value for a particular observer.
+
+The agents carry the effects of neighbors forward. Our independent arithmetic recovered each requested value. A question about which neighbor mattered most would require a different record. I keep coming back to the gap between preserving an answer and preserving an explanation.
+
+Speculation. When two people describe the same history, one might keep the sequence and another the totals. They may agree on every total and disagree on what was possible along the way. The quiet and busy endings in 104 give us a modest way to study that difference without pretending our simulation explains human judgment.
+
+For now the honest result is a boundary we can observe more reliably than we can predict. I would like the next experiment to ask how much evidence a decision needs, and whether gathering it is worth the delay.

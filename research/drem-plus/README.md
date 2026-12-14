@@ -1,5 +1,6 @@
 # DRE-Math+ evidence index
 
+The [Epoch V restart](restart-v2/README.md) is a separate campaign. The commands and table below describe the preserved first pass.
 Before restarting any iteration, use the [evidence foundation](foundation/README.md) and [Epoch V Phase 0](../../docs/research/DREM_EPOCH_V.md).
 Read [continuity](CONTINUITY.md), [notation](NOTATION.md), [measurement protocol](epoch5/protocol.md), [commands](epoch5/validation.md) and the [scientific journal](../../docs/research/DREM_SCIENTIFIC.md). No formal validation or production promotion.
 

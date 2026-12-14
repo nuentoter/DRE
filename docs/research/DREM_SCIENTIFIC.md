@@ -202,3 +202,18 @@ S0 losses vs strongest conventional were 5.180/0.731/23.499/3.748%. Burst was wo
 
 ## Restart 109-S
 Quadratic sweep and rotating hotspot both favored P0 among conventional controls. S0 vs P0 gains −1.869% [−2.662,−0.869] and −0.049% [−0.994,0.343], p95 ratios 1.072 and 0.964. Neither reaches 10%. Clean W0 lost 9.282% and 35.727%. Full scans with H took 639629/625036 median ns vs H direct 576154/561605. All 18 combinations per fixture verified. Freeze PPPPPDPD, thresholds and independent Python oracle before first release of final inputs.
+
+## Restart 110-S — Frozen test and synthesis
+
+[Final v2 measurements](../../research/drem-plus/restart-v2/110/README.md). Implementation, feature bins, policy PPPPPDPD, reference and thresholds frozen at d0c3ed2. Seeds 521000/521001 first generated afterward. Two new address families with 20650 requests each. Request counts rotate the same schedule used by 109 and the update schedule is shared. This tests address transfer under related demand, leaving independent demand generalization unresolved. Same researcher. Python independently computes every expected answer before native execution. Both paths consume the same event inputs.
+
+|Address family|Control median ns|S0 median ns|Paired median saving and 95% interval|p95 ratio|
+|---|---:|---:|---:|---:|
+|Bit-reversed windows|P0 557285|562556|−1.044% [−1.885,0.881]|0.983|
+|Interleaved lanes|A0 556930|558774|+0.164% [−1.336,0.444]|1.196|
+
+Reject the integrated speed hypothesis again. Neither interval excludes zero. The second p95 regression exceeds 10%. A paired median ratio can differ in sign from the ratio of marginal medians. A and S both used dense there, so the tail difference cannot isolate decision overhead. W0 lost 5.33% and 34.15% relative to staying procedural. Fixed oracle P0 then D0. The oracle chooses one policy across a whole trace and cannot price arbitrary schedules of transitions.
+
+V2 verifier regenerated the inputs and numerical reports for 31008 mode-rounds including cold runs. All 543322686 word comparisons passed, maximum process high water 17680 KiB. Repeated observations are not independent trials. UBSan exercised nine fixtures. [Scope and commands](../../research/drem-plus/restart-v2/README.md). Calibration, locality features for selection, independent replication and a general typed expression system remain open.
+
+Across epochs I and II, spectral compression and shared requests highlighted the costs of discovery and grouping. III separated reversible encoding from economy. IV showed that combining individually useful choices can lose. V now demonstrates that changing arithmetic expense alone can reverse the benefit of construction in the tested model. The first-pass principle register still applies. Strongest new support concerns operation dependence and transformation cost (11,28,34), with counterevidence to reliable general benefit from this implementation of 23 and 31. No support for a novel mathematical law. Retain ordinary controls. A sign change alone does not show that a predictor locates it. See the [revised next question](DREM_NEXT.md#after-the-epoch-v-restart).
