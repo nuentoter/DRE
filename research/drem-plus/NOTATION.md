@@ -17,3 +17,11 @@ For a permutation π of 0 through 16383, define Bπ(i) = floor(π(i)/16). A samp
 Given physical block sequence b and capacity c in {32,128,1024}, the direct-mapped slot is b mod c. Fill on empty or different tag, count replacement only when occupied, then set tag to b. For 0,32,0 at capacity 32 the result is three fills and two replacements, despite two distinct blocks. At 1024 slots the same sequence gives two fills and zero replacements. A fresh cache begins each trace. The inverse mapping can survive only equal generations. Reconstructing a mixed value from the inverse is exact when its tag and generation are valid.
 
 For trace seed s define h(b)=(661b+73s) mod 1024. C estimates coverage as eight times the number of distinct h(b) below 128. Multiplication by 661 is invertible modulo 1024. This prevents collisions within the sample but does not ensure a representative sample of every address family. J estimates the number of runs from 64 sampled transitions. Dividing by four uses the fixture's known four runs per block. Neither is an identity transform. See [native implementation](112/bench.cpp).
+
+## [113](113/protocol.md) — Slot-preserving permutations and valid lanes
+
+Write cell x = 16b + j, 0 ≤ b < 1024 and 0 ≤ j < 16. For generation v in {0,1}, H sends b to (b+37+113v) mod 1024 and j to (j+3+4v) mod 16. Subtract those offsets in the respective rings for the inverse. For example, cell 0 maps to 595 in generation 0. The slot is the translated block modulo 64. Two blocks collide after translation exactly when they collided before, because the same offset cancels in their difference.
+
+For I/J an arbitrary permutation of 64 slots acts on b mod 64. Within each slot independently permute the 16 banks, then independently permute the lanes of each block. Each step is bijective and preserves the block conflict relation. Arbitrary cell shuffles X/Y lack this guarantee. See [generator](113/inputs.py) and [native evaluation](113/bench.cpp).
+
+R keeps a 16-bit mask per logical slot. After a tag change the mask is zero. Testing bit j is meaningful only after matching the tag. A miss computes and stores lane j then sets that bit. A second request for the same lane needs no new mixed value until eviction or a changed generator. Residuals and agent offsets remain separate. This is conventional partial validity, no new identity law.

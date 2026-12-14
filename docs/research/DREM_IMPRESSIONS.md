@@ -234,3 +234,13 @@ There were two different kinds of memory in the experiment. The map could surviv
 We also got better at counting the places visited. That more accurate answer could not distinguish the cheap journey from the expensive one. The temptation now is to invent a cleverer prediction. First I want to know why we are paying to translate addresses when the fastest method can work directly with the names it already has.
 
 Speculation. A person may remember how to find an answer long after the answer has changed. The simulation gives a modest example of that distinction. It says nothing about the mechanism of human memory.
+
+## 113-P — When every answer is eventually needed
+
+I expected a benefit from waiting when only one cell in a group mattered. We calculated one value where the eager path calculated sixteen. What caught my attention was the case where all sixteen mattered. Waiting still helped, even though by the end we had calculated every one of them.
+
+A count of completed calculations leaves out their order and what happens between calculating and using a value. That omission now seems as consequential as the missing intervals between visits in 112. I do not yet know which detail of the implementation explains the timing. The next experiment should keep the question small enough that we can change one detail at a time.
+
+The arithmetic address change also surprised me. On paper we added steps to finding a cell. In this program that path ran a little faster than the simplest logical block path. The result gives me a reason to be careful when I describe one expression as simpler. I can count the symbols on a page much more confidently than I can predict what the machine will do with them.
+
+Speculation. Two explanations can eventually supply the same facts, yet one may be easier to follow because each fact arrives when the reader can use it. That is a question about attention worth keeping separate from what we measured here.
