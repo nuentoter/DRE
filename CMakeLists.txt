@@ -258,3 +258,5 @@ add_executable(dre_hd_fx research/experiments/hd_fx.cpp)
 target_link_libraries(dre_hd_fx PRIVATE dre_core)
 add_test(NAME microscope_hd_adaptive_shading COMMAND dre_hd_fx hd 641 513 3)
 add_test(NAME microscope_fx_specular_lookup COMMAND dre_hd_fx fx 127 73 3)
+
+add_subdirectory(astra)

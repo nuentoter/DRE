@@ -2,6 +2,12 @@
 
 DRE is a CPU-native graphics research platform. Compute what changes. Preserve what remains. Genesis provides a diagnostic framebuffer, and the computational microscope measures small paired experiments before they inform graphics architecture.
 
+## [DRE Astra · Lantern Lane](astra/README.md)
+
+Explore a crowded vertical market with 192 moving pedestrians and a CPU-only renderer. [Build, controls and measurements](astra/README.md)
+
+![Lantern Lane](astra/lantern.png)
+
 ## Build and verify
 
 Requirements are a C++20 compiler (GCC or Clang), CMake, Ninja, and Linux x86-64. The software display uses SDL2.
