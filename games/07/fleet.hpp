@@ -21,9 +21,38 @@ inline constexpr std::array fleet{
             138, 4.7, 2.6, 4.5, 8, 21, .60, 8},
     Vehicle{"Mesa Scout", 1320, .43, 2.045, 1.416, 1.69, 1.68, 31000, 3650, 98,
             4.2, 2.5, 4.2, 8, 24, .71, 7.5}};
+struct Finish {
+  unsigned paint = 0, panels = 0, rims = 0;
+  static constexpr std::array palette{
+      0u, 0x167b79u, 0xe4a032u, 0x963543u, 0x394b86u, 0xe6dfceU, 0x343940u};
+  bool operator==(const Finish &) const = default;
+  bool valid() const {
+    return paint < palette.size() && panels < 3 && rims < 3;
+  }
+  unsigned color(unsigned stock) const {
+    return paint ? palette[paint] : stock;
+  }
+  void select(int key) {
+    switch (key) {
+    case 0:
+      *this = {};
+      break;
+    case 1:
+      paint = (paint + 1) % palette.size();
+      break;
+    case 2:
+      panels = (panels + 1) % 3;
+      break;
+    case 3:
+      rims = (rims + 1) % 3;
+      break;
+    }
+  }
+};
 struct Build {
   unsigned model = 0;
   bool low = false, rearOnly = false, locked = false, shortGears = false;
+  Finish finish{};
   bool operator==(const Build &) const = default;
 };
 } // namespace wheel

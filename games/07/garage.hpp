@@ -21,8 +21,9 @@ struct Garage {
     temp += ".tmp";
     std::ofstream out(temp);
     auto b = car.handling.build;
-    out << "WHEEL2 BF-00" << b.model + 1 << ' ' << b.low << ' ' << b.rearOnly
-        << ' ' << b.locked << ' ' << b.shortGears << ' ' << seed << ' '
+    out << "WHEEL3 BF-00" << b.model + 1 << ' ' << b.low << ' ' << b.rearOnly
+        << ' ' << b.locked << ' ' << b.shortGears << ' ' << b.finish.paint
+        << ' ' << b.finish.panels << ' ' << b.finish.rims << ' ' << seed << ' '
         << int(car.surface) << ' ' << std::setprecision(17) << car.x << ' '
         << car.z << ' ' << car.yaw << '\n';
     out.close();
@@ -41,16 +42,18 @@ struct Garage {
     auto saved = Car::start(Mode::county);
     auto &b = saved.handling.build;
     in >> version >> id;
-    if (version == "WHEEL2") {
+    if (version == "WHEEL2" || version == "WHEEL3") {
       if (id.size() == 6 && id.starts_with("BF-00"))
         b.model = unsigned(id.back() - '1');
       else
         in.setstate(std::ios::failbit);
       in >> b.low >> b.rearOnly >> b.locked >> b.shortGears;
+      if (version == "WHEEL3")
+        in >> b.finish.paint >> b.finish.panels >> b.finish.rims;
     } else if (version != "WHEEL1" || id != "BF-001")
       in.setstate(std::ios::failbit);
     if (!(in >> seed >> surface >> saved.x >> saved.z >> saved.yaw) ||
-        b.model >= fleet.size() ||
+        b.model >= fleet.size() || !b.finish.valid() ||
         (!b.model && (b.low || b.rearOnly || b.locked)) ||
         (surface != 0 && surface != 1) || !inBay(saved) ||
         !std::isfinite(saved.yaw) || !(in >> std::ws).eof())

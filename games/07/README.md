@@ -1,4 +1,4 @@
-# For the Love of the Wheel · Phase 07
+# For the Love of the Wheel · Phase 08
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
@@ -39,6 +39,24 @@ The game opens on an 8,192 m county route with 64 sectors. **W / Up** accelerate
 ![Hatchback approaching the first cone gate](cone-run.png)
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## WHEEL-008 · Birch Falls appearance
+
+![Customized builds of all six vehicles](finish.png)
+
+Stop in the yellow bay in manual county mode. Retrieve a parked vehicle with **E** first. Orbit the chase camera to see the side and hood.
+
+| Key | Action |
+|---|---|
+| 1 | Cycle factory paint, teal, amber, burgundy, blue, ivory and charcoal |
+| 2 | Cycle stock panels, cream stripes and dark hood with side cladding |
+| 3 | Cycle factory, bronze and silver rims |
+| 0 | Restore factory appearance while keeping the current mechanical setup |
+| E | Park and save the current build |
+
+Changing vehicles with **V** starts a stock build. The single garage slot saves the selected appearance in WHEEL3 format. WHEEL1 and WHEEL2 records load with factory finishes.
+
+Run `build/wheel/dre_wheel --finish` for the six-model check or `(cd build/wheel && ./dre_wheel --finish-preview)` to write six PPM files. Each control must change the side view and reset to identical pixels. After 600 matching input ticks, resetting appearance must leave identical car state. The separate garage test reloads a modified pickup and rejects an invalid paint index.
 
 ## WHEEL-007 · Vehicles and reverse
 

@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 07 gearing, fleet, reverse and controls overlay verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 08 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 08 garage appearance verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 09 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 08 starts with reversible paint, panel and wheel choices at Birch Falls. Restore the selected appearance after a restart, then undo it without changing the drivetrain or collision dimensions.
+Phase 09 starts with a county junction, a second driver and a blocked lane. Verify that drivers yield without overlapping, clear the obstruction and resume travel without deadlock.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -103,7 +103,7 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 05 · Streaming ✓ | Turn at speed and revisit an evicted sector with matching road samples, frames and collision. |
 | 06 · Ownership ✓ | Park BF-001, reload in another process and retrieve it once. |
 | 07 · Gearing ✓ | Fit shorter gearing, compare rpm, undo and reload a saved build. |
-| 08 · Appearance | Undo cosmetic changes. |
+| 08 · Appearance ✓ | Save and undo paint, panels and rims independently of gearing. |
 | 09–11 · Work and racing | Clear a blocked junction, pay once for three parcels and verify an optional sprint replay. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
 | 17–20 · County and release | Reconcile a shortage and fleet job, persist a barn find and verify saves and worst routes. |
@@ -119,7 +119,7 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [x] 05 · Open-world streaming — cross a boundary twice at speed and reverse unexpectedly.
 - [x] 06 · Garage and ownership — park, reload and retrieve the same car.
 - [x] 07 · Mechanical customization — measure a gear change and undo it.
-- [ ] 08 · Visual customization — save and restore paint, panels and wheels.
+- [x] 08 · Visual customization — save and restore paint, panels and wheels.
 - [ ] 09 · Traffic and drivers — negotiate a junction and clear a blocked lane.
 - [ ] 10 · Mail and packages — complete the county route and verify single payment.
 - [ ] 11 · Racing and rivals — validate checkpoints, finish order and ghost playback.
@@ -202,3 +202,10 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Local and GitHub DREMBG started at `4f6b778`, main at `d75dfed`. Added a top control guide using Chamber’s bitmap font in `games/07/hud.hpp`. F1 hides the guide while retaining completed SDL frames per second. Unrelated work remains local.
 - Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `(cd build/wheel && ./dre_wheel --hud-preview)` and the [headless sanitizer checks](07/README.md#reproduce-the-checks). Eight Release and seven sanitizer tests passed. Both views preserved depth and pixels below the guide. Inspected the [preview](07/hud.png) with a simulated 50 FPS input.
 - SDL used the dummy driver. Physical monitor refresh was unmeasured. Phase 08 remains next with a garage appearance round-trip.
+
+### 2026-12-19 · Game 07 · Phase 08 verified
+
+- Local and GitHub DREMBG started at `8aeaa2b`. Main remained at `d75dfed`. Updated the garage, fleet, renderer, HUD, tests and notes. Unrelated work remains local.
+- All six models support paint, panels, rim finishes and a stock appearance reset. The WHEEL3 garage record preserves mechanical and cosmetic settings. Both older formats remain readable.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames`, the [appearance previews](07/README.md#wheel-008--birch-falls-appearance), HUD preview and [sanitizer checks](07/README.md#reproduce-the-checks). Nine Release and eight sanitizer tests passed. Inspected the six builds and bay guide. Classic checksum stayed 1174464876.
+- SDL used the dummy display. Physical input remains untested. Vehicle switching still starts stock and only one parked build persists. Next, verify junction traffic and blocked lane recovery.

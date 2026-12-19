@@ -236,6 +236,7 @@ void verifyGarage(bool parking) {
   Garage garage{"wheel-test.sav"};
   auto expected = Car::start(Mode::county, Surface::gravel);
   expected.handling.build = {4, true, true, true, true};
+  expected.handling.build.finish = {2, 1, 2};
   expected.x = -.375;
   expected.z = 2.125;
   expected.yaw = .1;
@@ -257,12 +258,61 @@ void verifyGarage(bool parking) {
     require(garage.retrieve() && !garage.retrieve() &&
                 !garage.load(restored, road),
             "duplicate retrieval");
+    restored.handling.build.finish.select(0);
+    expected.handling.build.finish = {};
+    require(restored == expected, "restoring paint changed mechanical state");
     road.drive(restored, {0, true});
     require(restored.speed > 0, "retrieved car cannot drive");
     std::ofstream(garage.file) << "WHEEL1 BF-001 7 0 0 0 0\n";
     require(garage.load(restored, road) && road.seed == 7 &&
                 restored == Car::start(Mode::county) && garage.retrieve(),
             "legacy save");
+    std::ofstream(garage.file) << "WHEEL2 BF-005 1 1 1 1 42 1 -.375 2.125 .1\n";
+    require(garage.load(restored, road) && restored == expected &&
+                garage.retrieve(),
+            "legacy build");
+    std::ofstream(garage.file)
+        << "WHEEL3 BF-005 1 1 1 1 99 1 2 42 1 -.375 2.125 .1\n";
+    bool rejected = false;
+    try {
+      garage.load(restored, road);
+    } catch (const std::runtime_error &) {
+      rejected = true;
+    }
+    require(rejected && restored == expected, "invalid finish");
+  }
+}
+void verifyFinish(bool preview) {
+  auto road = Road::county(7);
+  Frame f;
+  for (unsigned i = 0; i < fleet.size(); i++) {
+    auto car = Car::start(Mode::county);
+    car.handling.build.model = i;
+    car.handling.build.shortGears = true;
+    auto stock = car;
+    auto draw = [&] { f.draw(car, &road, Camera::chase, {1.18f, -.05f, 3}); };
+    draw();
+    auto original = f.rgb;
+    auto &finish = car.handling.build.finish;
+    for (int key : {1, 2, 3}) {
+      finish.select(key);
+      draw();
+      require(f.rgb != original, "invisible appearance option");
+      finish.select(0);
+      draw();
+      require(car == stock && f.rgb == original, "stock appearance mismatch");
+    }
+    finish = {i + 1, 1 + i % 2, 1 + i % 2};
+    draw();
+    if (preview)
+      f.save("finish-" + std::to_string(i) + ".ppm");
+    for (int t = 0; t < 600; t++) {
+      Input in{t > 450 ? 1 : 0, true};
+      road.drive(car, in);
+      road.drive(stock, in);
+    }
+    finish.select(0);
+    require(car == stock, "appearance changed simulation");
   }
 }
 void verifyFleet(bool previews) {
@@ -587,6 +637,8 @@ void play(bool smoke, unsigned seed) {
             c.handling = {};
             b.model = (selectedBuild.model + 1) % fleet.size();
           }
+          if (Garage::inBay(c) && k >= SDLK_0 && k <= SDLK_3)
+            b.finish.select(k - SDLK_0);
           if (Garage::inBay(c) && k == SDLK_j)
             b.shortGears = !b.shortGears;
           if (b.model) {
@@ -743,6 +795,8 @@ int main(int argc, char **argv) try {
   }
   if (option == "--test-park" || option == "--test-retrieve")
     verifyGarage(option == "--test-park");
+  else if (option == "--finish" || option == "--finish-preview")
+    verifyFinish(option == "--finish-preview");
   else if (option == "--fleet" || option == "--fleet-preview")
     verifyFleet(option == "--fleet-preview");
   else if (option == "--hud" || option == "--hud-preview") {

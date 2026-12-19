@@ -4,7 +4,8 @@
 namespace wheel {
 // Port of Hill demake's native classic_body panels. The enclosed wagons
 // are new designs using the same panel convention.
-template <class Draw> void offroadBody(unsigned model, Draw body) {
+template <class Draw>
+void offroadBody(unsigned model, const Finish &finish, Draw body) {
   const auto &p = fleet[model];
   float w = p.track * .61f, f = p.front, r = -p.rear;
   auto panel = [&](float x0, float x1, float y0, float y1, float z0, float z1,
@@ -14,6 +15,7 @@ template <class Draw> void offroadBody(unsigned model, Draw body) {
   };
   auto paint = std::array{0u,        0x396d77u, 0xb55c36u,
                           0x747d91u, 0xb08c56u, 0x758c64u}[model];
+  paint = finish.color(paint);
   panel(-w, w, .64, 1.07, r, f, paint);
   panel(-.6, .6, .48, .65, r + .25, f - .25, 0x303438);
   if (model == 4) {

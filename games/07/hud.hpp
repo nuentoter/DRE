@@ -68,7 +68,10 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
   text(144, 21,
        county ? "R reset  T tour  U turn  N road  L cones  G surface"
               : "R reset  T demo  L county  N road  G surface");
-  text(144, 31, "SPACE brake DOWN rev  B test P tape  F1 hide ESC quit");
+  text(144, 31,
+       bay && stopped
+           ? "1 paint  2 panels  3 rims  0 stock look  F1 hide"
+           : "SPACE brake DOWN rev  B test P tape  F1 hide ESC quit");
   if (bay)
     text(144, 41, stopped ? "V car  J gears  E park" : "E park");
   if (drive)

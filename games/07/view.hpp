@@ -147,6 +147,7 @@ struct Frame {
       };
       // Rotate tyre and hub together about each front kingpin.
       const auto &spec = car.handling.spec();
+      const auto &finish = car.handling.build.finish;
       auto wheel = [&](int side, float axle, bool hub) {
         float angle = axle > 0 ? car.handling.wheelAngle(side) : 0;
         float sn = std::sin(angle), cs = std::cos(angle);
@@ -172,9 +173,14 @@ struct Frame {
             float out = side * (car.handling.build.model ? .182f : .135f);
             if (hub) {
               auto centre = point(out * 1.02f, 0, 0);
-              local.face(centre, point(out * 1.02f, a, .55),
-                         point(out * 1.02f, b, .55), centre,
-                         ink(j % 2 ? 0x595856 : 0xb4ae9f));
+              float size = finish.rims == 1   ? .68f
+                           : finish.rims == 2 ? .61f
+                                              : .55f;
+              Pixel metal = finish.rims == 1   ? (j % 3 ? 0x392d25 : 0xffb44a)
+                            : finish.rims == 2 ? (j % 2 ? 0xc8d0d4 : 0xfff9e8)
+                                               : (j % 2 ? 0x595856 : 0xb4ae9f);
+              local.face(centre, point(out * 1.02f, a, size),
+                         point(out * 1.02f, b, size), centre, ink(metal));
             } else {
               auto centre = point(out, 0, 0);
               local.face(centre, point(out, a, 1), point(out, b, 1), centre,
@@ -190,7 +196,7 @@ struct Frame {
                     hub ? .18f : .34f, hub ? 0x827d72u : 0x17171bu});
       };
       if (car.handling.build.model) {
-        offroadBody(car.handling.build.model, body);
+        offroadBody(car.handling.build.model, finish, body);
         for (int side : {-1, 1})
           for (int end : {-1, 1})
             for (bool hub : {false, true})
@@ -199,12 +205,12 @@ struct Frame {
         for (int side : {-1, 1}) {
           for (float axle : {-1.225f, 1.225f})
             wheel(side, axle, false);
-          body(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
+          body(side * .88, 1, -.2, .09, .055, .12, finish.color(0xbd4325));
         }
-        body(0, .61, 0, .85, .29, 1.9, 0xb74224);
-        body(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
+        body(0, .61, 0, .85, .29, 1.9, finish.color(0xb74224));
+        body(0, 1.09, -.21, .77, .26, 1.38, finish.color(0xd75a32));
         body(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
-        body(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
+        body(0, 1.38, -.23, .76, .058, 1.32, finish.color(0xd15426));
         // Retain the original fixed-view mesh for the Phase 01 control.
         if (car.mode != Mode::control || look.yaw != 0 || !standard) {
           // The orbit exposes both doors and the front of the car.
@@ -227,6 +233,29 @@ struct Frame {
         body(0, .62, -1.91, .21, .075, .016, 0xf3d796);
         for (int side : {-1, 1})
           body(side * .63, .739, -1.91, .18, .074, .018, 0xff3924);
+      }
+      // Paint and bolt-on panels follow body pitch and roll, never the tyres.
+      if (finish.panels) {
+        bool truck = car.handling.build.model != 0;
+        float width = truck ? spec.track * .61f : .85f;
+        float hood = truck ? 1.07f : .9f;
+        float start =
+            truck ? (car.handling.build.model == 5 ? .4f : 1.f) : 1.2f;
+        float length = spec.front - start;
+        for (int side : {-1, 1}) {
+          if (finish.panels == 1) {
+            body(side * .22f, hood + .009f, start + length * .5f, .105f, .009f,
+                 length * .49f, 0xffedc3);
+            body(side * (width + .008f), truck ? .96f : .71f, 0, .009f, .044f,
+                 spec.base * .46f, 0xffedc3);
+          } else {
+            body(side * (width + .013f), truck ? .79f : .52f, 0, .023f, .118f,
+                 spec.base * .5f - .51f, 0x272e32);
+          }
+        }
+        if (finish.panels == 2)
+          body(0, hood + .018f, start + length * .5f, width * .82f, .018f,
+               length * .46f, 0x30383e);
       }
     }
     auto rect = [&](int left, int top, int width, int height, Pixel ink) {
