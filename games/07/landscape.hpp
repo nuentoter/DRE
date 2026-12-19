@@ -1,6 +1,6 @@
 #pragma once
 #include "contact.hpp"
-#include "road.hpp"
+#include "mail.hpp"
 #include "solids.hpp"
 namespace wheel {
 inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
@@ -89,6 +89,13 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
       if (index >= -2 && index <= 3)
         row.terrain[3] = row.terrain[4] = 0;
     };
+    // A level verge for the delivery buildings and their foundations.
+    for (auto stop : addresses) {
+      if (std::abs(z - stop.metre) <= 8)
+        a.terrain[3] = a.y;
+      if (std::abs(z + Road::spacing - stop.metre) <= 8)
+        b.terrain[3] = b.y;
+    }
     level(a, i);
     level(b, i + 1);
     bool crossing = i >= 46 && i < 50;
@@ -106,6 +113,35 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         strip(side * 2.5f, side * 2.62f, .02f, 0xffcb57);
     } else if (!gravel && i % 4 == 0)
       strip(-.074f, .074f, .014f, 0xf5cf73);
+    for (auto stop : addresses) {
+      if (z >= stop.metre - 6 && z < stop.metre + 6) {
+        strip(4.31f, 4.58f, .024f, 0xffbd46);
+        if (z == stop.metre - 6 || z == stop.metre + 4)
+          strip(-4.58f, 4.58f, .025f, 0x8c7446);
+      }
+      if (z != stop.metre)
+        continue;
+      // Street-facing porch, parcel locker and projecting envelope sign.
+      float x = a.x + 10.8f, y = a.y;
+      box(x, y + 1.52f, z, 2.65f, 1.82f, 3.75f, stop.paint);
+      box(x, y + 3.48f, z, 2.96f, .19f, 4.08f, 0x28353b);
+      box(x - 2.68f, y + 1.12f, z, .06f, 1.12f, .62f, 0x263942);
+      for (int side : {-1, 1}) {
+        box(x - 2.7f, y + 1.65f, z + side * 2.2f, .065f, .64f, 1, 0xffdc8a);
+        box(x - 2.8f, y + 1.65f, z + side * 2.2f, .075f, .65f, .04f, 0x394850);
+        box(x - 3.47f, y + 1.22f, z + side * 3.26f, .075f, 1.22f, .075f,
+            0x353938);
+      }
+      box(x - 3.15f, y + 2.55f, z, .69f, .13f, 3.48f, 0xe3be78);
+      box(x - 3.25f, y + .78f, z - 1.47f, .34f, .78f, .46f, 0xffae38);
+      box(x - 3.61f, y + 1.15f, z - 1.47f, .04f, .07f, .37f, 0x272c33);
+      box(x - 2.2f, y + 2.13f, z - 3.81f, 1.12f, .82f, .1f, 0x263f4d);
+      box(x - 2.2f, y + 2.13f, z - 3.93f, .91f, .60f, .035f, 0xffebbd);
+      for (int side : {-1, 1})
+        for (int j = 0; j < 10; j++)
+          box(x - 2.2f + side * j * .09f, y + 2.04f + j * .061f, z - 3.98f,
+              .055f, .063f, .02f, 0x24434a);
+    }
     if (i == 3 || i == road.total * Road::steps)
       for (int k = 0; k < 20; k++)
         strip(-5 + k * .5f, -4.5f + k * .5f, .025f,
@@ -146,7 +182,11 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         box(marker(a.x, z, side).x, a.y + .43f, z, .085f, .45f, .09f, 0xe9dfc8);
         solidBox(marker(a.x, z, side), a.y + .72f, .10f, 0xbd481e);
       }
-      if (i % 2 == 0 && std::abs(i - 48) > 3 &&
+      bool porch = false;
+      if (side > 0)
+        for (auto stop : addresses)
+          porch |= std::abs(z - stop.metre) <= 8;
+      if (!porch && i % 2 == 0 && std::abs(i - 48) > 3 &&
           !(side == 1 && std::abs(i) < 5)) {
         auto n = noise(road.seed, i, side + 35);
         if (n % 5)

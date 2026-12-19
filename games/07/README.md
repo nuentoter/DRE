@@ -1,4 +1,4 @@
-# For the Love of the Wheel · Phase 09
+# For the Love of the Wheel · Phase 10
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
@@ -11,6 +11,8 @@
 Orbit with the mouse, zoom with the wheel and middle-click to reset the view. **V** cycles stock vehicles, **1–3** change appearance, **0** restores the factory look and **J** changes gearing. The five trail vehicles also offer **H**, **F** and **X** for range, drive and axle locks.
 
 **E** parks and saves the current vehicle. Quit with **Esc** to keep it parked. When parked, press **E** to retrieve it before editing or leaving. Entering the garage alone does not save. Retrieval consumes the single parking record.
+
+**Press M in the garage to take the mail route.** Press Enter and drive yourself, or press T after leaving to start an automated run. Brake to a stop inside each marked delivery zone, then press E to hand over a parcel. The tour driver waits for E at each address.
 
 **F1** toggles the top control guide in both views. The FPS counter stays visible and updates every half-second using completed SDL window updates. Garage and drivetrain hints appear when available. MMB means middle mouse button.
 
@@ -49,6 +51,22 @@ The game opens on an 8,192 m county route with 64 sectors. **W / Up** accelerate
 ![Hatchback approaching the first cone gate](cone-run.png)
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## WHEEL-010 · Birch Falls mail
+
+![Approaching Pine Lodge with the delivery guide](mail.png)
+
+| Stop | County distance |
+|---|---|
+| Pine Lodge | 160 m |
+| Mill Depot | 320 m |
+| Ridge Farm | 544 m |
+
+Follow the lower HUD and look for the envelope sign on the right. Stop within six metres of the target along the road. If you overshoot, use U to turn around or reverse. The illustrated FPS field is blank until the first timed window in live play.
+
+The first contract pays **$150 once** after the third stop. The one-time award is derived from the completed route. There is no shop or spending system yet. The route belongs to the player across seeds and vehicles. Pickup and each handoff replace `bf-mail-01.sav` in SDL’s DRE/Wheel directory. Parking and retrieving the car leave that record untouched. Restarting restores the next address, without saving the car’s in-flight position.
+
+Run `build/wheel/dre_wheel --mail` to drive the six stock vehicles on pavement and gravel across seeds 0–11. The route fixture checks ordered delivery, stopped handoffs and payment timing. The garage restart test resumes after the first stop in a second process, completes the route, revisits addresses and reloads a parked vehicle. Recreate the screenshot with `(cd build/wheel && ./dre_wheel --mail-preview)`.
 
 ## WHEEL-009 · Crossing traffic
 

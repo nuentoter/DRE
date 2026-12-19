@@ -149,6 +149,9 @@ struct Handling {
     if (build.model && speed != 0) {
       double uphill = 9.81 * grade / std::sqrt(1 + grade * grade);
       speed -= uphill / hz;
+      // Hold a hill start until the driven axles have taken up the load.
+      if (powering && before == 0 && (reversing ? speed > 0 : speed < 0))
+        speed = 0;
       if (!powering && before * speed <= 0)
         speed = 0;
     }

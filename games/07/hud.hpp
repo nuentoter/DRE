@@ -1,6 +1,6 @@
 #pragma once
 #include "../../src/chamber/bitmap_font.hpp"
-#include "garage.hpp"
+#include "mail.hpp"
 #include "view.hpp"
 #include <chrono>
 #include <string_view>
@@ -23,7 +23,8 @@ struct FrameRate {
 
 // Uppercase marks keys in the layout. All labels use Chamber's 5x7 face.
 inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
-                bool hints, int fps, bool workshop = false) {
+                bool hints, int fps, bool workshop = false,
+                const Mail &mail = {}) {
   auto text = [&](int x, int y, std::string_view line, Pixel color = 0) {
     for (char c : line) {
       if (x + 5 > Frame::w)
@@ -60,6 +61,8 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
     text(12, 7, "BIRCH FALLS   /   GARAGE");
     text(12, 21, car.handling.spec().name, 0xfff1f5f8);
     text(192, 21, b.shortGears ? "SHORT GEARS" : "STANDARD GEARS", 0xffa4bccb);
+    if (!parked)
+      text(176, 7, mail.status(car));
     text(358, 7, parked ? "PARKED" : "IN SERVICE", 0xff64dfb7);
     text(358, 21, std::to_string(int(car.handling.spec().mass)) + " kg",
          0xfff1f5f8);
@@ -83,6 +86,11 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
     return;
   }
   bool county = car.mode == Mode::county;
+  if (county && mail.delivered >= 0) {
+    for (int y = 246; y < 262; y++)
+      std::fill_n(frame.rgb.begin() + y * Frame::w + 12, 286, 0xff12212b);
+    text(19, 251, "MAIL  " + mail.status(car));
+  }
   bool stopped = county && !demo && car.speed == 0;
   bool bay = Garage::inBay(car);
   bool drive = stopped && car.handling.build.model;

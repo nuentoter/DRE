@@ -1,6 +1,6 @@
 # DRE Seven
 
-Seven games selected for the Differential Reality Engine, in planning order. Each linked file is the continuing design and work record for one game. Game 07 has a verified Phase 09 build on DREMBG. Game 02 has a local traversal prototype. The other five are design plans. The numbers express order, not build dependencies. The user can continue any title by number.
+Seven games selected for the Differential Reality Engine, in planning order. Each linked file is the continuing design and work record for one game. Game 07 has a verified Phase 10 build on DREMBG. Game 02 has a local traversal prototype. The other five are design plans. The numbers express order, not build dependencies. The user can continue any title by number.
 
 | Game | Design and session notes | Genre | First demonstration |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Each title above opens its continuing note. The development map in each note con
 | [04](04-the-infinite-cathedral.md#development-map) | Design | Invertible nave crossings |
 | [05](05-the-last-frontier.md#development-map) | Design | Braking and docking ledger |
 | [06](06-as-above-so-below.md#development-map) | Design | Two harvest histories |
-| [07](07-for-the-love-of-the-wheel.md#development-map) | Phase 09 junction and drive-in garage | Complete a parcel route and verify single payment |
+| [07](07-for-the-love-of-the-wheel.md#development-map) | Phase 10 parcel route | Verify sprint checkpoints, finish order and ghost playback |
 
 [Play Game 07 and reproduce its tests](07/README.md)
 

@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 09 crossing traffic and drive-in garage verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 10 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 10 three-stop mail route verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 11 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 10 begins with a three-stop parcel contract. Pick up a load at Birch Falls, record each completed address and pay once. Verify that reentering a drop-off or loading the garage record cannot duplicate payment.
+Phase 11 begins with an optional timed sprint on the county road. Validate checkpoint order, reject skipped gates, record a finish time and replay a ghost against a second run. Confirm finish order and preserve delivery progress.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -105,7 +105,8 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 07 · Gearing ✓ | Fit shorter gearing, compare rpm, undo and reload a saved build. |
 | 08 · Appearance ✓ | Save and undo paint, panels and rims independently of gearing. |
 | 09 · Traffic ✓ | Yield at a junction and resume after the van clears. |
-| 10–11 · Work and racing | Pay once for three parcels and verify an optional sprint replay. |
+| 10 · Mail ✓ | Deliver three parcels, resume after restart and pay once. |
+| 11 · Racing | Validate sprint checkpoints, finish order and ghost playback. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
 | 17–20 · County and release | Reconcile a shortage and fleet job, persist a barn find and verify saves and worst routes. |
 
@@ -122,7 +123,7 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [x] 07 · Mechanical customization — measure a gear change and undo it.
 - [x] 08 · Visual customization — save and restore paint, panels and wheels.
 - [x] 09 · Traffic and drivers — negotiate a junction and clear a blocked lane.
-- [ ] 10 · Mail and packages — complete the county route and verify single payment.
+- [x] 10 · Mail and packages — complete the county route and verify single payment.
 - [ ] 11 · Racing and rivals — validate checkpoints, finish order and ghost playback.
 - [ ] 12 · Cargo and trailers — compare loaded braking, reversing and unhitching.
 - [ ] 13 · Off-road and recovery — get stuck, anchor a winch and recover.
@@ -225,3 +226,11 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, the [workshop and junction previews](07/README.md#wheel-009--crossing-traffic) and [headless sanitizer commands](07/README.md#reproduce-the-checks). Twelve Release and eleven sanitizer tests passed. All six vehicles entered and exited. Twelve seeds cleared the blocked lane.
 - Ran `timeout 25 xvfb-run -a bash /tmp/wheel-drivein-smoke.sh` with temporary XDG data and xdotool. Held W, selected V, 1, J and E, quit and relaunched, then used E and Enter. Verified the parked Alder Wagon and its short gears survived and retrieval removed the record. The local smoke script is outside the repository.
 - Only the main road is player-drivable at the crossing. Traffic uses one local driver. Next, verify a three-stop parcel route and one payment.
+
+### 2026-12-19 · Game 07 · Phase 10 verified
+
+- Local and GitHub DREMBG started at `8334e68`, main at `d75dfed`. Updated Game 07 and the index. Unrelated work remains local.
+- [Birch Falls mail](07/README.md#wheel-010--birch-falls-mail) offers a single $150 route with three ordered addresses and an independent progress record. Loading, stopping, handoff, tour braking and completion are playable. Payout derives from the third delivery. No spending or repeat jobs yet.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames`, `(cd build/wheel && ./dre_wheel --mail-preview && ./dre_wheel --workshop-preview)` and the [headless sanitizer build](07/README.md#reproduce-the-checks). All 13 Release tests passed. Two combined sanitizer runs terminated with status 143. All 12 passed using the same sanitizer CTest command separately with `-R '^mail_route$'`, `-R '^road_seams$'` and `-E 'mail_route|road_seams'`. Classic checksum stayed 1174464876.
+- Initial fleet coverage found hill-start rollback in 52 of 144 automated runs. Holding the brakes during axle take-up fixed the full matrix of six vehicles, twelve seeds and two surfaces. Ran `timeout 150 xvfb-run -a bash /tmp/wheel-mail-smoke.sh` with temporary XDG data and simulated W, M, Enter, T and E. The ledger advanced through all three stops and remained complete after restarting and pressing M. The smoke script stays local.
+- Next, verify sprint gates, finish order and a replay ghost without affecting mail progress.

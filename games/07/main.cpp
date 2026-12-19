@@ -188,13 +188,14 @@ void verifyStream() {
             << " loads=" << stream.loads << " evictions=" << stream.evictions
             << "\n";
 }
-void showGarage(Frame &frame, const Car &car, Look look, bool parked) {
+void showGarage(Frame &frame, const Car &car, Look look, bool parked,
+                const Mail &mail = {}) {
   auto model = car;
   model.x = model.z = model.yaw = 0;
   look.pitch = std::clamp(look.pitch, -.38f, .12f);
   look.zoom = std::clamp(look.zoom, -3.f, 3.f);
   frame.draw(model, nullptr, Camera::chase, look, true);
-  hud(frame, car, parked, false, true, 0, true);
+  hud(frame, car, parked, false, true, 0, true, mail);
 }
 void verifyWorkshop(bool preview) {
   Frame f;
@@ -269,6 +270,86 @@ void verifyTraffic(bool preview) {
     require(road.traffic.committed && road.traffic.offset < 6,
             "driver did not resume");
   }
+}
+void verifyMail(bool preview) {
+  for (unsigned model = 0; model < fleet.size(); model++)
+    for (unsigned seed = 0; seed < 12; seed++)
+      for (auto surface : {Surface::pavement, Surface::gravel}) {
+        Road road = Road::county(seed);
+        auto c = Car::start(Mode::county, surface);
+        c.handling.build.model = model;
+        Mail mail;
+        require(!mail.interact(c), "pickup outside workshop");
+        c.x = 10;
+        c.z = 1;
+        require(Garage::enter(c) && mail.interact(c) && !mail.interact(c),
+                "pickup");
+        Garage::leave(c);
+        bool pictured = false;
+        for (int tick = 0; tick < 18000 && mail.active(); tick++) {
+          road.animate(c);
+          road.drive(c, mail.tour(road, c));
+          if (preview && model == 0 && seed == 7 &&
+              surface == Surface::pavement && !pictured && c.z >= 144) {
+            Frame f;
+            f.draw(c, &road);
+            hud(f, c, false, true, true, 0, false, mail);
+            f.save("mail.ppm");
+            pictured = true;
+          }
+          if (mail.ready(c)) {
+            int before = mail.delivered;
+            auto rolling = c;
+            rolling.speed = .1;
+            require(!mail.interact(rolling) && mail.interact(c) &&
+                        !mail.interact(c),
+                    "delivery gate");
+            require(mail.delivered == before + 1 &&
+                        mail.cash() == (before == 2 ? Mail::reward : 0),
+                    "payment timing");
+          }
+        }
+        require(mail.cash() == Mail::reward, "incomplete mail route");
+      }
+}
+void verifyMailSave(bool resume) {
+  MailFile ledger{"mail-test.sav"};
+  Garage garage{"mail-car.sav"};
+  auto mail = ledger.load();
+  auto c = Car::start(Mode::county);
+  auto road = Road::county(7);
+  c.x = 10;
+  c.z = 1;
+  Garage::enter(c);
+  if (!resume) {
+    require(ledger.interact(mail, c) && garage.park(c, 7), "mail pickup save");
+    Garage::leave(c);
+    c.z = addresses[0].metre;
+    require(ledger.interact(mail, c), "first stop save");
+    return;
+  }
+  require(mail.delivered == 1 && mail.cash() == 0 && garage.load(c, road),
+          "resume mail");
+  require(!ledger.interact(mail, c) && garage.retrieve(),
+          "reload duplicate pickup");
+  Garage::leave(c);
+  for (auto stop : addresses) {
+    c.z = stop.metre;
+    require(ledger.interact(mail, c) == (stop.metre != addresses[0].metre),
+            "stop order");
+  }
+  mail = ledger.load();
+  for (auto stop : addresses) {
+    c.z = stop.metre;
+    require(!ledger.interact(mail, c) && mail.cash() == Mail::reward,
+            "duplicate payment");
+  }
+  c.x = 10;
+  c.z = 1;
+  Garage::enter(c);
+  require(garage.park(c, 7) && garage.load(c, road) && garage.retrieve() &&
+              !ledger.interact(mail, c) && ledger.load().cash() == Mail::reward,
+          "garage reset earnings");
 }
 void verifyCollisions() {
   Road road = Road::county(7);
@@ -707,13 +788,17 @@ void play(bool smoke, unsigned seed) {
   Road road = Road::county(seed);
   Car c = Car::start(Mode::county);
   Garage garage;
+  MailFile ledger;
+  Mail mail;
   bool parked = false;
   if (!smoke) {
     auto dir = SDL_GetPrefPath("DRE", "Wheel");
     if (!dir)
       throw std::runtime_error(SDL_GetError());
     garage.file = std::filesystem::path(dir) / "birch-falls.sav";
+    ledger.file = std::filesystem::path(dir) / "bf-mail-01.sav";
     SDL_free(dir);
+    mail = ledger.load();
     parked = garage.load(c, road);
   }
   bool workshop = parked && Garage::inside(c);
@@ -782,6 +867,11 @@ void play(bool smoke, unsigned seed) {
           toggle(camera);
         if (k == SDLK_ESCAPE)
           run = false;
+        if (!smoke && !parked &&
+            ((workshop && k == SDLK_m) || (!workshop && k == SDLK_e))) {
+          ledger.interact(mail, c);
+          continue;
+        }
         if (k == SDLK_e && !smoke) {
           if (parked) {
             require(garage.retrieve(), "garage record missing");
@@ -880,7 +970,7 @@ void play(bool smoke, unsigned seed) {
             }
           } else if (c.mode == Mode::county) {
             road.animate(c);
-            road.drive(c, demo ? road.pilot(c) : manual);
+            road.drive(c, demo ? mail.tour(road, c) : manual);
             if (!demo && Garage::enter(c))
               workshop = true;
           } else if (demo)
@@ -943,10 +1033,10 @@ void play(bool smoke, unsigned seed) {
                "   " + std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
     if (workshop)
-      showGarage(f, c, display, parked);
+      showGarage(f, c, display, parked, mail);
     else {
       f.draw(c, &road, camera, views[static_cast<size_t>(camera)]);
-      hud(f, c, parked, demo, hints, rate.fps);
+      hud(f, c, parked, demo, hints, rate.fps, false, mail);
     }
     auto dst = SDL_GetWindowSurface(win);
     if (!dst || SDL_BlitScaled(src, nullptr, dst, nullptr) ||
@@ -982,6 +1072,10 @@ int main(int argc, char **argv) try {
   }
   if (option == "--test-park" || option == "--test-retrieve")
     verifyGarage(option == "--test-park");
+  else if (option == "--test-pickup" || option == "--test-resume")
+    verifyMailSave(option == "--test-resume");
+  else if (option == "--mail" || option == "--mail-preview")
+    verifyMail(option == "--mail-preview");
   else if (option == "--finish" || option == "--finish-preview")
     verifyFinish(option == "--finish-preview");
   else if (option == "--fleet" || option == "--fleet-preview")
