@@ -24,7 +24,7 @@ constexpr Input tape(int tick) {
   return {0, false, tick >= 760};
 }
 enum class Result { running, missed, finished };
-enum class Mode { slalom, control, braking };
+enum class Mode { slalom, control, braking, county };
 struct Car {
   Surface surface = Surface::pavement;
   Mode mode = Mode::slalom;
@@ -63,7 +63,7 @@ struct Car {
     double s = std::sin(yaw), c = std::cos(yaw);
     x += ds * s;
     z += ds * c;
-    if (mode == Mode::braking)
+    if (mode == Mode::braking || mode == Mode::county)
       return;
     if (std::abs(x) + halfWidth * std::abs(c) + halfLength * std::abs(s) > 7 ||
         z < -4 || z > 70)

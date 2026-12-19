@@ -1,5 +1,5 @@
 #pragma once
-#include "lane.hpp"
+#include "landscape.hpp"
 #include "solids.hpp"
 #include <fstream>
 #include <stdexcept>
@@ -9,7 +9,7 @@ struct Frame {
   static constexpr int w = 480, h = 270;
   std::vector<Pixel> rgb = std::vector<Pixel>(w * h);
   std::vector<float> depth = std::vector<float>(w * h);
-  void draw(Car car) {
+  void draw(Car car, const Road *road = nullptr) {
     std::fill(depth.begin(), depth.end(), 10000);
     for (int j = 0; j < h; j++)
       std::fill_n(rgb.begin() + j * w, w, astra::light(0x779eb2, j / 2));
@@ -20,51 +20,57 @@ struct Frame {
                   nullptr, 1.65f, -.27f, std::sqrt(1 - .27f * .27f)};
     auto box = [&](float a, float b, float c, float rx, float ry, float rz,
                    Pixel ink) { v.draw({a - x, b, c - z, rx, ry, rz, ink}); };
-    box(0, -.18, 35, 180, .14, 180, 0x788254);
-    bool gravel = car.surface == Surface::gravel;
-    box(0, -.05, 35, 7, .05, 49, gravel ? 0x96795b : 0x484d51);
-    if (gravel)
-      for (int i = 0; i < 240; i++) {
-        box((i * 47 % 127 - 63) * .1f, .004f, (i * 239 % 750) * .1f, .07f,
-            .004f, .12f, i % 2 ? 0x80644d : 0xb09373);
-      }
-    if (car.mode == Mode::braking)
-      for (int j = 0; j <= 20; j++)
-        for (int side : {-1, 1})
-          box(side * 2, .015, j, j % 5 ? .35f : 1.f, .012f, .05f, 0xffedcc);
-    box(0, .005, 66, 6.8, .005, 4, 0x357c6e);
-    for (int i = 0; i < 28; i++)
-      for (int j = 0; j < 2; j++)
-        box(-6.75f + i * .5f, .018, 62 + j * .5f, .25, .008, .25,
-            (i + j) % 2 ? 0xe5dec8 : 0x212327);
-    for (int side : {-1, 1}) {
-      box(side * 6.6f, .01, 35, .07, .01, 49, 0xefe4be);
-      box(side * 7.8f, .64, 35, .1, .15, 47, 0xc4c2b4);
-      for (int i = -2; i <= 20; i++) {
-        box(side * 7.8f, .33, i * 4, .09, .33, .09, 0x625441);
-        box(side * 6.9f, .025, i * 4, .14, .025, 2,
-            i % 2 ? 0xd45238 : 0xf4e3c9);
-      }
-      for (int i = 0; i < 60; i++) {
-        float a = side * (12 + (i * 23 % 39)), c = i * 2 - 16,
-              b = 3 + (i * 7 % 5);
-        box(a, b * .5, c, .27, b * .5, .27, 0x5e4438);
-        for (int k = 0; k < 3; k++)
-          box(a, b * .6 + k * 1.6, c, 1.85 - k * .48, 1, 1.85 - k * .48,
-              astra::light(0x254d43, (i % 5) * 6 + k * 5));
-      }
-      for (int i = 0; i < 8; i++)
-        box(side * (6 + i * 13), 0, 116, 10, 8 + (i * 19) % 17, 10, 0x788b87);
-    }
-    if (car.mode != Mode::braking)
-      for (auto g : gates)
-        for (int side : {-1, 1}) {
-          float a = g.x + side * opening;
-          box(a, .04, g.z, .23, .04, .23, 0x27272b);
-          for (int i = 0; i < 5; i++)
-            box(a, .14 + i * .13, g.z, .17 - i * .027, .066, .17 - i * .027,
-                i % 2 ? 0xffeed1 : 0xff6415);
+    if (car.mode == Mode::county) {
+      if (!road)
+        throw std::logic_error("missing county road");
+      landscape(v, *road, car, x, z);
+    } else {
+      box(0, -.18, 35, 180, .14, 180, 0x788254);
+      bool gravel = car.surface == Surface::gravel;
+      box(0, -.05, 35, 7, .05, 49, gravel ? 0x96795b : 0x484d51);
+      if (gravel)
+        for (int i = 0; i < 240; i++) {
+          box((i * 47 % 127 - 63) * .1f, .004f, (i * 239 % 750) * .1f, .07f,
+              .004f, .12f, i % 2 ? 0x80644d : 0xb09373);
         }
+      if (car.mode == Mode::braking)
+        for (int j = 0; j <= 20; j++)
+          for (int side : {-1, 1})
+            box(side * 2, .015, j, j % 5 ? .35f : 1.f, .012f, .05f, 0xffedcc);
+      box(0, .005, 66, 6.8, .005, 4, 0x357c6e);
+      for (int i = 0; i < 28; i++)
+        for (int j = 0; j < 2; j++)
+          box(-6.75f + i * .5f, .018, 62 + j * .5f, .25, .008, .25,
+              (i + j) % 2 ? 0xe5dec8 : 0x212327);
+      for (int side : {-1, 1}) {
+        box(side * 6.6f, .01, 35, .07, .01, 49, 0xefe4be);
+        box(side * 7.8f, .64, 35, .1, .15, 47, 0xc4c2b4);
+        for (int i = -2; i <= 20; i++) {
+          box(side * 7.8f, .33, i * 4, .09, .33, .09, 0x625441);
+          box(side * 6.9f, .025, i * 4, .14, .025, 2,
+              i % 2 ? 0xd45238 : 0xf4e3c9);
+        }
+        for (int i = 0; i < 60; i++) {
+          float a = side * (12 + (i * 23 % 39)), c = i * 2 - 16,
+                b = 3 + (i * 7 % 5);
+          box(a, b * .5, c, .27, b * .5, .27, 0x5e4438);
+          for (int k = 0; k < 3; k++)
+            box(a, b * .6 + k * 1.6, c, 1.85 - k * .48, 1, 1.85 - k * .48,
+                astra::light(0x254d43, (i % 5) * 6 + k * 5));
+        }
+        for (int i = 0; i < 8; i++)
+          box(side * (6 + i * 13), 0, 116, 10, 8 + (i * 19) % 17, 10, 0x788b87);
+      }
+      if (car.mode != Mode::braking)
+        for (auto g : gates)
+          for (int side : {-1, 1}) {
+            float a = g.x + side * opening;
+            box(a, .04, g.z, .23, .04, .23, 0x27272b);
+            for (int i = 0; i < 5; i++)
+              box(a, .14 + i * .13, g.z, .17 - i * .027, .066, .17 - i * .027,
+                  i % 2 ? 0xffeed1 : 0xff6415);
+          }
+    }
     // Car axes coincide with the follow camera. Keep geometry in local space.
     v.sn = 0;
     v.cs = 1;
@@ -123,7 +129,7 @@ struct Frame {
         std::fill_n(rgb.begin() + w * j + left, width, 0xff000000u | ink);
     };
     rect(12, 12, 120, 20, 0x172530);
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < (car.mode == Mode::county ? 3 : 4); i++)
       rect(18 + i * 13, 18, 10, 8, i < car.passed ? 0x66e7af : 0x596472);
     rect(76, 18, int(car.speed * (car.mode == Mode::control ? 2.8 : 2)), 8,
          0xffb343);

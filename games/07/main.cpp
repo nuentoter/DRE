@@ -1,7 +1,9 @@
 #include "view.hpp"
+#include <charconv>
 #include <chrono>
 #include <iostream>
 #include <string>
+#include <string_view>
 #ifdef WHEEL_DISPLAY
 #include <SDL.h>
 #endif
@@ -10,6 +12,55 @@ using Timer = std::chrono::steady_clock;
 void require(bool condition, const char *message) {
   if (!condition)
     throw std::runtime_error(message);
+}
+void verifyRoad() {
+  Frame frame;
+  for (unsigned seed = 0; seed < 200; seed++) {
+    Road road(seed);
+    std::array<Road::Sector, Road::count> reversed;
+    for (int i = Road::count - 1; i >= 0; i--)
+      reversed[i] = Road::generate(seed, i);
+    require(reversed == road.sectors, "order-dependent road");
+    for (int i = 1; i < Road::count; i++) {
+      const auto &before = road.sectors[i - 1], &after = road.sectors[i];
+      require(before.back() == after.front(), "open seam");
+      auto &mid = before.back(), &lo = before[Road::steps - 1], &hi = after[1];
+      require(std::abs((hi.x - lo.x) / (2 * Road::spacing) - mid.dx) < .03 &&
+                  std::abs((hi.y - lo.y) / (2 * Road::spacing) - mid.dy) < .01,
+              "seam tangent");
+    }
+    for (auto surface : {Surface::pavement, Surface::gravel}) {
+      auto c = Car::start(Mode::county, surface);
+      for (int tick = 0; tick < 5000 && c.result == Result::running; tick++) {
+        auto prev = c;
+        road.drive(c, road.pilot(c));
+        if (prev.passed != c.passed) {
+          require(c.passed == prev.passed + 1 &&
+                      std::hypot(c.x - prev.x, c.z - prev.z) < .2 &&
+                      std::abs(road.at(c.z).y - road.at(prev.z).y) < .04,
+                  "boundary jump");
+          if (seed == 7) {
+            frame.draw(c, &road);
+            auto pixels = frame.rgb;
+            Road regenerated(seed);
+            frame.draw(c, &regenerated);
+            require(frame.rgb == pixels, "recreated view mismatch");
+          }
+        }
+      }
+      require(c.result == Result::finished && c.passed == Road::count,
+              "unfinished route");
+    }
+  }
+  Road a(7), b(8);
+  require(a.sectors != b.sectors, "ignored seed");
+  auto c = Car::start(Mode::county);
+  for (int i = 0; i < 500; i++)
+    a.drive(c, {1, true});
+  require(c.result == Result::missed, "road departure");
+  a.drive(c, {0, false, false, true});
+  require(c == Car::start(Mode::county), "road restart");
+  std::cout << "200 seeds, 400 runs, 800 internal crossings verified\n";
 }
 void verifyHandling() {
   double pavement = 0;
@@ -147,7 +198,7 @@ void measure() {
             << "\n";
 }
 #ifdef WHEEL_DISPLAY
-void play(bool smoke) {
+void play(bool smoke, unsigned seed) {
   SDL_SetHint(SDL_HINT_FRAMEBUFFER_ACCELERATION, "0");
   if (SDL_Init(SDL_INIT_VIDEO))
     throw std::runtime_error(SDL_GetError());
@@ -162,7 +213,8 @@ void play(bool smoke) {
   if (!src)
     throw std::runtime_error(SDL_GetError());
   Clock clock;
-  Car c;
+  Road road(seed);
+  Car c = Car::start(Mode::county);
   Surface selected = Surface::pavement;
   int replay = -1;
   bool demo = false;
@@ -177,16 +229,24 @@ void play(bool smoke) {
         auto k = event.key.keysym.sym;
         if (k == SDLK_ESCAPE)
           run = false;
-        if (k == SDLK_r || k == SDLK_p || k == SDLK_g || k == SDLK_b ||
-            k == SDLK_t) {
+        if (k == SDLK_n || k == SDLK_l || k == SDLK_r || k == SDLK_g ||
+            k == SDLK_t || k == SDLK_b || k == SDLK_p) {
+          bool county = c.mode == Mode::county;
+          if (k == SDLK_n) {
+            road = Road(road.seed + 1);
+            county = true;
+          }
+          if (k == SDLK_l)
+            county = !county;
           demo = k == SDLK_t;
           if (k == SDLK_g)
             selected = selected == Surface::gravel ? Surface::pavement
                                                    : Surface::gravel;
-          c = k == SDLK_p
-                  ? Car::start(Mode::control)
-                  : Car::start(k == SDLK_b ? Mode::braking : Mode::slalom,
-                               selected);
+          Mode mode = k == SDLK_b ? Mode::braking
+                      : county    ? Mode::county
+                                  : Mode::slalom;
+          c = k == SDLK_p ? Car::start(Mode::control)
+                          : Car::start(mode, selected);
           replay = k == SDLK_p ? 0 : -1;
           clock = {};
         }
@@ -206,6 +266,10 @@ void play(bool smoke) {
               c = Car::start(Mode::slalom, selected);
               replay = -1;
             }
+          } else if (c.mode == Mode::county) {
+            Input input{keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A],
+                        bool(keys[SDL_SCANCODE_W]), bool(keys[SDL_SCANCODE_S])};
+            road.drive(c, demo ? road.pilot(c) : input);
           } else if (demo)
             c.step(demonstration(c));
           else if (c.mode == Mode::braking)
@@ -217,7 +281,14 @@ void play(bool smoke) {
     then = now;
     std::string title = "07   For the Love of the Wheel    ";
     title += c.surface == Surface::gravel ? "Gravel   " : "Pavement   ";
-    if (c.mode == Mode::braking)
+    if (c.mode == Mode::county) {
+      title += "Seed " + std::to_string(road.seed) + "   " +
+               std::to_string(int(c.z)) + " m   ";
+      title += c.result == Result::missed     ? "Off road   R retry"
+               : c.result == Result::finished ? "Finish   N next road"
+               : demo ? "Tour   R drive"
+                      : "T tour   N road   L cones   G surface";
+    } else if (c.mode == Mode::braking)
       title += "Braking " + std::to_string(int(std::round(c.z * 100))) +
                " cm   G surface   B repeat   R drive";
     else
@@ -228,12 +299,12 @@ void play(bool smoke) {
               ? "Replay"
               : "WASD   G surface   B brakes   T demo   P classic   R reset";
     title += "    " + std::to_string(int(c.speed * 3.6)) + " km/h   " +
-             std::to_string(c.passed) + "/4";
+             std::to_string(c.passed) + (c.mode == Mode::county ? "/3" : "/4");
     if (c.mode != Mode::control)
       title += "   Gear " + std::to_string(c.handling.gear) + "   " +
                std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
-    f.draw(c);
+    f.draw(c, &road);
     auto dst = SDL_GetWindowSurface(win);
     if (!dst || SDL_BlitScaled(src, nullptr, dst, nullptr) ||
         SDL_UpdateWindowSurface(win))
@@ -246,8 +317,34 @@ void play(bool smoke) {
 }
 #endif
 int main(int argc, char **argv) try {
-  std::string option = argc == 2 ? argv[1] : "";
-  if (option == "--test")
+  unsigned seed = 7;
+  std::string option;
+  for (int i = 1; i < argc; i++) {
+    std::string_view flag = argv[i];
+    if (flag == "--seed") {
+      require(++i < argc, "missing seed");
+      std::string_view number = argv[i];
+      auto end = number.data() + number.size();
+      auto [ptr, error] = std::from_chars(number.data(), end, seed);
+      require(error == std::errc{} && ptr == end,
+              "expected an unsigned 32-bit seed");
+    } else {
+      require(option.empty(), "choose one mode");
+      option = flag;
+    }
+  }
+  if (option == "--roads")
+    verifyRoad();
+  else if (option == "--county") {
+    Road road(seed);
+    auto c = Car::start(Mode::county);
+    for (int i = 0; i < 2000 && c.z < 73; i++)
+      road.drive(c, road.pilot(c));
+    require(c.z >= 73, "county preview did not reach marker");
+    Frame f;
+    f.draw(c, &road);
+    f.save();
+  } else if (option == "--test")
     verify();
   else if (option == "--frames")
     measure();
@@ -268,10 +365,11 @@ int main(int argc, char **argv) try {
   }
 #ifdef WHEEL_DISPLAY
   else if (option.empty() || option == "--smoke")
-    play(option == "--smoke");
+    play(option == "--smoke", seed);
 #endif
   else
-    throw std::runtime_error("Use --test, --snapshot, --gravel or --frames");
+    throw std::runtime_error(
+        "Use --roads, --county, --test, --snapshot, --gravel or --frames");
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";

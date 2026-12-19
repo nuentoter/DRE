@@ -1,8 +1,8 @@
-# For the Love of the Wheel · Phase 02
+# For the Love of the Wheel · Phase 03
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
-![Hatchback approaching the first cone gate](cone-run.png)
+![Seed 7 on the county road](county.png)
 
 From the DRE root on this working branch, build the standalone target with the local `astra/art.hpp` and `astra/solids.hpp` headers available.
 
@@ -13,15 +13,34 @@ ctest --test-dir build/wheel --output-on-failure
 ./build/wheel/dre_wheel
 ```
 
-**G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. **T** demonstrates the new handling through the cones. Aim for about 19 km/h in the slalom. The lower HUD row shows gear and engine speed.
+The game opens on a three-sector county road. **W** accelerates, **S** brakes and **A/D** steer. Pass the three overhead markers without leaving the shoulders. The top-left squares count sectors. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
+
+**G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. On the cone lane **T** demonstrates the slalom. Aim for about 19 km/h in the slalom. The lower HUD row shows gear and engine speed.
 
 ![Gravel demonstration](gravel.png)
 
-**P** plays the Phase 01 reference drive. **W** accelerates, **A/D** steer, **S** brakes, **R** resets and **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+![Hatchback approaching the first cone gate](cone-run.png)
+
+**P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## WHEEL-003 · Road continuity
+
+The route spans 384 m along the forward axis. Three 128 m sectors each hold 65 cross sections spaced 2 m apart. In `road.hpp`, a seed, global position and channel identify each control point. Cubic Hermite interpolation with centred slopes gives the road its bends and elevation. Both owners of a boundary compute the same row independently. The road edge check and `landscape.hpp` use the same centre samples. Roadside hills, trees, markers and gantries use the same global coordinates.
+
+Hypothesis — Independent generation can reproduce a continuous road in either sector order. The forward-order control and reverse-order candidate use conventional seeded sampling. The test compares every row exactly, including shared positions, derivatives and six terrain heights. It also checks the spline derivative against a centred difference within 0.03 lateral and 0.01 vertical slope. The automated driver steers toward a 12 m lookahead and requests throttle below 13 m/s. Crossing a seam must advance exactly one sector with displacement below 0.2 m and height change below 0.04 m per tick.
+
+```sh
+build/wheel/dre_wheel --roads
+(cd build/wheel && ./dre_wheel --county --seed 7)
+```
+
+On the WHEEL-001 host, seeds 0–199 passed both orders. All 400 pavement and gravel drives reached the finish, crossing 800 internal boundaries. At seed 7 the two regenerated views at each marker were pixel-identical on each surface. The default preview matched explicit seed 7 byte for byte and differed from seed 12. A negative seed was rejected. The original cone checksum remained 24609255. These are correctness checks only.
+
+All sectors stay resident. The road mesh uses straight spans between samples. Elevation affects the follow view, while vehicle speed and grip still use planar physics. The route ends at the third marker. Sector eviction, gravity on grades and independent tire contact remain future work.
 
 ## WHEEL-002 · Surface and handling checks
 
-The live car uses a 1,080 kg test mass, 0.30 m tire radius, three forward ratios and a 4.1 final drive. It upshifts above 4,900 rpm and downshifts below 2,200 rpm. Engine torque varies with speed. Brake input takes priority. Steering uses the remaining acceleration budget after longitudinal grip. Two damped springs rotate the body around the axles while the wheels stay on the flat surface. These are proposed game values. There is no independent wheel travel, clutch slip or uneven terrain yet.
+The live car uses a 1,080 kg test mass, 0.30 m tire radius, three forward ratios and a 4.1 final drive. It upshifts above 4,900 rpm and downshifts below 2,200 rpm. Engine torque varies with speed. Brake input takes priority. Steering uses the remaining acceleration budget after longitudinal grip. Two damped springs rotate the body around the axles while the wheels stay on the flat surface. These are proposed game values. There is no independent wheel travel, clutch slip or uneven-ground tire physics yet.
 
 Hypothesis — Lower available grip increases stopping distance with identical brake input. Both runs start at 12 m/s and use 120 Hz ticks with brakes held. The conventional friction circle and spring model are a baseline. Requested deceleration is 7.5 m/s², capped at the surface coefficient times 9.81 m/s².
 

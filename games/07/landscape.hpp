@@ -1,0 +1,121 @@
+#pragma once
+#include "road.hpp"
+#include "solids.hpp"
+namespace wheel {
+inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
+                      float cz) {
+  using astra::Pixel;
+  auto here = road.at(car.z);
+  float angle = std::asin(v.sp) + std::atan(here.dy * std::cos(car.yaw));
+  v.sp = std::sin(angle);
+  v.cp = std::cos(angle);
+  float eye = here.y + 3.2f - 7 * here.dy * std::cos(car.yaw);
+  v.elevation = eye - 1.55f;
+  for (int j = 0; j < v.h; j++) {
+    auto color = astra::light(0x7296ac, std::min(94, j));
+    std::fill_n(v.pixels.begin() + j * v.w, v.w, color);
+  }
+  auto vertex = [&](float x, float y, float z) {
+    return v.camera(x - cx, y - eye, z - cz);
+  };
+  auto solid = [&](Pixel ink) {
+    return [ink](int, int, float) { return ink | 0xff000000u; };
+  };
+  auto box = [&](float x, float y, float z, float a, float b, float c,
+                 Pixel color) { v.draw({x - cx, y, z - cz, a, b, c, color}); };
+  bool gravel = car.surface == Surface::gravel;
+  auto pine = [&](float x, float y, float z, float scale, unsigned hash) {
+    box(x, y + scale, z, .14f, scale, .14f, 0x563f34);
+    for (int layer = 0; layer < 3; layer++) {
+      float r = (1.8f - layer * .36f) * scale;
+      float base = y + scale * (1.25f + layer * 1.52f);
+      auto top = vertex(x, base + scale * 3.8f, z);
+      auto a = vertex(x - r, base, z - r), b = vertex(x + r, base, z - r);
+      auto c = vertex(x + r, base, z + r), d = vertex(x - r, base, z + r);
+      Pixel color = astra::light(hash % 6 ? 0x254d43 : 0xb66226,
+                                 layer * 6 + int(hash % 19));
+      v.face(a, b, top, top, solid(color));
+      v.face(b, c, top, top, solid(astra::light(color, -14)));
+      v.face(c, d, top, top, solid(color));
+      v.face(d, a, top, top, solid(astra::light(color, 14)));
+    }
+  };
+  int centre = int(car.z / Road::spacing);
+  // Short approach and run-out sections frame the start and finish.
+  for (int i = std::max(-12, centre - 80);
+       i <= std::min(Road::steps * Road::count + 40, centre + 90); i++) {
+    auto &a = road.row(i), &b = road.row(i + 1);
+    float z = i * Road::spacing;
+    auto strip = [&](float left, float right, float rise, Pixel color) {
+      v.face(vertex(a.x + left, a.y + rise, z),
+             vertex(a.x + right, a.y + rise, z),
+             vertex(b.x + right, b.y + rise, z + Road::spacing),
+             vertex(b.x + left, b.y + rise, z + Road::spacing), solid(color));
+    };
+    unsigned hash = noise(road.seed, i, 27);
+    strip(-5, 5, 0,
+          astra::light(gravel ? 0x98785c : 0x484d50, int(hash % 5) - 2));
+    if (!gravel && i % 4 == 0)
+      strip(-.074f, .074f, .014f, 0xf5cf73);
+    if (i == 0 || i == Road::count * Road::steps)
+      for (int k = 0; k < 20; k++)
+        strip(-5 + k * .5f, -4.5f + k * .5f, .025f,
+              k % 2 ? 0xeee8cf : 0x212322);
+    for (int side : {-1, 1}) {
+      strip(side * 5, side * 7, 0, 0xa58b68);
+      strip(side * 4.72f, side * 4.84f, .014f, 0xffe8b9);
+      int offset = side < 0 ? 0 : 3;
+      float x = 7, y0 = a.y, y1 = b.y;
+      for (int k = 0; k < 3; k++) {
+        float next = std::array{13.f, 32.f, 86.f}[k];
+        float h0 = a.terrain[offset + k], h1 = b.terrain[offset + k];
+        auto p = vertex(a.x + x * side, y0, z),
+             q = vertex(a.x + next * side, h0, z);
+        auto r = vertex(b.x + next * side, h1, z + 2),
+             s = vertex(b.x + x * side, y1, z + 2);
+        Pixel ink = astra::light(std::array{0x909048u, 0x59704cu, 0x546965u}[k],
+                                 int(hash % 9) - 4);
+        v.face(p, q, r, r, solid(ink));
+        v.face(p, r, s, s, solid(astra::light(ink, 4)));
+        x = next;
+        y0 = h0;
+        y1 = h1;
+      }
+      if (i % 4 == 0) {
+        box(a.x + side * 6.4f, a.y + .43f, z, .085f, .45f, .09f, 0xe9dfc8);
+        box(a.x + side * 6.4f, a.y + .72f, z, .09f, .10f, .11f, 0xbd481e);
+      }
+      if (i % 2 == 0) {
+        auto n = noise(road.seed, i, side + 35);
+        if (n % 5)
+          pine(a.x + side * 13, a.terrain[offset] - .23f, z,
+               .7f + (n % 87) * .01f, n);
+        pine(a.x + side * 32, a.terrain[offset + 1] - .3f, z,
+             1.1f + (n % 71) * .01f, n / 7);
+      }
+      if (i > 0 && i <= Road::steps * Road::count && i % Road::steps == 0) {
+        box(a.x + side * 6.9f, a.y + 2.9f, z, .18f, 2.9f, .18f, 0x453e35);
+        if (side == 1) {
+          box(a.x, a.y + 5.35f, z, 7.2f, .71f, .23f, 0x174343);
+          for (int j = 0; j < i / Road::steps; j++)
+            box(a.x + (j - (i / Road::steps - 1) * .5f) * 1.52f, a.y + 5.35f,
+                z - .25f, .45f, .36f, .04f, 0xffcf63);
+        }
+      }
+    }
+  }
+  // Fade the distant cut-off into the horizon.
+  for (int i = 0; i < v.w * v.h; i++)
+    if (v.depth[i] > 36 && v.depth[i] < 9999) {
+      auto c = v.pixels[i];
+      unsigned t = std::min(256.f, (v.depth[i] - 36) * 2.3f);
+      auto ch = [&](int shift) {
+        return ((((c >> shift) & 255) * (256 - t) +
+                 ((0xc5c9bcu >> shift) & 255) * t) >>
+                8)
+               << shift;
+      };
+      v.pixels[i] = 0xff000000u | ch(16) | ch(8) | ch(0);
+    }
+}
+} // namespace wheel
