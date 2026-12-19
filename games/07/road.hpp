@@ -1,5 +1,5 @@
 #pragma once
-#include "lane.hpp"
+#include "junction.hpp"
 #include <numbers>
 #include <vector>
 namespace wheel {
@@ -20,6 +20,16 @@ struct Road {
   static constexpr int length = 128, count = 3, spacing = 2,
                        steps = length / spacing, countyCount = 64, slots = 4;
   using Sector = std::array<Row, steps + 1>;
+  double shutter = 0;
+  Junction traffic;
+  void animate(const Car &car) {
+    bool near = car.x > 1.0 && std::abs(car.z - 1) < 6;
+    shutter = std::clamp(shutter + (near ? 2.5 : -1.) / hz, 0., 1.);
+    if (std::abs(car.z - Junction::z) <= 52)
+      traffic.update(car, at(Junction::z).x);
+    else
+      traffic = {};
+  }
   unsigned seed;
   int total;
   struct Slot {
@@ -120,6 +130,8 @@ struct Road {
     c.result = Result::running;
   }
   Input pilot(const Car &c) const {
+    if (traffic.yield(c))
+      return {0, false, true};
     double ahead = std::cos(c.yaw) < 0 ? -12. : 12.;
     double target = std::atan2(at(c.z + ahead).x - c.x, ahead);
     double error = std::remainder(target - c.yaw, 2 * std::numbers::pi);
@@ -143,16 +155,27 @@ struct Road {
         near = true;
       if (i % 4 == 0)
         for (int side : {-1, 1}) {
-          if (h.hits(marker(x, i * spacing, side)))
+          if (hasMarker(i, side) && h.hits(marker(x, i * spacing, side)))
             return true;
           if (i > 0 && i <= total * steps && i % steps == 0 &&
               h.hits(gantry(x, i * spacing, side)))
             return true;
         }
     }
-    if (h.z < 10 && (h.hits(workshop) || h.hits(door) || h.hits(bollard(-1)) ||
-                     h.hits(bollard(1))))
+    if (traffic.active && std::abs(h.z - Junction::z) < 6 &&
+        h.hits(traffic.van(at(Junction::z).x)))
       return true;
+    if (h.z < 10 && h.x > 3) {
+      for (auto wall : workshopWalls)
+        if (h.hits(wall))
+          return true;
+      if ((shutter < .75 && h.hits(door)) || h.hits(bollard(-1)) ||
+          h.hits(bollard(1)))
+        return true;
+      // The side walls enclose the service floor beyond the shoulder.
+      if (h.z >= -1.85 && h.z <= 3.85 && shutter >= .75)
+        return false;
+    }
     if (!near)
       return false;
     // Each edge and road strip is linear. Test corners and strip breaks.

@@ -20,7 +20,15 @@ struct Footprint {
   }
 };
 inline constexpr double shoulder = 7, markerOffset = 6.4, gantryOffset = 6.9;
-inline constexpr Obstacle workshop{10, 1, 2.9, 4.6}, door{6.96, 1, .04, 2.85};
+inline constexpr Obstacle door{6.96, 1, .04, 2.85};
+inline constexpr Obstacle workshopWalls[]{{14.9, 1, .15, 4.6},
+                                          {11, -3.45, 4, .15},
+                                          {11, 5.45, 4, .15},
+                                          {7.1, -2.725, .15, .875},
+                                          {7.1, 4.725, .15, .875}};
+inline bool hasMarker(int i, int side) {
+  return !(i == 0 && side == 1) && i != 48;
+}
 inline constexpr Obstacle bollard(int side) {
   return {6.9, 1 + side * 3.1, .12, .12};
 }

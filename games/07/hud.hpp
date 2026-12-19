@@ -23,7 +23,7 @@ struct FrameRate {
 
 // Uppercase marks keys in the layout. All labels use Chamber's 5x7 face.
 inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
-                bool hints, int fps) {
+                bool hints, int fps, bool workshop = false) {
   auto text = [&](int x, int y, std::string_view line, Pixel color = 0) {
     for (char c : line) {
       if (x + 5 > Frame::w)
@@ -47,6 +47,41 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
       x += 6;
     }
   };
+  if (workshop) {
+    auto band = [&](int top, int bottom, Pixel color) {
+      std::fill(frame.rgb.begin() + top * Frame::w,
+                frame.rgb.begin() + bottom * Frame::w, color);
+    };
+    band(0, 36, 0xff12212b);
+    band(35, 36, 0xffecad4b);
+    band(208, 270, 0xff12212b);
+    band(208, 209, 0xff5edbb4);
+    auto &b = car.handling.build;
+    text(12, 7, "BIRCH FALLS   /   GARAGE");
+    text(12, 21, car.handling.spec().name, 0xfff1f5f8);
+    text(192, 21, b.shortGears ? "SHORT GEARS" : "STANDARD GEARS", 0xffa4bccb);
+    text(358, 7, parked ? "PARKED" : "IN SERVICE", 0xff64dfb7);
+    text(358, 21, std::to_string(int(car.handling.spec().mass)) + " kg",
+         0xfff1f5f8);
+    if (parked) {
+      text(12, 222, "E retrieve vehicle     ESC quit and keep parked");
+      text(12, 244, "your current build is saved at birch falls");
+    } else {
+      text(
+          12, 216,
+          "V vehicle   1 paint   2 panels   3 rims   0 factory look   J gears");
+      if (b.model) {
+        text(12, 231, b.low ? "H low range" : "H high range");
+        text(122, 231, b.rearOnly ? "F rear drive" : "F four wheel drive");
+        text(262, 231, b.locked ? "X locked" : "X open diff");
+      } else
+        text(12, 231, "mouse orbit    wheel zoom    MMB reset view");
+      band(245, 270, 0xff203742);
+      text(12, 253,
+           "E park and save        ENTER back to road        mouse orbit");
+    }
+    return;
+  }
   bool county = car.mode == Mode::county;
   bool stopped = county && !demo && car.speed == 0;
   bool bay = Garage::inBay(car);
@@ -68,12 +103,10 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
   text(144, 21,
        county ? "R reset  T tour  U turn  N road  L cones  G surface"
               : "R reset  T demo  L county  N road  G surface");
-  text(144, 31,
-       bay && stopped
-           ? "1 paint  2 panels  3 rims  0 stock look  F1 hide"
-           : "SPACE brake DOWN rev  B test P tape  F1 hide ESC quit");
+  text(144, 31, "SPACE brake DOWN rev  B test P tape  F1 hide ESC quit");
   if (bay)
-    text(144, 41, stopped ? "V car  J gears  E park" : "E park");
+    text(144, 41,
+         std::sin(car.yaw) > .9 ? "UP drive into garage" : "garage on right");
   if (drive)
     text(288, 41, "H range  F drive  X lock");
 }

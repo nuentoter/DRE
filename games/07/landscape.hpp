@@ -29,11 +29,28 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
   };
   // Birch Falls workshop and its striped starting apron.
   if (car.z < 160) {
-    solidBox(workshop, 2, 2, 0x754030);
-    box(10, 4.1f, 1, 3.1f, .17f, 4.9f, 0x343c42);
-    box(7.06f, 1.55f, 1, .07f, 1.55f, 2.85f, 0x596972);
-    for (int i = 1; i <= 8; i++)
-      solidBox(door, .34f * i, .025f, 0x343c42);
+    for (auto wall : workshopWalls)
+      solidBox(wall, 2, 2, 0x754030);
+    box(11, 4.1f, 1, 4.35f, .17f, 4.9f, 0x343c42);
+    box(7.08f, 3.56f, 1, .14f, .46f, 2.86f, 0x754030);
+    box(10.8f, -.08f, 1, 4.3f, .1f, 4.4f, 0x787976);
+    for (int side : {-1, 1}) {
+      box(10.6f, .035f, 1 + side * 1.65f, 3.8f, .012f, .055f, 0xffca54);
+      box(11, 3.85f, 1 + side * 2, 2.5f, .035f, .1f, 0xffedc4);
+      box(13.8f, .57f, 1 + side * 2.4f, .58f, .57f, .84f, 0x9a382c);
+      for (int j = 1; j < 5; j++)
+        box(13.2f, .21f * j, 1 + side * 2.4f, .035f, .025f, .69f, 0x343c42);
+    }
+    box(14.68f, 2, 1, .04f, .6f, 2.1f, 0x354654);
+    for (int i = -4; i <= 4; i++)
+      box(14.6f, 2, 1 + i * .4f, .04f, .34f, .06f, 0xc7c4ab);
+    float lift = 3.1f * road.shutter;
+    if (lift < 3.1f) {
+      box(7.06f, (3.1f + lift) / 2, 1, .07f, (3.1f - lift) / 2, 2.85f,
+          0x596972);
+      for (float y = lift + .1f; y < 3.08f; y += .34f)
+        solidBox(door, y, .025f, 0x343c42);
+    }
     box(6.92f, 3.46f, 1, .12f, .085f, 2.45f, 0xffdf8b);
     for (int side : {-1, 1})
       solidBox(bollard(side), .52f, .52f, 0xffad27);
@@ -63,6 +80,18 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
        i <= std::min(Road::steps * road.total + 90, centre + 90); i++) {
     auto a = road.row(i), b = road.row(i + 1);
     float z = i * Road::spacing;
+    // Modify both owners of each shared cross section to avoid opening
+    // cracks where the approach roads meet the sloped terrain.
+    auto level = [](Row &row, int index) {
+      if (std::abs(index - 48) <= 2)
+        for (int k : {0, 1, 3, 4})
+          row.terrain[k] = row.y;
+      if (index >= -2 && index <= 3)
+        row.terrain[3] = row.terrain[4] = 0;
+    };
+    level(a, i);
+    level(b, i + 1);
+    bool crossing = i >= 46 && i < 50;
     auto strip = [&](float left, float right, float rise, Pixel color) {
       v.face(vertex(a.x + left, a.y + rise, z),
              vertex(a.x + right, a.y + rise, z),
@@ -82,13 +111,25 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         strip(-5 + k * .5f, -4.5f + k * .5f, .025f,
               k % 2 ? 0xeee8cf : 0x212322);
     for (int side : {-1, 1}) {
-      strip(side * 5, side * shoulder, 0, 0xa58b68);
-      strip(side * 4.72f, side * 4.84f, .014f, 0xffe8b9);
+      strip(side * 5, side * shoulder, 0, crossing ? 0x494d50 : 0xa58b68);
+      if (!crossing)
+        strip(side * 4.72f, side * 4.84f, .014f, 0xffe8b9);
+      else
+        strip(side * 7.6f, side * 7.9f, .02f, 0xffe8b9);
       int offset = side < 0 ? 0 : 3;
       float x = shoulder, y0 = a.y, y1 = b.y;
       for (int k = 0; k < 3; k++) {
         float next = std::array{13.f, 32.f, 86.f}[k];
         float h0 = a.terrain[offset + k], h1 = b.terrain[offset + k];
+        if (crossing && k < 2) {
+          strip(side * x, side * next, 0, 0x494d50);
+          if (i == 46 || i == 49)
+            strip(side * x, side * next, .008f, 0x636768);
+          x = next;
+          y0 = a.y;
+          y1 = b.y;
+          continue;
+        }
         auto p = vertex(a.x + x * side, y0, z),
              q = vertex(a.x + next * side, h0, z);
         auto r = vertex(b.x + next * side, h1, z + 2),
@@ -101,11 +142,12 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         y0 = h0;
         y1 = h1;
       }
-      if (i % 4 == 0) {
+      if (i % 4 == 0 && hasMarker(i, side)) {
         box(marker(a.x, z, side).x, a.y + .43f, z, .085f, .45f, .09f, 0xe9dfc8);
         solidBox(marker(a.x, z, side), a.y + .72f, .10f, 0xbd481e);
       }
-      if (i % 2 == 0 && !(side == 1 && std::abs(i) < 4)) {
+      if (i % 2 == 0 && std::abs(i - 48) > 3 &&
+          !(side == 1 && std::abs(i) < 5)) {
         auto n = noise(road.seed, i, side + 35);
         if (n % 5)
           pine(a.x + side * 13, a.terrain[offset] - .23f, z,
@@ -124,6 +166,29 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         }
       }
     }
+  }
+  if (road.traffic.active) {
+    auto centre = road.at(Junction::z);
+    auto truck = road.traffic.van(centre.x);
+    float x = truck.x, y = centre.y, z = truck.z;
+    solidBox(truck, y + .68f, .32f, 0xc78538);
+    box(x + .64f, y + 1.45f, z, 1.58f, .53f, .95f, 0xe1d4af);
+    box(x - 1.51f, y + 1.3f, z, .55f, .34f, .86f, 0x243a45);
+    box(x - 1.51f, y + 1.69f, z, .61f, .06f, .92f, 0xd48a2b);
+    for (int side : {-1, 1}) {
+      box(x - 1.53f, y + 1.3f, z + side * .87f, .035f, .33f, .02f, 0xb67233);
+      box(x + .64f, y + 1.36f, z + side * .955f, 1.53f, .105f, .02f, 0x227575);
+      for (int end : {-1, 1})
+        box(x + end * 1.54f, y + .34f, z + side * .86f, .34f, .34f, .14f,
+            0x1b2020);
+      for (int end : {-1, 1})
+        box(x + end * 1.54f, y + .34f, z + side * 1.01f, .18f, .18f, .018f,
+            0x85877e);
+      box(x - 2.26f, y + .75f, z + side * .67f, .04f, .1f, .16f, 0xfff1b4);
+    }
+    if (road.traffic.wait && road.traffic.occupiesRoad())
+      box(x, y + 2.08f, z, .13f, .1f, .14f,
+          road.traffic.wait % 60 < 30 ? 0xffbd29 : 0xa65519);
   }
   // Fade the distant cut-off into the horizon.
   for (int i = 0; i < v.w * v.h; i++)

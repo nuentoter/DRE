@@ -9,10 +9,32 @@ namespace wheel {
 // One active vehicle slot. A parked record takes precedence over a new tour.
 struct Garage {
   std::filesystem::path file;
+  static bool inside(const Car &c) {
+    return c.mode == Mode::county && c.x >= 8.4 && c.x < 14 &&
+           std::abs(c.z - 1) < 3;
+  }
+  static bool enter(Car &c) {
+    if (!inside(c))
+      return false;
+    auto build = c.handling.build;
+    c = Car::start(Mode::county, c.surface);
+    c.handling.build = build;
+    c.x = 11;
+    c.z = 1;
+    c.yaw = std::numbers::pi / 2;
+    return true;
+  }
+  static void leave(Car &c) {
+    auto build = c.handling.build;
+    c = Car::start(Mode::county, c.surface);
+    c.handling.build = build;
+    c.z = 1;
+  }
   static bool inBay(const Car &car) {
     return car.mode == Mode::county && car.result != Result::missed &&
-           car.speed == 0 && car.z >= -1 && car.z <= 4 &&
-           std::abs(car.x) <= 1.1;
+           car.speed == 0 &&
+           ((car.z >= -1 && car.z <= 4 && std::abs(car.x) <= 1.1) ||
+            (car.x == 11 && car.z == 1));
   }
   bool park(const Car &car, unsigned seed) const {
     if (!inBay(car) || std::filesystem::exists(file))

@@ -1,6 +1,16 @@
-# For the Love of the Wheel · Phase 08
+# For the Love of the Wheel · Phase 09
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
+
+**Hold W or Up to enter Birch Falls Garage.** A fresh start faces the workshop. The shutter lifts as you approach and the garage screen opens when you drive in. Press **Enter** to leave facing down the county road. **R** resets the county car facing the garage. **T** starts the automated tour.
+
+![Open workshop and clear approach](approach.png)
+
+![Birch Falls vehicle screen](workshop.png)
+
+Orbit with the mouse, zoom with the wheel and middle-click to reset the view. **V** cycles stock vehicles, **1–3** change appearance, **0** restores the factory look and **J** changes gearing. The five trail vehicles also offer **H**, **F** and **X** for range, drive and axle locks.
+
+**E** parks and saves the current vehicle. Quit with **Esc** to keep it parked. When parked, press **E** to retrieve it before editing or leaving. Entering the garage alone does not save. Retrieval consumes the single parking record.
 
 **F1** toggles the top control guide in both views. The FPS counter stays visible and updates every half-second using completed SDL window updates. Garage and drivetrain hints appear when available. MMB means middle mouse button.
 
@@ -40,6 +50,18 @@ The game opens on an 8,192 m county route with 64 sectors. **W / Up** accelerate
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
 
+## WHEEL-009 · Crossing traffic
+
+![The tour waiting for a delivery van at the junction](junction.png)
+
+At 96 m the main road crosses a delivery route. The side driver checks approaching traffic before entering. The first crossing includes a three-second stall with an amber beacon. During a tour the car brakes for the obstruction and resumes when the van clears. In manual mode brake or wait with **Space**. The van has collision checks in both directions. The side road serves the crossing driver only. This first demonstration uses one local van and resets when the player leaves the area.
+
+```sh
+(cd build/wheel && ./dre_wheel --workshop-preview && ./dre_wheel --traffic-preview)
+```
+
+The workshop fixture drives all six models through the shutter and checks stopping, fit, departure and closure. The junction fixture checks twelve seeds for a stop before the van, clearance without overlap, resumed driving beyond 130 m and yielding when the main road is occupied. The earlier road-generation fixtures keep traffic disabled.
+
 ## County collisions
 
 Hitting a marker, gantry post, workshop, bollard or the outside of a shoulder stops the car. Release the accelerator and press **Down** to back away from a front impact. Use **Up** after a rear impact. Touching a cone still fails the slalom and **R** restarts it.
@@ -52,7 +74,7 @@ Run `build/wheel/dre_wheel --collisions` to check impacts, escape, overhangs and
 
 ![Customized builds of all six vehicles](finish.png)
 
-Stop in the yellow bay in manual county mode. Retrieve a parked vehicle with **E** first. Orbit the chase camera to see the side and hood.
+Drive into the workshop in manual county mode. Retrieve a parked vehicle with **E** first. Orbit the chase camera to see the side and hood.
 
 | Key | Action |
 |---|---|
@@ -74,12 +96,12 @@ Run `build/wheel/dre_wheel --finish` for the six-model check or `(cd build/wheel
 
 | Control | When stopped in county mode |
 |---|---|
-| V | Cycle vehicles in the yellow starting bay. Each selection starts stock. |
-| J | Fit or remove shorter gearing in the bay. |
+| V | Cycle vehicles on the garage screen. Each selection starts stock. |
+| J | Fit or remove shorter gearing in the garage. |
 | H | Switch high and low range on off-road vehicles. |
 | F | Switch rear and four-wheel drive on off-road vehicles. |
 | X | Toggle axle locks on off-road vehicles. |
-| E | Park the selected vehicle and its settings in the bay, or retrieve it. |
+| E | Park the selected vehicle in the garage or retrieve it. |
 
 Retrieve a parked car before changing its setup. The garage stores one build. See the [Hill demake review](HILL_PORT.md) for model origins, solver limits and other reusable systems.
 
@@ -92,9 +114,7 @@ The first command checks all six builds. The second also generates six PPM views
 
 ## WHEEL-006 · Steering and Birch Falls
 
-![Starter hatchback at full right lock at Birch Falls](garage.png)
-
-Press **E** while stopped in the yellow bay at the county start to park BF-001. Quit with **Esc** and relaunch. The parked car takes priority over the command-line seed. Press **E** again to retrieve it and resume driving. The window title shows the available action. Parking is available within 1.1 m of the centre and from −1 to 4 m along the route.
+The original outdoor parking controls have moved inside the workshop. Legacy outdoor parking records still load at their saved position. Press **E** to retrieve the car, then **R** to line up with the workshop.
 
 The workshop has one save slot for the selected vehicle. Parking writes a temporary file and renames it to `birch-falls.sav` under SDL’s DRE/Wheel preferences directory. It records vehicle ID, seed, surface, position and heading. Transient suspension, steering and drivetrain state reset. Retrieval consumes the record. Driving away without parking again leaves no saved trip. Run one game instance at a time.
 

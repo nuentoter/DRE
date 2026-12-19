@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 08 garage appearance verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 09 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 09 crossing traffic and drive-in garage verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 10 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 09 starts with a county junction, a second driver and a blocked lane. Verify that drivers yield without overlapping, clear the obstruction and resume travel without deadlock.
+Phase 10 begins with a three-stop parcel contract. Pick up a load at Birch Falls, record each completed address and pay once. Verify that reentering a drop-off or loading the garage record cannot duplicate payment.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -104,7 +104,8 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 06 · Ownership ✓ | Park BF-001, reload in another process and retrieve it once. |
 | 07 · Gearing ✓ | Fit shorter gearing, compare rpm, undo and reload a saved build. |
 | 08 · Appearance ✓ | Save and undo paint, panels and rims independently of gearing. |
-| 09–11 · Work and racing | Clear a blocked junction, pay once for three parcels and verify an optional sprint replay. |
+| 09 · Traffic ✓ | Yield at a junction and resume after the van clears. |
+| 10–11 · Work and racing | Pay once for three parcels and verify an optional sprint replay. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
 | 17–20 · County and release | Reconcile a shortage and fleet job, persist a barn find and verify saves and worst routes. |
 
@@ -120,7 +121,7 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [x] 06 · Garage and ownership — park, reload and retrieve the same car.
 - [x] 07 · Mechanical customization — measure a gear change and undo it.
 - [x] 08 · Visual customization — save and restore paint, panels and wheels.
-- [ ] 09 · Traffic and drivers — negotiate a junction and clear a blocked lane.
+- [x] 09 · Traffic and drivers — negotiate a junction and clear a blocked lane.
 - [ ] 10 · Mail and packages — complete the county route and verify single payment.
 - [ ] 11 · Racing and rivals — validate checkpoints, finish order and ghost playback.
 - [ ] 12 · Cargo and trailers — compare loaded braking, reversing and unhitching.
@@ -216,3 +217,11 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Replaced the 6.5 m failure threshold with [rotated vehicle footprints and recoverable county stops](07/README.md#county-collisions). Checked all six models forward and backward, workshop clearance, shoulder gaps, blocked turnarounds, sector reentry and cone contact.
 - Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames` and the [headless sanitizer suite](07/README.md#reproduce-the-checks). The old reentry fixture started inside a marker and expected failure. Replaced it with a legal approach and a 1 mm stopping tolerance on both roads. All ten Release and nine sanitizer tests then passed. Classic checksum remained 1174464876.
 - The response stops the car on planar contact. Damage, glancing slides and manual input feel remain untested. Phase 09 still begins with junction traffic and blocked lane recovery.
+
+### 2026-12-19 · Game 07 · Drive-in workshop and Phase 09 verified
+
+- Local and GitHub DREMBG started at `71b94f0`, main at `d75dfed`. Updated Game 07 and the game index. Unrelated local edits remain separate.
+- Removed the door marker from both rendering and collision. Added workshop walls, a rising shutter, automatic entry, a live vehicle screen and road exit. Added a crossing van, approach checks, a temporary blockage and tour recovery at 96 m. Fixed terrain gaps and adjusted the preview framing after inspection.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, the [workshop and junction previews](07/README.md#wheel-009--crossing-traffic) and [headless sanitizer commands](07/README.md#reproduce-the-checks). Twelve Release and eleven sanitizer tests passed. All six vehicles entered and exited. Twelve seeds cleared the blocked lane.
+- Ran `timeout 25 xvfb-run -a bash /tmp/wheel-drivein-smoke.sh` with temporary XDG data and xdotool. Held W, selected V, 1, J and E, quit and relaunched, then used E and Enter. Verified the parked Alder Wagon and its short gears survived and retrieval removed the record. The local smoke script is outside the repository.
+- Only the main road is player-drivable at the crossing. Traffic uses one local driver. Next, verify a three-stop parcel route and one payment.

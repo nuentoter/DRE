@@ -188,6 +188,88 @@ void verifyStream() {
             << " loads=" << stream.loads << " evictions=" << stream.evictions
             << "\n";
 }
+void showGarage(Frame &frame, const Car &car, Look look, bool parked) {
+  auto model = car;
+  model.x = model.z = model.yaw = 0;
+  look.pitch = std::clamp(look.pitch, -.38f, .12f);
+  look.zoom = std::clamp(look.zoom, -3.f, 3.f);
+  frame.draw(model, nullptr, Camera::chase, look, true);
+  hud(frame, car, parked, false, true, 0, true);
+}
+void verifyWorkshop(bool preview) {
+  Frame f;
+  for (unsigned i = 0; i < fleet.size(); i++) {
+    auto road = Road::county(7);
+    auto c = Car::start(Mode::county);
+    c.handling.build.model = i;
+    c.z = 1;
+    c.yaw = std::numbers::pi / 2;
+    bool opening = false, entered = false;
+    for (int tick = 0; tick < 650; tick++) {
+      road.animate(c);
+      road.drive(c, {0, true});
+      opening |= road.shutter > 0 && road.shutter < 1;
+      require(!road.blocked(c.footprint()), "garage approach obstruction");
+      if (preview && i == 0 && road.shutter == 1 && c.x < 3.6 && c.x >= 3.54) {
+        f.draw(c, &road);
+        f.save("approach.ppm");
+      }
+      if (Garage::enter(c)) {
+        entered = true;
+        break;
+      }
+    }
+    require(opening && entered && c.speed == 0 && Garage::inBay(c) &&
+                road.shutter == 1,
+            "drive-in garage");
+    require(!road.blocked(c.footprint()), "vehicle does not fit inside");
+    showGarage(f, c, {1.12f, -.05f, 1}, false);
+    if (preview && i == 4)
+      f.save("workshop.ppm");
+    Garage::leave(c);
+    for (int t = 0; t < 130; t++)
+      road.animate(c);
+    require(road.shutter == 0 && !Garage::inside(c) &&
+                !road.blocked(c.footprint()) && c.handling.build.model == i,
+            "garage departure");
+  }
+}
+void verifyTraffic(bool preview) {
+  for (unsigned seed = 0; seed < 12; seed++) {
+    auto road = Road::county(seed);
+    auto c = Car::start(Mode::county);
+    bool waited = false;
+    for (int t = 0; t < 4000 && c.z < 130; t++) {
+      road.animate(c);
+      road.drive(c, road.pilot(c));
+      require(!road.blocked(c.footprint()), "traffic overlap");
+      if (road.traffic.occupiesRoad() && c.speed == 0) {
+        require(c.z < 92, "late junction stop");
+        if (preview && seed == 7 && !waited) {
+          Frame f;
+          f.draw(c, &road);
+          f.save("junction.ppm");
+        }
+        waited = true;
+      }
+    }
+    require(waited && c.z >= 130 && road.traffic.stalled,
+            "blocked crossing did not clear");
+    road.traffic = {};
+    c.z = 96;
+    c.x = road.at(96).x;
+    c.speed = 0;
+    for (int tick = 0; tick < 300; tick++)
+      road.animate(c);
+    require(!road.traffic.committed && road.traffic.offset > 10,
+            "side traffic failed to yield");
+    c.z = 113;
+    for (int tick = 0; tick < 120; tick++)
+      road.animate(c);
+    require(road.traffic.committed && road.traffic.offset < 6,
+            "driver did not resume");
+  }
+}
 void verifyCollisions() {
   Road road = Road::county(7);
   for (unsigned model = 0; model < fleet.size(); model++) {
@@ -195,6 +277,7 @@ void verifyCollisions() {
       auto car = Car::start(Mode::county);
       car.handling.build.model = model;
       car.yaw = std::numbers::pi / 2;
+      car.z = -16;
       car.x = direction * 2;
       car.speed = direction > 0 ? 24 : -6;
       auto extent =
@@ -307,9 +390,9 @@ void verifyGarage(bool parking) {
   auto expected = Car::start(Mode::county, Surface::gravel);
   expected.handling.build = {4, true, true, true, true};
   expected.handling.build.finish = {2, 1, 2};
-  expected.x = -.375;
-  expected.z = 2.125;
-  expected.yaw = .1;
+  expected.x = 11;
+  expected.z = 1;
+  expected.yaw = std::numbers::pi / 2;
   if (parking) {
     auto moving = expected;
     moving.speed = .01;
@@ -331,12 +414,16 @@ void verifyGarage(bool parking) {
     restored.handling.build.finish.select(0);
     expected.handling.build.finish = {};
     require(restored == expected, "restoring paint changed mechanical state");
+    Garage::leave(restored);
     road.drive(restored, {0, true});
     require(restored.speed > 0, "retrieved car cannot drive");
     std::ofstream(garage.file) << "WHEEL1 BF-001 7 0 0 0 0\n";
     require(garage.load(restored, road) && road.seed == 7 &&
                 restored == Car::start(Mode::county) && garage.retrieve(),
             "legacy save");
+    expected.x = -.375;
+    expected.z = 2.125;
+    expected.yaw = .1;
     std::ofstream(garage.file) << "WHEEL2 BF-005 1 1 1 1 42 1 -.375 2.125 .1\n";
     require(garage.load(restored, road) && restored == expected &&
                 garage.retrieve(),
@@ -629,6 +716,12 @@ void play(bool smoke, unsigned seed) {
     SDL_free(dir);
     parked = garage.load(c, road);
   }
+  bool workshop = parked && Garage::inside(c);
+  if (!parked) {
+    c.yaw = std::numbers::pi / 2;
+    c.z = 1;
+  }
+  Look display{1.12f, -.05f, 1};
   Build selectedBuild = c.handling.build;
   Surface selected = c.surface;
   int replay = -1;
@@ -660,9 +753,10 @@ void play(bool smoke, unsigned seed) {
   do {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
-      auto &look = views[static_cast<size_t>(camera)];
+      auto &look = workshop ? display : views[static_cast<size_t>(camera)];
       if (event.type == SDL_MOUSEMOTION && captured)
-        look.move(camera, event.motion.xrel, event.motion.yrel);
+        look.move(workshop ? Camera::chase : camera, event.motion.xrel,
+                  event.motion.yrel);
       if (event.type == SDL_MOUSEWHEEL && captured) {
         float steps = event.wheel.y;
 #if SDL_VERSION_ATLEAST(2, 0, 18)
@@ -674,7 +768,7 @@ void play(bool smoke, unsigned seed) {
       }
       if (event.type == SDL_MOUSEBUTTONDOWN &&
           event.button.button == SDL_BUTTON_MIDDLE)
-        look = {};
+        look = workshop ? Look{1.12f, -.05f, 1} : Look{};
       if (event.type == SDL_QUIT)
         run = false;
       if (event.type == SDL_KEYDOWN && !event.key.repeat) {
@@ -684,7 +778,7 @@ void play(bool smoke, unsigned seed) {
         if (k == SDLK_TAB)
           capture(!captured);
 
-        if (k == SDLK_c)
+        if (!workshop && k == SDLK_c)
           toggle(camera);
         if (k == SDLK_ESCAPE)
           run = false;
@@ -692,7 +786,7 @@ void play(bool smoke, unsigned seed) {
           if (parked) {
             require(garage.retrieve(), "garage record missing");
             parked = false;
-          } else if (garage.park(c, road.seed)) {
+          } else if (workshop && garage.park(c, road.seed)) {
             require(garage.load(c, road), "garage save missing");
             parked = true;
             demo = false;
@@ -701,15 +795,22 @@ void play(bool smoke, unsigned seed) {
         }
         if (parked)
           continue;
+        if (workshop && (k == SDLK_RETURN || k == SDLK_KP_ENTER)) {
+          Garage::leave(c);
+          road.shutter = 1;
+          workshop = false;
+          clock = {};
+          continue;
+        }
         if (c.mode == Mode::county && c.speed == 0 && !demo) {
           auto &b = c.handling.build;
-          if (Garage::inBay(c) && k == SDLK_v) {
+          if (workshop && k == SDLK_v) {
             c.handling = {};
             b.model = (selectedBuild.model + 1) % fleet.size();
           }
-          if (Garage::inBay(c) && k >= SDLK_0 && k <= SDLK_3)
+          if (workshop && k >= SDLK_0 && k <= SDLK_3)
             b.finish.select(k - SDLK_0);
-          if (Garage::inBay(c) && k == SDLK_j)
+          if (workshop && k == SDLK_j)
             b.shortGears = !b.shortGears;
           if (b.model) {
             if (k == SDLK_h)
@@ -721,6 +822,8 @@ void play(bool smoke, unsigned seed) {
           }
           selectedBuild = b;
         }
+        if (workshop)
+          continue;
         if (k == SDLK_u)
           road.turnAround(c);
         if (k == SDLK_n || k == SDLK_l || k == SDLK_r || k == SDLK_g ||
@@ -743,7 +846,14 @@ void play(bool smoke, unsigned seed) {
                           : Car::start(mode, selected);
           if (c.mode == Mode::county)
             c.handling.build = selectedBuild;
+          if (c.mode == Mode::county && k == SDLK_r) {
+            c.z = 1;
+            c.yaw = std::numbers::pi / 2;
+            views = {};
+          }
           replay = k == SDLK_p ? 0 : -1;
+          road.traffic = {};
+          road.shutter = 0;
           clock = {};
         }
       }
@@ -760,7 +870,7 @@ void play(bool smoke, unsigned seed) {
             std::chrono::duration_cast<std::chrono::nanoseconds>(now - then)
                 .count()),
         [&] {
-          if (parked)
+          if (parked || workshop)
             return;
           if (replay >= 0) {
             c.step(tape(replay));
@@ -769,7 +879,10 @@ void play(bool smoke, unsigned seed) {
               replay = -1;
             }
           } else if (c.mode == Mode::county) {
+            road.animate(c);
             road.drive(c, demo ? road.pilot(c) : manual);
+            if (!demo && Garage::enter(c))
+              workshop = true;
           } else if (demo)
             c.step(demonstration(c));
           else if (c.mode == Mode::braking)
@@ -797,7 +910,7 @@ void play(bool smoke, unsigned seed) {
       title += "WHEELS STOPPED  ";
     if (parked)
       title += "Birch Falls   parked   E retrieve   ";
-    else if (Garage::inBay(c))
+    else if (workshop)
       title += "Birch Falls   V vehicle   J gearing   E park   ";
     if (!captured)
       title += "Tab mouse    ";
@@ -829,8 +942,12 @@ void play(bool smoke, unsigned seed) {
                                      : std::to_string(c.handling.gear)) +
                "   " + std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
-    f.draw(c, &road, camera, views[static_cast<size_t>(camera)]);
-    hud(f, c, parked, demo, hints, rate.fps);
+    if (workshop)
+      showGarage(f, c, display, parked);
+    else {
+      f.draw(c, &road, camera, views[static_cast<size_t>(camera)]);
+      hud(f, c, parked, demo, hints, rate.fps);
+    }
     auto dst = SDL_GetWindowSurface(win);
     if (!dst || SDL_BlitScaled(src, nullptr, dst, nullptr) ||
         SDL_UpdateWindowSurface(win))
@@ -892,8 +1009,13 @@ int main(int argc, char **argv) try {
                              f.rgb.begin() + 52 * Frame::w),
               "HUD bounds");
     }
-    if (option == "--hud-preview")
+    if (option == "--hud-preview") {
+      c.z = 1;
+      c.yaw = std::numbers::pi / 2;
+      f.draw(c, &road);
+      hud(f, c, false, false, true, rate.fps);
       f.save();
+    }
   } else if (option == "--garage") {
     auto road = Road::county(seed);
     auto c = Car::start(Mode::county);
@@ -917,6 +1039,10 @@ int main(int argc, char **argv) try {
     f.save();
   } else if (option == "--cameras")
     verifyCameras();
+  else if (option == "--workshop" || option == "--workshop-preview")
+    verifyWorkshop(option == "--workshop-preview");
+  else if (option == "--traffic" || option == "--traffic-preview")
+    verifyTraffic(option == "--traffic-preview");
   else if (option == "--collisions")
     verifyCollisions();
   else if (option == "--roads")

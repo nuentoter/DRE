@@ -12,7 +12,8 @@ struct Frame {
   std::vector<Pixel> rgb = std::vector<Pixel>(w * h);
   std::vector<float> depth = std::vector<float>(w * h);
   void draw(const Car &car, const Road *road = nullptr,
-            Camera camera = Camera::chase, Look look = {}) {
+            Camera camera = Camera::chase, Look look = {},
+            bool showroom = false) {
     std::fill(depth.begin(), depth.end(), 10000);
     for (int j = 0; j < h; j++)
       std::fill_n(rgb.begin() + j * w, w, astra::light(0x779eb2, j / 2));
@@ -47,9 +48,22 @@ struct Frame {
     astra::View v{
         w,     h,       inside ? 258 * scale : 295,        135, sn, cs, rgb,
         depth, nullptr, standard ? 1.65f : height - 1.55f, sp,  cp};
+    if (showroom)
+      v.horizon = 112;
     auto box = [&](float a, float b, float c, float rx, float ry, float rz,
                    Pixel ink) { v.draw({a - x, b, c - z, rx, ry, rz, ink}); };
-    if (car.mode == Mode::county) {
+    if (showroom) {
+      for (int j = 0; j < h; j++)
+        std::fill_n(rgb.begin() + j * w, w, astra::light(0x15252f, j / 5));
+      box(0, -.12, 0, 24, .12, 24, 0x465761);
+      box(0, -.064, 0, 2.24, .08, 4.12, 0x303f48);
+      for (int side : {-1, 1}) {
+        box(side * 2.18, .02, 0, .035, .009, 4.1, 0xe8a649);
+        for (int i = -4; i <= 4; i++)
+          box(side * 2, .02, i * .86, .09, .01, .15, 0x80919a);
+      }
+      contact(v, car, x, z, height, 0, 0);
+    } else if (car.mode == Mode::county) {
       if (!road)
         throw std::logic_error("missing county road");
       landscape(v, *road, car, x, z, !inside);
@@ -258,6 +272,8 @@ struct Frame {
                length * .46f, 0x30383e);
       }
     }
+    if (showroom)
+      return;
     auto rect = [&](int left, int top, int width, int height, Pixel ink) {
       for (int j = top; j < top + height; j++)
         std::fill_n(rgb.begin() + w * j + left, width, 0xff000000u | ink);
