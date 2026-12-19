@@ -108,10 +108,15 @@ struct Road {
     return out;
   }
   // A turnaround is a navigation shortcut, preserving speed and position.
-  static void turnAround(Car &c) {
+  void turnAround(Car &c) const {
     if (c.mode != Mode::county || c.result == Result::missed)
       return;
+    double before = c.yaw;
     c.yaw = std::remainder(c.yaw + std::numbers::pi, 2 * std::numbers::pi);
+    if (blocked(c.footprint())) {
+      c.yaw = before;
+      return;
+    }
     c.result = Result::running;
   }
   Input pilot(const Car &c) const {
@@ -120,22 +125,85 @@ struct Road {
     double error = std::remainder(target - c.yaw, 2 * std::numbers::pi);
     return {int(error > .007) - int(error < -.007), c.speed < 13};
   }
+  bool blocked(const Footprint &h) const {
+    if (h.z < -60 || h.z > end() + 60)
+      return true;
+    // Most ticks are well inside both shoulders. Bound the local centreline
+    // over the actual length of the car, including samples across a seam.
+    double reach =
+        std::max(h.front, h.rear) * std::abs(h.c) + h.width * std::abs(h.s);
+    double span =
+        std::max(h.front, h.rear) * std::abs(h.s) + h.width * std::abs(h.c);
+    int first = int(std::floor((h.z - reach - .18) / spacing));
+    int last = int(std::ceil((h.z + reach + .18) / spacing));
+    bool near = false;
+    for (int i = first; i <= last; i++) {
+      double x = row(i).x;
+      if (std::abs(x - h.x) + span > 6.3)
+        near = true;
+      if (i % 4 == 0)
+        for (int side : {-1, 1}) {
+          if (h.hits(marker(x, i * spacing, side)))
+            return true;
+          if (i > 0 && i <= total * steps && i % steps == 0 &&
+              h.hits(gantry(x, i * spacing, side)))
+            return true;
+        }
+    }
+    if (h.z < 10 && (h.hits(workshop) || h.hits(door) || h.hits(bollard(-1)) ||
+                     h.hits(bollard(1))))
+      return true;
+    if (!near)
+      return false;
+    // Each edge and road strip is linear. Test corners and strip breaks.
+    auto edge = [&](double u, double v, double du, double dv) {
+      double x = h.x + u * h.c + v * h.s, z = h.z - u * h.s + v * h.c;
+      if (std::abs(x - at(z).x) > shoulder)
+        return true;
+      double dx = du * h.c + dv * h.s, dz = dv * h.c - du * h.s;
+      if (dz != 0)
+        for (int i = first; i <= last; i++) {
+          double t = (i * spacing - z) / dz;
+          if (t > 0 && t < 1 && std::abs(x + t * dx - row(i).x) > shoulder)
+            return true;
+        }
+      return false;
+    };
+    return edge(-h.width, -h.rear, 2 * h.width, 0) ||
+           edge(h.width, h.front, -2 * h.width, 0) ||
+           edge(h.width, -h.rear, 0, h.front + h.rear) ||
+           edge(-h.width, h.front, 0, -h.front - h.rear);
+  }
   void drive(Car &c, Input input) const {
+    double x = c.x, z = c.z, yaw = c.yaw;
     c.step(input, c.handling.build.model ? at(c.z).dy * std::cos(c.yaw) : 0);
     if (c.result != Result::running)
       return;
-    auto r = at(c.z);
-    double angle = c.yaw - std::atan(r.dx);
-    const auto &p = c.handling.spec();
-    double width = c.handling.build.model ? p.track * .61 : halfWidth;
-    double extent =
-        c.handling.build.model ? std::max(p.front, p.rear) : halfLength;
-    double margin =
-        width * std::abs(std::cos(angle)) + extent * std::abs(std::sin(angle));
-    if (c.z < -60 || c.z > end() + 60 || std::abs(c.x - r.x) + margin > 6.5)
-      c.result = Result::missed;
-    else if ((c.z >= end() && std::cos(c.yaw) > 0) ||
-             (c.z <= 0 && std::cos(c.yaw) < 0))
+    if (blocked(c.footprint())) {
+      double dx = c.x - x, dz = c.z - z, da = c.yaw - yaw;
+      auto place = [&](double t) {
+        c.x = x + t * dx;
+        c.z = z + t * dz;
+        c.yaw = yaw + t * da;
+      };
+      place(0);
+      if (blocked(c.footprint()))
+        c.result = Result::missed;
+      else {
+        double lo = 0, hi = 1;
+        for (int i = 0; i < 10; i++) {
+          double mid = (lo + hi) * .5;
+          place(mid);
+          if (blocked(c.footprint()))
+            hi = mid;
+          else
+            lo = mid;
+        }
+        place(lo);
+      }
+      c.stopImpact();
+    } else if ((c.z >= end() && std::cos(c.yaw) > 0) ||
+               (c.z <= 0 && std::cos(c.yaw) < 0))
       c.result = Result::finished;
     c.passed = std::clamp(int(c.z / length), 0, total);
   }

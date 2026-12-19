@@ -1,4 +1,5 @@
 #pragma once
+#include "collision.hpp"
 #include "handling.hpp"
 #include <algorithm>
 #include <array>
@@ -47,6 +48,23 @@ struct Car {
   int steering = 0;
   Result result = Result::running;
   bool operator==(const Car &) const = default;
+  Footprint footprint() const {
+    const auto &p = handling.spec();
+    return {x,
+            z,
+            std::sin(yaw),
+            std::cos(yaw),
+            handling.build.model ? p.track * .61 : halfWidth,
+            p.front,
+            p.rear};
+  }
+  void stopImpact() {
+    speed = 0;
+    handling.omega = {};
+    handling.delivery = {};
+    handling.gear = 1;
+    handling.rpm = handling.shaft(0);
+  }
   void step(Input in, double grade = 0) {
     if (in.reset) {
       *this = start(mode, surface);
@@ -54,6 +72,7 @@ struct Car {
     }
     if (result != Result::running)
       return;
+    double oldX = x, oldYaw = yaw;
     steering = in.turn;
     if (mode == Mode::control) {
       speed = std::clamp(speed + (in.brake ? -6.
@@ -73,13 +92,17 @@ struct Car {
     if (std::abs(x) + halfWidth * std::abs(c) + halfLength * std::abs(s) > 7 ||
         z < -4 || z > 70)
       result = Result::missed;
-    for (auto gate : gates) {
-      for (int side : {-1, 1}) {
-        double dx = gate.x + side * opening - x, dz = gate.z - z;
-        if (std::abs(c * dx - s * dz) < halfWidth + .17 &&
-            std::abs(s * dx + c * dz) < halfLength + .17)
+    auto hull = footprint();
+    for (auto gate : gates)
+      for (int side : {-1, 1})
+        if (hull.hits({gate.x + side * opening, gate.z, .17, .17}))
           result = Result::missed;
-      }
+    if (result == Result::missed) {
+      x = oldX;
+      z = prev;
+      yaw = oldYaw;
+      stopImpact();
+      return;
     }
     if (passed < int(gates.size()) && prev < gates[passed].z &&
         z >= gates[passed].z) {

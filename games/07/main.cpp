@@ -156,8 +156,8 @@ void verifyStream() {
       require(!stream.resident(0) && car.result == Result::running,
               "expected eviction");
       auto before = car;
-      Road::turnAround(car);
-      Road::turnAround(control);
+      stream.turnAround(car);
+      full.turnAround(control);
       require(car.speed == before.speed && car.x == before.x &&
                   car.z == before.z,
               "turn moved car");
@@ -168,19 +168,87 @@ void verifyStream() {
               stream.resident(0),
           "failed reentry");
   require(stream.sector(0) == full.sector(0), "regenerated samples");
+  // Approach the regenerated marker from a legal pose. A collision now
+  // arrests motion and leaves the driver in control.
+  car = Car::start(Mode::county);
   car.z = 64;
-  car.x = full.at(car.z).x + 6.3;
+  car.x = full.at(car.z).x + 4.31;
+  car.yaw = std::numbers::pi / 2;
+  car.speed = 18;
   control = car;
-  Road::turnAround(car);
-  Road::turnAround(control);
   stream.drive(car, {});
   full.drive(control, {});
-  require(car == control && car.result == Result::missed, "reentry collision");
+  require(car == control && car.result == Result::running && car.speed == 0 &&
+              !stream.blocked(car.footprint()) &&
+              std::abs(car.x - full.at(64).x - 4.41) < .001,
+          "reentry marker stop");
   std::cout << "crossings=" << crossings << " matched_frames=" << frames
             << " peak=" << stream.loads - stream.evictions
             << " slot_bytes=" << stream.cache.size() * sizeof(Road::Slot)
             << " loads=" << stream.loads << " evictions=" << stream.evictions
             << "\n";
+}
+void verifyCollisions() {
+  Road road = Road::county(7);
+  for (unsigned model = 0; model < fleet.size(); model++) {
+    for (int direction : {-1, 1}) {
+      auto car = Car::start(Mode::county);
+      car.handling.build.model = model;
+      car.yaw = std::numbers::pi / 2;
+      car.x = direction * 2;
+      car.speed = direction > 0 ? 24 : -6;
+      auto extent =
+          direction > 0 ? car.handling.spec().front : car.handling.spec().rear;
+      for (int t = 0; t < 120 && car.speed != 0; t++)
+        road.drive(car, {});
+      require(car.speed == 0 && car.handling.stopped() &&
+                  car.result == Result::running &&
+                  !road.blocked(car.footprint()),
+              "impact stop");
+      require(std::abs(direction * car.x + extent - (markerOffset - .09)) <
+                  .001,
+              "bumper gap");
+      auto x = car.x;
+      for (int t = 0; t < 60; t++)
+        road.drive(car,
+                   direction > 0 ? Input{.down = true} : Input{.gas = true});
+      require((car.x - x) * direction < -.01, "could not back away");
+    }
+  }
+  auto car = Car::start(Mode::county);
+  car.z = -12;
+  car.x = 6.05;
+  require(!road.blocked(car.footprint()), "clear shoulder between posts");
+  car.x = 6.16;
+  require(road.blocked(car.footprint()), "shoulder edge");
+  car.yaw = std::numbers::pi / 2;
+  car.z = 1.5;
+  car.x = 5.03;
+  require(road.blocked(car.footprint()), "garage shutter");
+  car.x = 4.90;
+  car.z = 4.1;
+  require(road.blocked(car.footprint()), "garage bollard");
+  car.handling.build.model = 4;
+  car.z = -8;
+  car.x = 3.6;
+  require(!road.blocked(car.footprint()), "pickup nose overestimated");
+  auto original = car;
+  road.turnAround(car);
+  require(car == original, "pickup tail turned into post");
+  car = Car::start(Mode::county);
+  car.z = Road::length;
+  car.x = road.at(car.z).x + 5.6;
+  require(road.blocked(car.footprint()), "sector marker");
+  road.sector(5);
+  require(road.blocked(car.footprint()), "evicted marker");
+  auto cone = Car::start(Mode::slalom);
+  cone.z = gates[0].z - halfLength - .2;
+  cone.x = gates[0].x - opening;
+  cone.speed = 16;
+  double before = cone.z;
+  cone.step({});
+  require(cone.result == Result::missed && cone.z == before && cone.speed == 0,
+          "cone penetration");
 }
 void verifyRoad() {
   Frame frame;
@@ -227,7 +295,9 @@ void verifyRoad() {
   auto c = Car::start(Mode::county);
   for (int i = 0; i < 500; i++)
     a.drive(c, {1, true});
-  require(c.result == Result::missed, "road departure");
+  require(c.result == Result::running && c.speed == 0 &&
+              !a.blocked(c.footprint()),
+          "recoverable shoulder stop");
   a.drive(c, {0, false, false, true});
   require(c == Car::start(Mode::county), "road restart");
   std::cout << "200 seeds, 400 runs, 800 internal crossings verified\n";
@@ -652,7 +722,7 @@ void play(bool smoke, unsigned seed) {
           selectedBuild = b;
         }
         if (k == SDLK_u)
-          Road::turnAround(c);
+          road.turnAround(c);
         if (k == SDLK_n || k == SDLK_l || k == SDLK_r || k == SDLK_g ||
             k == SDLK_t || k == SDLK_b || k == SDLK_p) {
           bool county = c.mode == Mode::county;
@@ -847,6 +917,8 @@ int main(int argc, char **argv) try {
     f.save();
   } else if (option == "--cameras")
     verifyCameras();
+  else if (option == "--collisions")
+    verifyCollisions();
   else if (option == "--roads")
     verifyRoad();
   else if (option == "--county" || option == "--cockpit") {

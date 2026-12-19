@@ -209,3 +209,10 @@ Each line gives a demonstration to record before marking it complete. Small test
 - All six models support paint, panels, rim finishes and a stock appearance reset. The WHEEL3 garage record preserves mechanical and cosmetic settings. Both older formats remain readable.
 - Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames`, the [appearance previews](07/README.md#wheel-008--birch-falls-appearance), HUD preview and [sanitizer checks](07/README.md#reproduce-the-checks). Nine Release and eight sanitizer tests passed. Inspected the six builds and bay guide. Classic checksum stayed 1174464876.
 - SDL used the dummy display. Physical input remains untested. Vehicle switching still starts stock and only one parked build persists. Next, verify junction traffic and blocked lane recovery.
+
+### 2026-12-19 · Game 07 · County collision repair
+
+- Started at matching local and GitHub DREMBG `db0938e` with main at `d75dfed`. Updated Game 07 geometry, handling, tests and notes. Other local edits remain separate.
+- Replaced the 6.5 m failure threshold with [rotated vehicle footprints and recoverable county stops](07/README.md#county-collisions). Checked all six models forward and backward, workshop clearance, shoulder gaps, blocked turnarounds, sector reentry and cone contact.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames` and the [headless sanitizer suite](07/README.md#reproduce-the-checks). The old reentry fixture started inside a marker and expected failure. Replaced it with a legal approach and a 1 mm stopping tolerance on both roads. All ten Release and nine sanitizer tests then passed. Classic checksum remained 1174464876.
+- The response stops the car on planar contact. Damage, glancing slides and manual input feel remain untested. Phase 09 still begins with junction traffic and blocked lane recovery.

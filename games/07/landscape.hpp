@@ -24,16 +24,19 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
   };
   auto box = [&](float x, float y, float z, float a, float b, float c,
                  Pixel color) { v.draw({x - cx, y, z - cz, a, b, c, color}); };
+  auto solidBox = [&](Obstacle o, float y, float h, Pixel color) {
+    box(o.x, y, o.z, o.rx, h, o.rz, color);
+  };
   // Birch Falls workshop and its striped starting apron.
   if (car.z < 160) {
-    box(10, 2, 1, 2.9f, 2, 4.6f, 0x754030);
+    solidBox(workshop, 2, 2, 0x754030);
     box(10, 4.1f, 1, 3.1f, .17f, 4.9f, 0x343c42);
     box(7.06f, 1.55f, 1, .07f, 1.55f, 2.85f, 0x596972);
     for (int i = 1; i <= 8; i++)
-      box(6.96f, .34f * i, 1, .04f, .025f, 2.85f, 0x343c42);
+      solidBox(door, .34f * i, .025f, 0x343c42);
     box(6.92f, 3.46f, 1, .12f, .085f, 2.45f, 0xffdf8b);
     for (int side : {-1, 1})
-      box(6.9f, .52f, 1 + side * 3.1f, .12f, .52f, .12f, 0xffad27);
+      solidBox(bollard(side), .52f, .52f, 0xffad27);
   }
   bool gravel = car.surface == Surface::gravel;
   auto pine = [&](float x, float y, float z, float scale, unsigned hash) {
@@ -79,10 +82,10 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         strip(-5 + k * .5f, -4.5f + k * .5f, .025f,
               k % 2 ? 0xeee8cf : 0x212322);
     for (int side : {-1, 1}) {
-      strip(side * 5, side * 7, 0, 0xa58b68);
+      strip(side * 5, side * shoulder, 0, 0xa58b68);
       strip(side * 4.72f, side * 4.84f, .014f, 0xffe8b9);
       int offset = side < 0 ? 0 : 3;
-      float x = 7, y0 = a.y, y1 = b.y;
+      float x = shoulder, y0 = a.y, y1 = b.y;
       for (int k = 0; k < 3; k++) {
         float next = std::array{13.f, 32.f, 86.f}[k];
         float h0 = a.terrain[offset + k], h1 = b.terrain[offset + k];
@@ -99,8 +102,8 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         y1 = h1;
       }
       if (i % 4 == 0) {
-        box(a.x + side * 6.4f, a.y + .43f, z, .085f, .45f, .09f, 0xe9dfc8);
-        box(a.x + side * 6.4f, a.y + .72f, z, .09f, .10f, .11f, 0xbd481e);
+        box(marker(a.x, z, side).x, a.y + .43f, z, .085f, .45f, .09f, 0xe9dfc8);
+        solidBox(marker(a.x, z, side), a.y + .72f, .10f, 0xbd481e);
       }
       if (i % 2 == 0 && !(side == 1 && std::abs(i) < 4)) {
         auto n = noise(road.seed, i, side + 35);
@@ -111,7 +114,7 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
              1.1f + (n % 71) * .01f, n / 7);
       }
       if (i > 0 && i <= Road::steps * road.total && i % Road::steps == 0) {
-        box(a.x + side * 6.9f, a.y + 2.9f, z, .18f, 2.9f, .18f, 0x453e35);
+        solidBox(gantry(a.x, z, side), a.y + 2.9f, 2.9f, 0x453e35);
         if (side == 1) {
           box(a.x, a.y + 5.35f, z, 7.2f, .71f, .23f, 0x174343);
           int marks = 1 + (i / Road::steps - 1) % 3;

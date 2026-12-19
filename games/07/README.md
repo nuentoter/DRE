@@ -30,7 +30,7 @@ ctest --test-dir build/wheel --output-on-failure
 ./build/wheel/dre_wheel
 ```
 
-The game opens on an 8,192 m county route with 64 sectors. **W / Up** accelerates, **S / Down** brakes or selects reverse and **A/D** steer. Stay within the shoulders. The lights repeat the overhead markers in groups of three. The window title shows overall progress. **U** instantly turns the car around at its current speed, including during a tour. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
+The game opens on an 8,192 m county route with 64 sectors. **W / Up** accelerates, **S / Down** brakes or selects reverse and **A/D** steer. Stay within the shoulders. The lights repeat the overhead markers in groups of three. The window title shows overall progress. **U** instantly turns the car around at its current speed, including during a tour, if the new pose is clear. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
 
 **G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. On the cone lane **T** demonstrates the slalom. Aim for about 19 km/h in the slalom. In chase view the lower HUD row shows gear and engine speed. In the cockpit the left dial spans 0–100 km/h, the right spans 0–6,500 rpm and the green number shows the gear. The original P replay uses fixed first gear and idle rpm because its control model has no drivetrain.
 
@@ -39,6 +39,14 @@ The game opens on an 8,192 m county route with 64 sectors. **W / Up** accelerate
 ![Hatchback approaching the first cone gate](cone-run.png)
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## County collisions
+
+Hitting a marker, gantry post, workshop, bollard or the outside of a shoulder stops the car. Release the accelerator and press **Down** to back away from a front impact. Use **Up** after a rear impact. Touching a cone still fails the slalom and **R** restarts it.
+
+The vehicle footprint rotates with the chassis and uses separate front and rear dimensions. Road edges follow the rendered 2 m strips out to 7 m on either side. The county checks the proposed pose at 120 Hz, then bisects a blocked step ten times to retain the last clear pose. This is a planar stop response. It does not simulate damage, sliding along walls or continuous contact between ticks.
+
+Run `build/wheel/dre_wheel --collisions` to check impacts, escape, overhangs and clearance, and `build/wheel/dre_wheel --stream` for marker contact after reentry.
 
 ## WHEEL-008 · Birch Falls appearance
 
@@ -111,7 +119,7 @@ build/wheel/dre_wheel --stream
 build/wheel/dre_wheel --frames
 ```
 
-The test checks whether deterministic generation in four reusable slots reproduces a fully resident 64-sector road. Both use the same generator. Seed 7 drives past 700 m, turns immediately and returns to the start. Every tick matches the resident vehicle state. Five seams in each direction were crossed above 12 m/s. Colour and depth matched at all ten crossings and the turnaround, with no missing geometry relative to the control. Redrawing each pose caused no reloads. The regenerated first sector and an off-road collision also matched.
+The test checks whether deterministic generation in four reusable slots reproduces a fully resident 64-sector road. Both use the same generator. Seed 7 drives past 700 m, turns immediately and returns to the start. Every tick matches the resident vehicle state. Five seams in each direction were crossed above 12 m/s. Colour and depth matched at all ten crossings and the turnaround, with no missing geometry relative to the control. Redrawing each pose caused no reloads. The regenerated first sector and a marker impact also matched.
 
 On the WHEEL-001 host and Release configuration, the cache peaked at four slots (20,832 bytes of slot storage), with ten loads and six evictions. This is a correctness check of synchronous generation on one route. It cannot detect defects shared with the control. Loading latency and prefetch remain unmeasured.
 
