@@ -41,6 +41,7 @@ struct Car {
   }
   double x = 0, z = 0, speed = 0, yaw = 0;
   int passed = 0;
+  int steering = 0;
   Result result = Result::running;
   bool operator==(const Car &) const = default;
   void step(Input in) {
@@ -50,6 +51,7 @@ struct Car {
     }
     if (result != Result::running)
       return;
+    steering = in.turn;
     if (mode == Mode::control) {
       speed = std::clamp(speed + (in.brake ? -6.
                                   : in.gas ? 4.

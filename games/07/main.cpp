@@ -13,6 +13,74 @@ void require(bool condition, const char *message) {
   if (!condition)
     throw std::runtime_error(message);
 }
+// Record inputs once with no render work. Replay them through camera
+// switches and check the full vehicle state after every tick.
+void verifyCameras() {
+  Road road(7);
+  std::vector<Input> inputs;
+  auto start = Car::start(Mode::county);
+  auto control = start;
+  while (control.result == Result::running && inputs.size() < 5000) {
+    inputs.push_back(road.pilot(control));
+    road.drive(control, inputs.back());
+  }
+  require(control.result == Result::finished, "camera route fixture");
+  Frame f;
+  Camera camera = Camera::chase;
+  auto car = start;
+  control = start;
+  int turns = 0, crests = 0;
+  auto check = [&] {
+    f.draw(car, &road, camera);
+    auto pixels = f.rgb;
+    auto depths = f.depth;
+    toggle(camera);
+    f.draw(car, &road, camera);
+    require(f.rgb != pixels, "view did not switch");
+    for (auto d : f.depth)
+      require(std::isfinite(d) && d >= .0399f, "near-plane depth");
+    // Look through the lower windscreen, above the steering wheel. A road
+    // surface must be present here even when the far lane drops out of sight.
+    for (int j = 139; j <= 149; j++)
+      for (int i = 222; i <= 258; i++) {
+        auto k = j * Frame::w + i;
+        require(f.depth[k] > 3 && f.depth[k] < 20, "obstructed windscreen");
+      }
+    toggle(camera);
+    f.draw(car, &road, camera);
+    require(pixels == f.rgb && depths == f.depth, "chase redraw mismatch");
+  };
+  for (auto input : inputs) {
+    double previous = car.z;
+    road.drive(control, input);
+    road.drive(car, input);
+    bool crest = road.at(previous).dy > 0 && road.at(car.z).dy <= 0;
+    bool turn = input.turn && car.z > 30 && turns < 3;
+    if (crest || turn) {
+      check();
+      crests += crest;
+      turns += turn;
+    }
+    if (previous < 100 && car.z >= 100)
+      toggle(camera);
+    if (previous < 150 && car.z >= 150)
+      toggle(camera);
+    if (previous < 128 && car.z >= 128)
+      f.draw(car, &road, camera);
+    require(car == control, "camera changed simulation");
+  }
+  require(turns && crests && camera == Camera::chase,
+          "turn or crest not exercised");
+  // Cross a cone plane at close range using the original tape.
+  car = Car::start(Mode::control);
+  for (int i = 0; i < 443; i++) {
+    car.step(tape(i));
+    if (i >= 437)
+      check();
+  }
+  std::cout << inputs.size() << " ticks, " << turns << " turns, " << crests
+            << " crests\n";
+}
 void verifyRoad() {
   Frame frame;
   for (unsigned seed = 0; seed < 200; seed++) {
@@ -218,6 +286,7 @@ void play(bool smoke, unsigned seed) {
   Surface selected = Surface::pavement;
   int replay = -1;
   bool demo = false;
+  Camera camera = Camera::chase;
   auto then = Timer::now();
   bool run = true;
   do {
@@ -227,6 +296,8 @@ void play(bool smoke, unsigned seed) {
         run = false;
       if (event.type == SDL_KEYDOWN && !event.key.repeat) {
         auto k = event.key.keysym.sym;
+        if (k == SDLK_c)
+          toggle(camera);
         if (k == SDLK_ESCAPE)
           run = false;
         if (k == SDLK_n || k == SDLK_l || k == SDLK_r || k == SDLK_g ||
@@ -280,6 +351,7 @@ void play(bool smoke, unsigned seed) {
         });
     then = now;
     std::string title = "07   For the Love of the Wheel    ";
+    title += camera == Camera::cockpit ? "C Chase    " : "C Cockpit    ";
     title += c.surface == Surface::gravel ? "Gravel   " : "Pavement   ";
     if (c.mode == Mode::county) {
       title += "Seed " + std::to_string(road.seed) + "   " +
@@ -304,7 +376,7 @@ void play(bool smoke, unsigned seed) {
       title += "   Gear " + std::to_string(c.handling.gear) + "   " +
                std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
-    f.draw(c, &road);
+    f.draw(c, &road, camera);
     auto dst = SDL_GetWindowSurface(win);
     if (!dst || SDL_BlitScaled(src, nullptr, dst, nullptr) ||
         SDL_UpdateWindowSurface(win))
@@ -333,16 +405,18 @@ int main(int argc, char **argv) try {
       option = flag;
     }
   }
-  if (option == "--roads")
+  if (option == "--cameras")
+    verifyCameras();
+  else if (option == "--roads")
     verifyRoad();
-  else if (option == "--county") {
+  else if (option == "--county" || option == "--cockpit") {
     Road road(seed);
     auto c = Car::start(Mode::county);
     for (int i = 0; i < 2000 && c.z < 73; i++)
       road.drive(c, road.pilot(c));
     require(c.z >= 73, "county preview did not reach marker");
     Frame f;
-    f.draw(c, &road);
+    f.draw(c, &road, option == "--cockpit" ? Camera::cockpit : Camera::chase);
     f.save();
   } else if (option == "--test")
     verify();
@@ -369,7 +443,8 @@ int main(int argc, char **argv) try {
 #endif
   else
     throw std::runtime_error(
-        "Use --roads, --county, --test, --snapshot, --gravel or --frames");
+        "Use --cameras, --roads, --county, --cockpit, --test, "
+        "--snapshot, --gravel or --frames");
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";

@@ -9,7 +9,7 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
   float angle = std::asin(v.sp) + std::atan(here.dy * std::cos(car.yaw));
   v.sp = std::sin(angle);
   v.cp = std::cos(angle);
-  float eye = here.y + 3.2f - 7 * here.dy * std::cos(car.yaw);
+  float eye = here.y + (1.55f + v.elevation) + (cz - car.z) * here.dy;
   v.elevation = eye - 1.55f;
   for (int j = 0; j < v.h; j++) {
     auto color = astra::light(0x7296ac, std::min(94, j));

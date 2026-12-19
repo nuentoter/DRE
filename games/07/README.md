@@ -1,8 +1,12 @@
-# For the Love of the Wheel · Phase 03
+# For the Love of the Wheel · Phase 04
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
-![Seed 7 on the county road](county.png)
+![Driver’s view on the seed 7 county road](cockpit.png)
+
+**Press C to switch between chase and cockpit views.** Try **T** for the automated drive, then switch views during a bend. The camera stays selected when restarting, changing roads or loading the cone course.
+
+![Chase view at the same position](county.png)
 
 From the DRE root on this working branch, build the standalone target with the local `astra/art.hpp` and `astra/solids.hpp` headers available.
 
@@ -13,15 +17,31 @@ ctest --test-dir build/wheel --output-on-failure
 ./build/wheel/dre_wheel
 ```
 
-The game opens on a three-sector county road. **W** accelerates, **S** brakes and **A/D** steer. Pass the three overhead markers without leaving the shoulders. The top-left squares count sectors. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
+The game opens on a three-sector county road. **W** accelerates, **S** brakes and **A/D** steer. Pass the three overhead markers without leaving the shoulders. The top-left squares in chase view and the lights to the left of the cockpit dials count sectors. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
 
-**G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. On the cone lane **T** demonstrates the slalom. Aim for about 19 km/h in the slalom. The lower HUD row shows gear and engine speed.
+**G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. On the cone lane **T** demonstrates the slalom. Aim for about 19 km/h in the slalom. In chase view the lower HUD row shows gear and engine speed. In the cockpit the left dial spans 0–100 km/h, the right spans 0–6,500 rpm and the green number shows the gear. The original P replay uses fixed first gear and idle rpm because its control model has no drivetrain.
 
 ![Gravel demonstration](gravel.png)
 
 ![Hatchback approaching the first cone gate](cone-run.png)
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## WHEEL-004 · Camera independence
+
+The camera belongs to the viewer. The simulation records the steering command for the wheel animation. The cockpit eye sits 1.22 m above the road, 29 cm left of centre and 6 cm behind the vehicle origin. Both views track the road grade. The cabin geometry uses Astra’s existing CPU depth buffer and near-plane clipping.
+
+```sh
+build/wheel/dre_wheel --cameras
+(cd build/wheel && ./dre_wheel --cockpit --seed 7)
+(cd build/wheel && ./dre_wheel --county --seed 7)
+```
+
+Each preview command writes `wheel.ppm` at the same marker. Save the first file before taking the second.
+
+Hypothesis — Camera selection should leave the entire fixed-tick state unchanged. For the seed 7 control, record pilot inputs, then replay them with and without switches. Compare all car fields after every tick. Switch at steering samples and crests, and keep the cockpit selected from 100 to 150 m across the first sector boundary. On returning immediately to chase at a sampled pose, compare the full colour and depth buffers exactly.
+
+On the WHEEL-001 host, all 3,795 ticks matched, including three steering samples and two crests. Six additional frames around the first slalom gate exercised nearby geometry. Sampled cockpit depths stayed finite and above 0.0399 m. The lower central windscreen patch showed depths of 3–20 m. Returned chase frames matched exactly. This checks the sampled poses on the same build. It does not establish visibility on every seed or measure display latency.
 
 ## WHEEL-003 · Road continuity
 

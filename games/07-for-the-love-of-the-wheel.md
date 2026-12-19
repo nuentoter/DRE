@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 03 verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 04 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 04 verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 05 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 04 adds a cockpit camera beside the follow view. Record a seed 7 turn, toggle views during the turn and compare every car state against a run with no toggles. Check near-plane clipping and road visibility from the driver’s seat on a crest, then return to the follow view and compare the image.
+Phase 05 starts with a bounded set of active road sectors. Keep the resident seed 7 route as a control, cross a boundary at speed, reverse direction and return after eviction. Verify the same road samples and collision on reentry. Record peak active sectors and any missing geometry. Start with synchronous loading before comparing prefetch.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -99,7 +99,7 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 01 · Cone lane ✓ | Replay the slalom, brake inside the marked zone and reset at multiple display cadences. |
 | 02 · Handling ✓ | Compare braking surfaces, shift gears, settle the suspension and complete both slaloms. |
 | 03 · Roads ✓ | Reproduce the three sectors in either order and drive across both seams. |
-| 04 · Cameras | Switch cameras during a turn without changing the car pose. |
+| 04 · Cameras ✓ | Switch cameras during a turn without changing the car pose. |
 | 05–08 · Ownership | Cross sector boundaries, retrieve a saved vehicle and undo mechanical and cosmetic changes. |
 | 09–11 · Work and racing | Clear a blocked junction, pay once for three parcels and verify an optional sprint replay. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
@@ -112,7 +112,7 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [x] 01 · Drivable low-poly car — replay the cone run and reset.
 - [x] 02 · Suspension, traction and drivetrain — compare braking on pavement and gravel.
 - [x] 03 · Procedural roads and terrain — regenerate a seeded route with continuous seams.
-- [ ] 04 · Chase and cockpit cameras — switch during a turn without moving the car.
+- [x] 04 · Chase and cockpit cameras — switch during a turn without moving the car.
 - [ ] 05 · Open-world streaming — cross a boundary twice at speed and reverse unexpectedly.
 - [ ] 06 · Garage and ownership — park, reload and retrieve the same car.
 - [ ] 07 · Mechanical customization — measure a gear change and undo it.
@@ -158,3 +158,10 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Added a seeded road generator, terrain renderer, repeatable tour, manual driving and sector tests. Chose 128 m sectors and seed 7 as fixture defaults. The cone lane is still available with **L**.
 - [WHEEL-003](07/README.md#wheel-003--road-continuity) records commands, tolerances, route counts and limitations. Release CTest passed all three tests including dummy SDL. Headless Debug passed both tests with ASan, LeakSanitizer and UBSan outside the ptrace sandbox. The preview at seed 7 was inspected. Manual driving on a physical display remains untested.
 - The sample geometry is repeatable. Hills do not yet change drivetrain load. No streaming or frame-rate claim. Next, verify the Phase 04 camera switch against an unchanged input sequence.
+
+### 2026-12-18 · Game 07 · Phase 04 verified
+
+- DREMBG began at `7ec0c77` locally and on GitHub. GitHub main remained at `d75dfed`. Changes cover `games/07/`, the [index](README.md) and this note. Unrelated local research edits remain outside the game commit.
+- **C** toggles the chase and driver’s-seat views without resetting the car or input tape. The cabin has a steering wheel, speedometer, tachometer, gear display, progress lamps and a view over the bonnet. The first render obscured parts of the gauges and road. Adjusted the steering rim and pillar widths after inspecting the preview.
+- [WHEEL-004 commands and checks](07/README.md#wheel-004--camera-independence) cover the seed 7 turn, crest and near-cone cases. Release passed four tests including SDL dummy presentation. Headless Debug passed three with address, leak and undefined-behavior sanitizers outside the ptrace sandbox. The Phase 01 control checksum remained 24609255. Physical keyboard and display testing remains open.
+- Next, verify Phase 05 sector eviction and reentry against the fully resident control. The current road still keeps all three sectors in memory.

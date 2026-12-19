@@ -1,4 +1,5 @@
 #pragma once
+#include "cockpit.hpp"
 #include "landscape.hpp"
 #include "solids.hpp"
 #include <fstream>
@@ -9,7 +10,8 @@ struct Frame {
   static constexpr int w = 480, h = 270;
   std::vector<Pixel> rgb = std::vector<Pixel>(w * h);
   std::vector<float> depth = std::vector<float>(w * h);
-  void draw(Car car, const Road *road = nullptr) {
+  void draw(const Car &car, const Road *road = nullptr,
+            Camera camera = Camera::chase) {
     std::fill(depth.begin(), depth.end(), 10000);
     for (int j = 0; j < h; j++)
       std::fill_n(rgb.begin() + j * w, w, astra::light(0x779eb2, j / 2));
@@ -18,6 +20,14 @@ struct Frame {
     astra::View v{w,       h,     295,   135,
                   sn,      cs,    rgb,   depth,
                   nullptr, 1.65f, -.27f, std::sqrt(1 - .27f * .27f)};
+    if (camera == Camera::cockpit) {
+      x = car.x - .29f * cs - .06f * sn;
+      z = car.z + .29f * sn - .06f * cs;
+      v.focal = 258;
+      v.elevation = 1.22f - 1.55f;
+      v.sp = -.085f;
+      v.cp = std::sqrt(1 - v.sp * v.sp);
+    }
     auto box = [&](float a, float b, float c, float rx, float ry, float rz,
                    Pixel ink) { v.draw({a - x, b, c - z, rx, ry, rz, ink}); };
     if (car.mode == Mode::county) {
@@ -71,73 +81,79 @@ struct Frame {
                   i % 2 ? 0xffeed1 : 0xff6415);
           }
     }
-    // Car axes coincide with the follow camera. Keep geometry in local space.
-    v.sn = 0;
-    v.cs = 1;
-    x = 0;
-    z = -7;
-    box(0, .025, 0, .94, .015, 2, 0x272c30);
-    auto body = [&](float a, float b, float c, float rx, float ry, float rz,
-                    Pixel ink) {
-      if (car.mode == Mode::control) {
-        box(a, b, c, rx, ry, rz, ink);
-        return;
+    if (camera == Camera::cockpit)
+      cabin(v, car);
+    else {
+      // Car axes coincide with the follow camera. Keep geometry in local space.
+      v.sn = 0;
+      v.cs = 1;
+      x = 0;
+      z = -7;
+      box(0, .025, 0, .94, .015, 2, 0x272c30);
+      auto body = [&](float a, float b, float c, float rx, float ry, float rz,
+                      Pixel ink) {
+        if (car.mode == Mode::control) {
+          box(a, b, c, rx, ry, rz, ink);
+          return;
+        }
+        // Apply the same sprung-body transform to every corner. Wheels stay on
+        // the lane.
+        float sp = std::sin(car.handling.pitch.angle),
+              cp = std::cos(car.handling.pitch.angle);
+        float sr = std::sin(car.handling.roll.angle),
+              cr = std::cos(car.handling.roll.angle);
+        auto corner = [&](int i) {
+          float u = a + (i & 1 ? rx : -rx), h = b - .65f + (i & 2 ? ry : -ry),
+                d = c + (i & 4 ? rz : -rz);
+          float y = cp * h + sp * d;
+          return v.camera(cr * u - sr * y, sr * u + cr * y + .65f - 3.2f,
+                          cp * d - sp * h + 7);
+        };
+        std::array<astra::View::Vertex, 8> pts;
+        for (int i = 0; i < 8; i++)
+          pts[i] = corner(i);
+        auto face = [&](int i, int j, int k, int l, int shade) {
+          auto color = astra::light(ink, shade);
+          v.face(pts[i], pts[j], pts[k], pts[l],
+                 [color](int, int, float) { return color; });
+        };
+        face(0, 1, 3, 2, 0);
+        face(4, 5, 7, 6, -12);
+        face(2, 3, 7, 6, 20);
+        face(0, 1, 5, 4, -32);
+        face(0, 2, 6, 4, -20);
+        face(1, 3, 7, 5, -14);
+      };
+      for (int side : {-1, 1}) {
+        for (float axle : {-1.225f, 1.225f})
+          box(side * .74, .33, axle, .115, .33, .34, 0x17171b);
+        body(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
       }
-      // Apply the same sprung-body transform to every corner. Wheels stay on
-      // the lane.
-      float sp = std::sin(car.handling.pitch.angle),
-            cp = std::cos(car.handling.pitch.angle);
-      float sr = std::sin(car.handling.roll.angle),
-            cr = std::cos(car.handling.roll.angle);
-      auto corner = [&](int i) {
-        float u = a + (i & 1 ? rx : -rx), h = b - .65f + (i & 2 ? ry : -ry),
-              d = c + (i & 4 ? rz : -rz);
-        float y = cp * h + sp * d;
-        return v.camera(cr * u - sr * y, sr * u + cr * y + .65f - 3.2f,
-                        cp * d - sp * h + 7);
-      };
-      std::array<astra::View::Vertex, 8> pts;
-      for (int i = 0; i < 8; i++)
-        pts[i] = corner(i);
-      auto face = [&](int i, int j, int k, int l, int shade) {
-        auto color = astra::light(ink, shade);
-        v.face(pts[i], pts[j], pts[k], pts[l],
-               [color](int, int, float) { return color; });
-      };
-      face(0, 1, 3, 2, 0);
-      face(4, 5, 7, 6, -12);
-      face(2, 3, 7, 6, 20);
-      face(0, 1, 5, 4, -32);
-      face(0, 2, 6, 4, -20);
-      face(1, 3, 7, 5, -14);
-    };
-    for (int side : {-1, 1}) {
-      for (float axle : {-1.225f, 1.225f})
-        box(side * .74, .33, axle, .115, .33, .34, 0x17171b);
-      body(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
+      body(0, .61, 0, .85, .29, 1.9, 0xb74224);
+      body(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
+      body(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
+      body(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
+      body(0, .45, -1.91, .84, .085, .06, 0x272729);
+      body(0, .62, -1.91, .21, .075, .016, 0xf3d796);
+      for (int side : {-1, 1})
+        body(side * .63, .739, -1.91, .18, .074, .018, 0xff3924);
     }
-    body(0, .61, 0, .85, .29, 1.9, 0xb74224);
-    body(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
-    body(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
-    body(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
-    body(0, .45, -1.91, .84, .085, .06, 0x272729);
-    body(0, .62, -1.91, .21, .075, .016, 0xf3d796);
-    for (int side : {-1, 1})
-      body(side * .63, .739, -1.91, .18, .074, .018, 0xff3924);
     auto rect = [&](int left, int top, int width, int height, Pixel ink) {
       for (int j = top; j < top + height; j++)
         std::fill_n(rgb.begin() + w * j + left, width, 0xff000000u | ink);
     };
-    rect(12, 12, 120, 20, 0x172530);
-    for (int i = 0; i < (car.mode == Mode::county ? 3 : 4); i++)
-      rect(18 + i * 13, 18, 10, 8, i < car.passed ? 0x66e7af : 0x596472);
-    rect(76, 18, int(car.speed * (car.mode == Mode::control ? 2.8 : 2)), 8,
-         0xffb343);
-    if (car.mode != Mode::control) {
-      rect(12, 32, 120, 10, 0x172530);
-      for (int i = 0; i < car.handling.gear; i++)
-        rect(18 + i * 13, 34, 10, 4, 0xffcb64);
-      rect(76, 34, std::min(48, int(car.handling.rpm / 125)), 4, 0x77c7e8);
+    if (camera == Camera::chase) {
+      rect(12, 12, 120, 20, 0x172530);
+      for (int i = 0; i < (car.mode == Mode::county ? 3 : 4); i++)
+        rect(18 + i * 13, 18, 10, 8, i < car.passed ? 0x66e7af : 0x596472);
+      rect(76, 18, int(car.speed * (car.mode == Mode::control ? 2.8 : 2)), 8,
+           0xffb343);
+      if (car.mode != Mode::control) {
+        rect(12, 32, 120, 10, 0x172530);
+        for (int i = 0; i < car.handling.gear; i++)
+          rect(18 + i * 13, 34, 10, 4, 0xffcb64);
+        rect(76, 34, std::min(48, int(car.handling.rpm / 125)), 4, 0x77c7e8);
+      }
     }
     if (car.result != Result::running)
       rect(0, 0, w, 6, car.result == Result::finished ? 0x66e7af : 0xf43b2c);
