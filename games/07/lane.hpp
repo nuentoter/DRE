@@ -1,0 +1,86 @@
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+
+namespace wheel {
+constexpr int hz = 120;
+struct Gate {
+  double x, z;
+};
+constexpr std::array<Gate, 4> gates{
+    {{2.5, 25.6}, {-.5, 33.1}, {2.5, 40.5}, {-.5, 47.7}}};
+constexpr double opening = 2, halfWidth = .85, halfLength = 1.9;
+struct Input {
+  int turn = 0;
+  bool gas = false, brake = false, reset = false;
+};
+// Tick-indexed tape, including a stopped hold before the reset edge.
+constexpr Input tape(int tick) {
+  if (tick < 360)
+    return {0, true};
+  if (tick < 680)
+    return {std::array{1, -1, -1, 1, 1, -1, -1, 1}[(tick - 360) / 40]};
+  if (tick == 1080)
+    return {0, false, false, true};
+  return {0, false, tick >= 760};
+}
+enum class Result { running, missed, finished };
+struct Car {
+  double x = 0, z = 0, speed = 0, yaw = 0;
+  int passed = 0;
+  Result result = Result::running;
+  bool operator==(const Car &) const = default;
+  void step(Input in) {
+    if (in.reset) {
+      *this = {};
+      return;
+    }
+    if (result != Result::running)
+      return;
+    speed = std::clamp(speed + (in.brake ? -6.
+                                : in.gas ? 4.
+                                         : -.25) /
+                                   hz,
+                       0., 18.);
+    double ds = speed / hz, prev = z;
+    yaw += ds * std::tan(in.turn * .32) / 2.45;
+    double s = std::sin(yaw), c = std::cos(yaw);
+    x += ds * s;
+    z += ds * c;
+    if (std::abs(x) + halfWidth * std::abs(c) + halfLength * std::abs(s) > 7 ||
+        z < -4 || z > 70)
+      result = Result::missed;
+    for (auto gate : gates) {
+      for (int side : {-1, 1}) {
+        double dx = gate.x + side * opening - x, dz = gate.z - z;
+        if (std::abs(c * dx - s * dz) < halfWidth + .17 &&
+            std::abs(s * dx + c * dz) < halfLength + .17)
+          result = Result::missed;
+      }
+    }
+    if (passed < int(gates.size()) && prev < gates[passed].z &&
+        z >= gates[passed].z) {
+      if (std::abs(x - gates[passed].x) > opening)
+        result = Result::missed;
+      else
+        ++passed;
+    }
+    if (result == Result::running && passed == 4 && z >= 62 && speed == 0)
+      result = Result::finished;
+  }
+};
+// Accumulate integer nanoseconds scaled by the tick frequency. Rendering
+// can run less or more frequently than the input tape.
+struct Clock {
+  std::int64_t remainder = 0;
+  template <class F> void advance(std::int64_t ns, F tick) {
+    remainder += ns * hz;
+    while (remainder >= 1000000000) {
+      remainder -= 1000000000;
+      tick();
+    }
+  }
+};
+} // namespace wheel
