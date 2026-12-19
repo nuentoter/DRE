@@ -144,9 +144,21 @@ struct Frame {
         face(0, 2, 6, 4, -20);
         face(1, 3, 7, 5, -14);
       };
+      // Rotate tyre and hub together about each front kingpin.
+      auto wheel = [&](int side, float axle, bool hub) {
+        float angle = axle > 0 ? car.handling.wheelAngle(side) : 0;
+        float sn = std::sin(angle), cs = std::cos(angle);
+        auto local = v;
+        local.sn = v.sn * cs - v.cs * sn;
+        local.cs = v.cs * cs + v.sn * sn;
+        float u = side * Handling::halfTrack - x, d = axle - z;
+        local.draw({u * cs - d * sn + (hub ? side * .122f : 0.f), .33f,
+                    u * sn + d * cs, hub ? .02f : .115f, hub ? .177f : .33f,
+                    hub ? .18f : .34f, hub ? 0x827d72u : 0x17171bu});
+      };
       for (int side : {-1, 1}) {
         for (float axle : {-1.225f, 1.225f})
-          box(side * .74, .33, axle, .115, .33, .34, 0x17171b);
+          wheel(side, axle, false);
         body(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
       }
       body(0, .61, 0, .85, .29, 1.9, 0xb74224);
@@ -162,7 +174,7 @@ struct Frame {
           body(side * .861f, .84f, .2f, .025f, .021f, .108f, 0x302c2b);
           body(side * .854f, .46f, 0, .016f, .04f, .83f, 0x322f30);
           for (float axle : {-1.225f, 1.225f})
-            box(side * .862f, .33f, axle, .02f, .177f, .18f, 0x827d72);
+            wheel(side, axle, true);
           body(side * .58f, .745f, 1.91f, .2f, .09f, .02f, 0xffeda4);
           body(side * .76f, .74f, 1.94f, .042f, .08f, .015f, 0xff8c18);
         }

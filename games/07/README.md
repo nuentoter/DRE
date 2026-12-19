@@ -1,4 +1,4 @@
-# For the Love of the Wheel · Phase 05
+# For the Love of the Wheel · Phase 06
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
@@ -33,6 +33,23 @@ The game opens on an 8,192 m county route with 64 sectors. **W** accelerates, **
 ![Hatchback approaching the first cone gate](cone-run.png)
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## WHEEL-006 · Steering and Birch Falls
+
+![Starter hatchback at full right lock at Birch Falls](garage.png)
+
+Press **E** while stopped in the yellow bay at the county start to park BF-001. Quit with **Esc** and relaunch. The parked car takes priority over the command-line seed. Press **E** again to retrieve it and resume driving. The window title shows the available action. Parking is available within 1.1 m of the centre and from −1 to 4 m along the route.
+
+The workshop has one starter car and one save slot. Parking writes a temporary file and renames it to `birch-falls.sav` under SDL’s DRE/Wheel preferences directory. It records vehicle ID, seed, surface, position and heading. Transient suspension, steering and drivetrain state reset. Retrieval consumes the record. Driving away without parking again leaves no saved trip. Run one game instance at a time.
+
+The live car now takes 0.25 s to reach lock at constant speed and about 0.17 s to centre. The virtual front wheel reaches 30.9° at rest and 2.7° at 72 km/h. The two front wheels follow different arcs using Ackermann geometry with a 2.45 m wheelbase and 1.48 m track. The cockpit uses a 15:1 ratio. These are keyboard tuning choices. Grip still limits yaw, and the P reference tape retains its original steering.
+
+```sh
+ctest --test-dir build/wheel --output-on-failure
+(cd build/wheel && ./dre_wheel --garage --seed 7)
+```
+
+The garage test runs separate park and retrieve processes in a temporary directory. A seed 42 gravel car must replace the fresh seed 7 state exactly, drive after retrieval and reject duplicate retrieval. Moving and out-of-bay attempts must fail. Steering checks cover gradual input, stationary lock, inner and outer angles, speed limits and centring. The two slalom demonstrations use earlier turn points to accommodate rack travel.
 
 ## WHEEL-005 · Sector reentry
 

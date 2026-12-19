@@ -21,6 +21,16 @@ struct Spring {
   }
 };
 struct Handling {
+  // Virtual front axle, in radians. Keyboard lock falls as speed rises.
+  static constexpr double wheelbase = 2.45, halfTrack = .74;
+  double steer = 0;
+  static double lock(double speed) {
+    return std::atan(wheelbase / (4.1 + speed * speed / 8.4));
+  }
+  double wheelAngle(int side) const {
+    double t = std::tan(steer);
+    return std::atan(t / (1 - side * halfTrack * t / wheelbase));
+  }
   int gear = 1;
   double rpm = 850;
   Spring pitch, roll;
@@ -55,7 +65,11 @@ struct Handling {
     double longitudinal = (speed - before) * hz;
     double available =
         std::sqrt(std::max(0., limit * limit - longitudinal * longitudinal));
-    double desired = speed * speed * std::tan(in.turn * .32) / 2.45;
+    double maxAngle = lock(speed);
+    double target = in.turn * maxAngle;
+    double step = maxAngle * (in.turn ? 4. : 6.) / hz;
+    steer += std::clamp(target - steer, -step, step);
+    double desired = speed * speed * std::tan(steer) / wheelbase;
     double lateral = std::clamp(desired, -available, available);
     pitch.settle(longitudinal * .008);
     roll.settle(-lateral * .009);

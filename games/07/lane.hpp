@@ -94,12 +94,12 @@ struct Car {
 };
 // Distance-triggered steering allows the same demonstration on both surfaces.
 inline Input demonstration(const Car &c) {
-  int turn = c.z < 18      ? 0
-             : c.z < 21.8  ? 1
-             : c.z < 29.36 ? -1
-             : c.z < 36.8  ? 1
-             : c.z < 44.1  ? -1
-             : c.z < 47.74 ? 1
+  int turn = c.z < 16.85   ? 0
+             : c.z < 20    ? 1
+             : c.z < 27.65 ? -1
+             : c.z < 35.30 ? 1
+             : c.z < 42.95 ? -1
+             : c.z < 47.65 ? 1
                            : 0;
   return {turn, c.speed < 5.25 && c.z < 62, c.z >= 62};
 }

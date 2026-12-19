@@ -9,6 +9,7 @@ target_compile_options(dre_wheel PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=
 add_test(NAME cone_run COMMAND dre_wheel --test)
 add_test(NAME road_seams COMMAND dre_wheel --roads)
 add_test(NAME sector_stream COMMAND dre_wheel --stream)
+add_test(NAME garage_restart COMMAND ${CMAKE_COMMAND} -Dgame=$<TARGET_FILE:dre_wheel> -P ${CMAKE_CURRENT_SOURCE_DIR}/garage_test.cmake)
 add_test(NAME camera_switch COMMAND dre_wheel --cameras)
 if(DRE_DISPLAY)
   find_package(SDL2 REQUIRED)

@@ -1,3 +1,4 @@
+#include "garage.hpp"
 #include "view.hpp"
 #include <charconv>
 #include <chrono>
@@ -231,7 +232,49 @@ void verifyRoad() {
   require(c == Car::start(Mode::county), "road restart");
   std::cout << "200 seeds, 400 runs, 800 internal crossings verified\n";
 }
+void verifyGarage(bool parking) {
+  Garage garage{"wheel-test.sav"};
+  auto expected = Car::start(Mode::county, Surface::gravel);
+  expected.x = -.375;
+  expected.z = 2.125;
+  expected.yaw = .1;
+  if (parking) {
+    auto moving = expected;
+    moving.speed = .01;
+    require(!garage.park(moving, 42), "parked while moving");
+    moving.speed = 0;
+    moving.z = 7;
+    require(!garage.park(moving, 42), "parked outside garage");
+    require(garage.park(expected, 42) && !garage.park(expected, 7),
+            "garage ownership");
+  } else {
+    auto restored = Car::start(Mode::county);
+    auto road = Road::county(7);
+    require(garage.load(restored, road) && road.seed == 42 &&
+                restored == expected,
+            "reload parked car");
+    require(garage.retrieve() && !garage.retrieve() &&
+                !garage.load(restored, road),
+            "duplicate retrieval");
+    road.drive(restored, {0, true});
+    require(restored.speed > 0, "retrieved car cannot drive");
+  }
+}
 void verifyHandling() {
+  auto parked = Car::start(Mode::county);
+  parked.step({1});
+  require(parked.handling.steer > 0 && parked.handling.steer < .03,
+          "instant steering lock");
+  for (int i = 1; i < 30; i++)
+    parked.step({1});
+  auto &h = parked.handling;
+  require(parked.yaw == 0 && h.wheelAngle(1) > h.steer &&
+              h.steer > h.wheelAngle(-1) && h.steer > .53 && h.steer < .55 &&
+              Handling::lock(20) < .05,
+          "steering geometry");
+  for (int i = 0; i < 21; i++)
+    parked.step({});
+  require(h.steer == 0, "steering return");
   double pavement = 0;
   for (auto surface : {Surface::pavement, Surface::gravel}) {
     Car base = Car::start(Mode::braking, surface);
@@ -384,7 +427,17 @@ void play(bool smoke, unsigned seed) {
   Clock clock;
   Road road = Road::county(seed);
   Car c = Car::start(Mode::county);
-  Surface selected = Surface::pavement;
+  Garage garage;
+  bool parked = false;
+  if (!smoke) {
+    auto dir = SDL_GetPrefPath("DRE", "Wheel");
+    if (!dir)
+      throw std::runtime_error(SDL_GetError());
+    garage.file = std::filesystem::path(dir) / "birch-falls.sav";
+    SDL_free(dir);
+    parked = garage.load(c, road);
+  }
+  Surface selected = c.surface;
   int replay = -1;
   bool demo = false;
   Camera camera = Camera::chase;
@@ -433,12 +486,26 @@ void play(bool smoke, unsigned seed) {
         auto k = event.key.keysym.sym;
         if (k == SDLK_TAB)
           capture(!captured);
-        if (k == SDLK_u)
-          Road::turnAround(c);
+
         if (k == SDLK_c)
           toggle(camera);
         if (k == SDLK_ESCAPE)
           run = false;
+        if (k == SDLK_e && !smoke) {
+          if (parked) {
+            require(garage.retrieve(), "garage record missing");
+            parked = false;
+          } else if (garage.park(c, road.seed)) {
+            require(garage.load(c, road), "garage save missing");
+            parked = true;
+            demo = false;
+          }
+          continue;
+        }
+        if (parked)
+          continue;
+        if (k == SDLK_u)
+          Road::turnAround(c);
         if (k == SDLK_n || k == SDLK_l || k == SDLK_r || k == SDLK_g ||
             k == SDLK_t || k == SDLK_b || k == SDLK_p) {
           bool county = c.mode == Mode::county;
@@ -470,6 +537,8 @@ void play(bool smoke, unsigned seed) {
             std::chrono::duration_cast<std::chrono::nanoseconds>(now - then)
                 .count()),
         [&] {
+          if (parked)
+            return;
           if (replay >= 0) {
             c.step(tape(replay));
             if (++replay > 1080) {
@@ -490,6 +559,10 @@ void play(bool smoke, unsigned seed) {
         });
     then = now;
     std::string title = "07   For the Love of the Wheel    ";
+    if (parked)
+      title += "Birch Falls   BF-001 parked   E retrieve   ";
+    else if (Garage::inBay(c))
+      title += "Birch Falls   BF-001   E park and save   ";
     if (!captured)
       title += "Tab mouse    ";
     title += camera == Camera::cockpit ? "C Chase    " : "C Cockpit    ";
@@ -550,7 +623,17 @@ int main(int argc, char **argv) try {
       option = flag;
     }
   }
-  if (option == "--stream")
+  if (option == "--test-park" || option == "--test-retrieve")
+    verifyGarage(option == "--test-park");
+  else if (option == "--garage") {
+    auto road = Road::county(seed);
+    auto c = Car::start(Mode::county);
+    for (int i = 0; i < 30; i++)
+      c.step({1});
+    Frame f;
+    f.draw(c, &road, Camera::chase, {1.18f, -.04f, -3});
+    f.save();
+  } else if (option == "--stream")
     verifyStream();
   else if (option == "--shoulder") {
     auto road = Road::county(seed);
@@ -600,9 +683,10 @@ int main(int argc, char **argv) try {
     play(option == "--smoke", seed);
 #endif
   else
-    throw std::runtime_error("Use --stream, --shoulder, --cameras, --roads, "
-                             "--county, --cockpit, --test, "
-                             "--snapshot, --gravel or --frames");
+    throw std::runtime_error(
+        "Use --garage, --stream, --shoulder, --cameras, --roads, "
+        "--county, --cockpit, --test, "
+        "--snapshot, --gravel or --frames");
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";

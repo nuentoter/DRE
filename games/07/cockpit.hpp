@@ -139,7 +139,8 @@ inline void cabin(astra::View v, const Car &car) {
     float y = cosf(angle) * radius;
     return p(sinf(angle) * radius, -.276f + y, .465f + y * .32f + offset);
   };
-  float turn = car.steering * .93f;
+  float turn = car.mode == Mode::control ? car.steering * .93f
+                                         : car.handling.steer * 15.f;
   for (int i = 0; i < 48; i++) {
     float a = turn + (i - .5f) * .1308997f, b = a + .1308997f;
     panel(ring(a, .185f, 0), ring(b, .185f, 0), ring(b, .162f, 0),

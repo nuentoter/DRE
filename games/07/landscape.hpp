@@ -24,6 +24,17 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
   };
   auto box = [&](float x, float y, float z, float a, float b, float c,
                  Pixel color) { v.draw({x - cx, y, z - cz, a, b, c, color}); };
+  // Birch Falls workshop and its striped starting apron.
+  if (car.z < 160) {
+    box(10, 2, 1, 2.9f, 2, 4.6f, 0x754030);
+    box(10, 4.1f, 1, 3.1f, .17f, 4.9f, 0x343c42);
+    box(7.06f, 1.55f, 1, .07f, 1.55f, 2.85f, 0x596972);
+    for (int i = 1; i <= 8; i++)
+      box(6.96f, .34f * i, 1, .04f, .025f, 2.85f, 0x343c42);
+    box(6.92f, 3.46f, 1, .12f, .085f, 2.45f, 0xffdf8b);
+    for (int side : {-1, 1})
+      box(6.9f, .52f, 1 + side * 3.1f, .12f, .52f, .12f, 0xffad27);
+  }
   bool gravel = car.surface == Surface::gravel;
   auto pine = [&](float x, float y, float z, float scale, unsigned hash) {
     box(x, y + scale, z, .14f, scale, .14f, 0x563f34);
@@ -58,9 +69,12 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
     unsigned hash = noise(road.seed, i, 27);
     strip(-5, 5, 0,
           astra::light(gravel ? 0x98785c : 0x484d50, int(hash % 5) - 2));
-    if (!gravel && i % 4 == 0)
+    if (i >= -2 && i < 3) {
+      for (int side : {-1, 1})
+        strip(side * 2.5f, side * 2.62f, .02f, 0xffcb57);
+    } else if (!gravel && i % 4 == 0)
       strip(-.074f, .074f, .014f, 0xf5cf73);
-    if (i == 0 || i == road.total * Road::steps)
+    if (i == 3 || i == road.total * Road::steps)
       for (int k = 0; k < 20; k++)
         strip(-5 + k * .5f, -4.5f + k * .5f, .025f,
               k % 2 ? 0xeee8cf : 0x212322);
@@ -88,7 +102,7 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         box(a.x + side * 6.4f, a.y + .43f, z, .085f, .45f, .09f, 0xe9dfc8);
         box(a.x + side * 6.4f, a.y + .72f, z, .09f, .10f, .11f, 0xbd481e);
       }
-      if (i % 2 == 0) {
+      if (i % 2 == 0 && !(side == 1 && std::abs(i) < 4)) {
         auto n = noise(road.seed, i, side + 35);
         if (n % 5)
           pine(a.x + side * 13, a.terrain[offset] - .23f, z,
