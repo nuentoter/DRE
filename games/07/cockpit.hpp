@@ -117,10 +117,12 @@ inline void cabin(astra::View v, const Car &car) {
           0xff683a);
     rect(x, y, .587f, .006f, .006f, 0xffdfa4);
   };
-  dial(-.092f, car.speed * 3.6 / 100);
+  dial(-.092f, std::abs(car.speed) * 3.6 / 100);
   dial(.092f, car.handling.rpm / 6500);
   // Seven-segment gear indicator.
-  int mask = std::array{0, 0x24, 0x5d, 0x6d}[car.handling.gear];
+  int mask = car.handling.reversing
+                 ? 0x18
+                 : std::array{0, 0x24, 0x5d, 0x6d}[car.handling.gear];
   for (int i = 0; i < 7; i++)
     if (mask & (1 << i)) {
       if (i % 3 == 0)

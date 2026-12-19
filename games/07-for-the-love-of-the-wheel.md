@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 06 garage and steering verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 07 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 07 gearing, fleet and reverse verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 08 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 07 starts with a reversible gearing change at Birch Falls. Record baseline rpm at a fixed speed in the same gear, fit a different final drive, verify the expected change and restore the original ratio. Preserve the installed part across parking and retrieval.
+Phase 08 starts with reversible paint, panel and wheel choices at Birch Falls. Restore the selected appearance after a restart, then undo it without changing the drivetrain or collision dimensions.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -102,7 +102,8 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 04 · Cameras ✓ | Switch cameras during a turn without changing the car pose. Orbit, look around and restore zoom. |
 | 05 · Streaming ✓ | Turn at speed and revisit an evicted sector with matching road samples, frames and collision. |
 | 06 · Ownership ✓ | Park BF-001, reload in another process and retrieve it once. |
-| 07–08 · Customization | Undo mechanical and cosmetic changes. |
+| 07 · Gearing ✓ | Fit shorter gearing, compare rpm, undo and reload a saved build. |
+| 08 · Appearance | Undo cosmetic changes. |
 | 09–11 · Work and racing | Clear a blocked junction, pay once for three parcels and verify an optional sprint replay. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
 | 17–20 · County and release | Reconcile a shortage and fleet job, persist a barn find and verify saves and worst routes. |
@@ -117,7 +118,7 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [x] 04 · Chase and cockpit cameras — switch during a turn without moving the car.
 - [x] 05 · Open-world streaming — cross a boundary twice at speed and reverse unexpectedly.
 - [x] 06 · Garage and ownership — park, reload and retrieve the same car.
-- [ ] 07 · Mechanical customization — measure a gear change and undo it.
+- [x] 07 · Mechanical customization — measure a gear change and undo it.
 - [ ] 08 · Visual customization — save and restore paint, panels and wheels.
 - [ ] 09 · Traffic and drivers — negotiate a junction and clear a blocked lane.
 - [ ] 10 · Mail and packages — complete the county route and verify single payment.
@@ -188,3 +189,10 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Added gradual steering, speed-dependent lock, self-centring, angled front wheels and cockpit steering feedback. The previous slalom timing clipped a cone. Earlier steering triggers restored clean runs on both surfaces. Added Birch Falls parking, saving and single retrieval for BF-001.
 - On the WHEEL-001 host ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames`, the [garage preview](07/README.md#wheel-006--steering-and-birch-falls) and [headless sanitizer checks](07/README.md#reproduce-the-checks). Six Release and five sanitizer tests passed, including a two-process restart and 400 short county drives. The classic checksum stayed 1174464876.
 - SDL used the dummy driver. Physical keyboard feel, simultaneous game instances and power loss during a save remain untested. Only parked state persists. Next, fit a different final drive, verify rpm at fixed speed and gear, then undo the change.
+
+### 2026-12-19 · Game 07 · Phase 07, Hill demake and reverse
+
+- Local and live DREMBG started at `6501ca7`. Main remained at `d75dfed`. Updated Game 07 and the games index. Left unrelated local work separate.
+- [Hill demake review](07/HILL_PORT.md) records the native models, five off-road tunes, adapted drivetrain and suspension, original replacement bodies and future reuse candidates. A fresh Down or S press checks four wheel speeds independently of chassis motion. The original brake press stays a brake.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames`, the [fleet preview and checks](07/README.md#wheel-007--vehicles-and-reverse) and [headless sanitizer suite](07/README.md#reproduce-the-checks) on the WHEEL-001 host. Seven Release and six sanitizer tests passed. Inspected all six rendered vehicles. Classic checksum remained 1174464876.
+- SDL used the dummy display. Manual pedal timing and independent terrain contact remain unverified. The donor's recovered commercial meshes were excluded. Next, round-trip a cosmetic change through the garage without altering mechanical state.

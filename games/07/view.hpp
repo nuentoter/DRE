@@ -1,6 +1,7 @@
 #pragma once
 #include "cockpit.hpp"
 #include "landscape.hpp"
+#include "offroad.hpp"
 #include "solids.hpp"
 #include <fstream>
 #include <stdexcept>
@@ -29,7 +30,7 @@ struct Frame {
         7 / std::sqrt(1 - .27f * .27f) / std::exp2(look.zoom / 14);
     const float back = inside ? 0 : boom * cp;
     float height =
-        inside ? 1.22f
+        inside ? (car.handling.build.model ? 1.48f : 1.22f)
                : 3.2f - 7 * .27f / std::sqrt(1 - .27f * .27f) - boom * sp;
     if (!inside)
       height -= .38f * std::clamp(look.zoom / 6, 0.f, 1.f);
@@ -145,48 +146,88 @@ struct Frame {
         face(1, 3, 7, 5, -14);
       };
       // Rotate tyre and hub together about each front kingpin.
+      const auto &spec = car.handling.spec();
       auto wheel = [&](int side, float axle, bool hub) {
         float angle = axle > 0 ? car.handling.wheelAngle(side) : 0;
         float sn = std::sin(angle), cs = std::cos(angle);
         auto local = v;
         local.sn = v.sn * cs - v.cs * sn;
         local.cs = v.cs * cs + v.sn * sn;
-        float u = side * Handling::halfTrack - x, d = axle - z;
+        float u = side * (spec.track * .5) - x, d = axle - z;
+        if (car.mode != Mode::control) {
+          // Faceted rotating tread, sidewall and alternating rim spokes.
+          int index = (axle > 0 ? 2 : 0) + (side > 0);
+          float radius = spec.radius, phase = car.handling.spin[index];
+          auto point = [&](float offset, float angle, float scale) {
+            return local.camera(
+                u * cs - d * sn + offset,
+                radius - height + radius * scale * std::cos(angle),
+                u * sn + d * cs + radius * scale * std::sin(angle));
+          };
+          auto ink = [](Pixel c) {
+            return [c](int, int, float) { return c | 0xff000000u; };
+          };
+          for (int j = 0; j < 12; j++) {
+            float a = phase + j * .523598776f, b = a + .523598776f;
+            float out = side * (car.handling.build.model ? .182f : .135f);
+            if (hub) {
+              auto centre = point(out * 1.02f, 0, 0);
+              local.face(centre, point(out * 1.02f, a, .55),
+                         point(out * 1.02f, b, .55), centre,
+                         ink(j % 2 ? 0x595856 : 0xb4ae9f));
+            } else {
+              auto centre = point(out, 0, 0);
+              local.face(centre, point(out, a, 1), point(out, b, 1), centre,
+                         ink(0x232325));
+              local.face(point(out, a, 1), point(out, b, 1), point(-out, b, 1),
+                         point(-out, a, 1), ink(j % 2 ? 0x131518 : 0x292829));
+            }
+          }
+          return;
+        }
         local.draw({u * cs - d * sn + (hub ? side * .122f : 0.f), .33f,
                     u * sn + d * cs, hub ? .02f : .115f, hub ? .177f : .33f,
                     hub ? .18f : .34f, hub ? 0x827d72u : 0x17171bu});
       };
-      for (int side : {-1, 1}) {
-        for (float axle : {-1.225f, 1.225f})
-          wheel(side, axle, false);
-        body(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
-      }
-      body(0, .61, 0, .85, .29, 1.9, 0xb74224);
-      body(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
-      body(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
-      body(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
-      // Retain the original fixed-view mesh for the Phase 01 control.
-      if (car.mode != Mode::control || look.yaw != 0 || !standard) {
-        // The orbit exposes both doors and the front of the car.
+      if (car.handling.build.model) {
+        offroadBody(car.handling.build.model, body);
+        for (int side : {-1, 1})
+          for (int end : {-1, 1})
+            for (bool hub : {false, true})
+              wheel(side, end * spec.base * .5, hub);
+      } else {
         for (int side : {-1, 1}) {
-          for (float pillar : {-.87f, .5f})
-            body(side * .775f, 1.11f, pillar, .012f, .187f, .53f, 0x263844);
-          body(side * .861f, .84f, .2f, .025f, .021f, .108f, 0x302c2b);
-          body(side * .854f, .46f, 0, .016f, .04f, .83f, 0x322f30);
           for (float axle : {-1.225f, 1.225f})
-            wheel(side, axle, true);
-          body(side * .58f, .745f, 1.91f, .2f, .09f, .02f, 0xffeda4);
-          body(side * .76f, .74f, 1.94f, .042f, .08f, .015f, 0xff8c18);
+            wheel(side, axle, false);
+          body(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
         }
-        body(0, .43f, 1.91f, .84f, .072f, .06f, 0x26252b);
-        body(0, .72f, 1.912f, .35f, .11f, .02f, 0x282629);
+        body(0, .61, 0, .85, .29, 1.9, 0xb74224);
+        body(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
+        body(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
+        body(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
+        // Retain the original fixed-view mesh for the Phase 01 control.
+        if (car.mode != Mode::control || look.yaw != 0 || !standard) {
+          // The orbit exposes both doors and the front of the car.
+          for (int side : {-1, 1}) {
+            for (float pillar : {-.87f, .5f})
+              body(side * .775f, 1.11f, pillar, .012f, .187f, .53f, 0x263844);
+            body(side * .861f, .84f, .2f, .025f, .021f, .108f, 0x302c2b);
+            body(side * .854f, .46f, 0, .016f, .04f, .83f, 0x322f30);
+            for (float axle : {-1.225f, 1.225f})
+              wheel(side, axle, true);
+            body(side * .58f, .745f, 1.91f, .2f, .09f, .02f, 0xffeda4);
+            body(side * .76f, .74f, 1.94f, .042f, .08f, .015f, 0xff8c18);
+          }
+          body(0, .43f, 1.91f, .84f, .072f, .06f, 0x26252b);
+          body(0, .72f, 1.912f, .35f, .11f, .02f, 0x282629);
 
-        body(0, 1.11f, 1.18f, .69f, .19f, .02f, 0x273942);
+          body(0, 1.11f, 1.18f, .69f, .19f, .02f, 0x273942);
+        }
+        body(0, .45, -1.91, .84, .085, .06, 0x272729);
+        body(0, .62, -1.91, .21, .075, .016, 0xf3d796);
+        for (int side : {-1, 1})
+          body(side * .63, .739, -1.91, .18, .074, .018, 0xff3924);
       }
-      body(0, .45, -1.91, .84, .085, .06, 0x272729);
-      body(0, .62, -1.91, .21, .075, .016, 0xf3d796);
-      for (int side : {-1, 1})
-        body(side * .63, .739, -1.91, .18, .074, .018, 0xff3924);
     }
     auto rect = [&](int left, int top, int width, int height, Pixel ink) {
       for (int j = top; j < top + height; j++)
@@ -196,20 +237,24 @@ struct Frame {
       rect(12, 12, 120, 20, 0x172530);
       for (int i = 0; i < (car.mode == Mode::county ? 3 : 4); i++)
         rect(18 + i * 13, 18, 10, 8, i < car.lights() ? 0x66e7af : 0x596472);
-      rect(76, 18, int(car.speed * (car.mode == Mode::control ? 2.8 : 2)), 8,
+      rect(76, 18,
+           int(std::abs(car.speed) * (car.mode == Mode::control ? 2.8 : 2)), 8,
            0xffb343);
       if (car.mode != Mode::control) {
         rect(12, 32, 120, 10, 0x172530);
-        for (int i = 0; i < car.handling.gear; i++)
-          rect(18 + i * 13, 34, 10, 4, 0xffcb64);
+        if (car.handling.reversing)
+          rect(18, 34, 23, 4, 0xff6348);
+        else
+          for (int i = 0; i < car.handling.gear; i++)
+            rect(18 + i * 13, 34, 10, 4, 0xffcb64);
         rect(76, 34, std::min(48, int(car.handling.rpm / 125)), 4, 0x77c7e8);
       }
     }
     if (car.result != Result::running)
       rect(0, 0, w, 6, car.result == Result::finished ? 0x66e7af : 0xf43b2c);
   }
-  void save() {
-    std::ofstream out("wheel.ppm", std::ios::binary);
+  void save(const std::string &name = "wheel.ppm") {
+    std::ofstream out(name, std::ios::binary);
     out << "P6\n480 270\n255\n";
     for (auto p : rgb)
       for (int shift : {16, 8, 0})

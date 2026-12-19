@@ -1,4 +1,4 @@
-# For the Love of the Wheel · Phase 06
+# For the Love of the Wheel · Phase 07
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
@@ -24,7 +24,7 @@ ctest --test-dir build/wheel --output-on-failure
 ./build/wheel/dre_wheel
 ```
 
-The game opens on an 8,192 m county route with 64 sectors. **W** accelerates, **S** brakes and **A/D** steer. Stay within the shoulders. The lights repeat the overhead markers in groups of three. The window title shows overall progress. **U** instantly turns the car around at its current speed, including during a tour. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
+The game opens on an 8,192 m county route with 64 sectors. **W / Up** accelerates, **S / Down** brakes or selects reverse and **A/D** steer. Stay within the shoulders. The lights repeat the overhead markers in groups of three. The window title shows overall progress. **U** instantly turns the car around at its current speed, including during a tour. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
 
 **G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. On the cone lane **T** demonstrates the slalom. Aim for about 19 km/h in the slalom. In chase view the lower HUD row shows gear and engine speed. In the cockpit the left dial spans 0–100 km/h, the right spans 0–6,500 rpm and the green number shows the gear. The original P replay uses fixed first gear and idle rpm because its control model has no drivetrain.
 
@@ -34,13 +34,37 @@ The game opens on an 8,192 m county route with 64 sectors. **W** accelerates, **
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
 
+## WHEEL-007 · Vehicles and reverse
+
+![Hatchback, Alder Wagon, Falls Utility, Boreal Long, Timber Pickup and Mesa Scout](fleet.png)
+
+**S or Down** selects reverse immediately at rest. While rolling forward, brake until the wheels stop, release and press again. The title shows **WHEELS STOPPED** during a locked slide. Reverse can engage while the body still travels forward. Holding the original brake press keeps braking. **Space** always brakes. **W or Up** brakes backward motion and then drives forward. The red chase indicator shows reverse.
+
+| Control | When stopped in county mode |
+|---|---|
+| V | Cycle vehicles in the yellow starting bay. Each selection starts stock. |
+| J | Fit or remove shorter gearing in the bay. |
+| H | Switch high and low range on off-road vehicles. |
+| F | Switch rear and four-wheel drive on off-road vehicles. |
+| X | Toggle axle locks on off-road vehicles. |
+| E | Park the selected vehicle and its settings in the bay, or retrieve it. |
+
+Retrieve a parked car before changing its setup. The garage stores one build. See the [Hill demake review](HILL_PORT.md) for model origins, solver limits and other reusable systems.
+
+```sh
+build/wheel/dre_wheel --fleet
+(cd build/wheel && ./dre_wheel --fleet-preview)
+```
+
+The first command checks all six builds. The second also generates six PPM views. At 5 m/s in first gear, the hatchback's calculated shaft speed goes from 2,316.5 to 2,826.1 rpm and back. All six builds must reproduce the 1.22 ratio within 1e-8 rpm and recover the original exactly. Other checks cover forward wheel motion, brake hold, reverse during a slide, reverse yaw, forward recovery, split axle capacity and grade response. The garage restart test now uses a modified pickup and checks a legacy hatchback save.
+
 ## WHEEL-006 · Steering and Birch Falls
 
 ![Starter hatchback at full right lock at Birch Falls](garage.png)
 
 Press **E** while stopped in the yellow bay at the county start to park BF-001. Quit with **Esc** and relaunch. The parked car takes priority over the command-line seed. Press **E** again to retrieve it and resume driving. The window title shows the available action. Parking is available within 1.1 m of the centre and from −1 to 4 m along the route.
 
-The workshop has one starter car and one save slot. Parking writes a temporary file and renames it to `birch-falls.sav` under SDL’s DRE/Wheel preferences directory. It records vehicle ID, seed, surface, position and heading. Transient suspension, steering and drivetrain state reset. Retrieval consumes the record. Driving away without parking again leaves no saved trip. Run one game instance at a time.
+The workshop has one save slot for the selected vehicle. Parking writes a temporary file and renames it to `birch-falls.sav` under SDL’s DRE/Wheel preferences directory. It records vehicle ID, seed, surface, position and heading. Transient suspension, steering and drivetrain state reset. Retrieval consumes the record. Driving away without parking again leaves no saved trip. Run one game instance at a time.
 
 The live car now takes 0.25 s to reach lock at constant speed and about 0.17 s to centre. The virtual front wheel reaches 30.9° at rest and 2.7° at 72 km/h. The two front wheels follow different arcs using Ackermann geometry with a 2.45 m wheelbase and 1.48 m track. The cockpit uses a 15:1 ratio. These are keyboard tuning choices. Grip still limits yaw, and the P reference tape retains its original steering.
 
@@ -49,7 +73,7 @@ ctest --test-dir build/wheel --output-on-failure
 (cd build/wheel && ./dre_wheel --garage --seed 7)
 ```
 
-The garage test runs separate park and retrieve processes in a temporary directory. A seed 42 gravel car must replace the fresh seed 7 state exactly, drive after retrieval and reject duplicate retrieval. Moving and out-of-bay attempts must fail. Steering checks cover gradual input, stationary lock, inner and outer angles, speed limits and centring. The two slalom demonstrations use earlier turn points to accommodate rack travel.
+The garage test runs separate park and retrieve processes in a temporary directory. A seed 42 gravel pickup must replace the fresh seed 7 state exactly, drive after retrieval and reject duplicate retrieval. Moving and out-of-bay attempts must fail. Steering checks cover gradual input, stationary lock, inner and outer angles, speed limits and centring. The two slalom demonstrations use earlier turn points to accommodate rack travel.
 
 ## WHEEL-005 · Sector reentry
 

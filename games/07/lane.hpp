@@ -47,7 +47,7 @@ struct Car {
   int steering = 0;
   Result result = Result::running;
   bool operator==(const Car &) const = default;
-  void step(Input in) {
+  void step(Input in, double grade = 0) {
     if (in.reset) {
       *this = start(mode, surface);
       return;
@@ -63,7 +63,7 @@ struct Car {
                          0., 18.);
       yaw += speed / hz * std::tan(in.turn * .32) / 2.45;
     } else
-      yaw += handling.update(speed, in, surface);
+      yaw += handling.update(speed, in, surface, grade);
     double ds = speed / hz, prev = z;
     double s = std::sin(yaw), c = std::cos(yaw);
     x += ds * s;

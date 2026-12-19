@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 namespace wheel {
-// One owned starter car. A parked record takes precedence over a new tour.
+// One active vehicle slot. A parked record takes precedence over a new tour.
 struct Garage {
   std::filesystem::path file;
   static bool inBay(const Car &car) {
@@ -20,9 +20,11 @@ struct Garage {
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);
-    out << "WHEEL1 BF-001 " << seed << ' ' << int(car.surface) << ' '
-        << std::setprecision(17) << car.x << ' ' << car.z << ' ' << car.yaw
-        << '\n';
+    auto b = car.handling.build;
+    out << "WHEEL2 BF-00" << b.model + 1 << ' ' << b.low << ' ' << b.rearOnly
+        << ' ' << b.locked << ' ' << b.shortGears << ' ' << seed << ' '
+        << int(car.surface) << ' ' << std::setprecision(17) << car.x << ' '
+        << car.z << ' ' << car.yaw << '\n';
     out.close();
     if (!out)
       throw std::runtime_error("Could not save Birch Falls garage");
@@ -37,9 +39,19 @@ struct Garage {
     unsigned seed;
     int surface;
     auto saved = Car::start(Mode::county);
-    if (!(in >> version >> id >> seed >> surface >> saved.x >> saved.z >>
-          saved.yaw) ||
-        version != "WHEEL1" || id != "BF-001" ||
+    auto &b = saved.handling.build;
+    in >> version >> id;
+    if (version == "WHEEL2") {
+      if (id.size() == 6 && id.starts_with("BF-00"))
+        b.model = unsigned(id.back() - '1');
+      else
+        in.setstate(std::ios::failbit);
+      in >> b.low >> b.rearOnly >> b.locked >> b.shortGears;
+    } else if (version != "WHEEL1" || id != "BF-001")
+      in.setstate(std::ios::failbit);
+    if (!(in >> seed >> surface >> saved.x >> saved.z >> saved.yaw) ||
+        b.model >= fleet.size() ||
+        (!b.model && (b.low || b.rearOnly || b.locked)) ||
         (surface != 0 && surface != 1) || !inBay(saved) ||
         !std::isfinite(saved.yaw) || !(in >> std::ws).eof())
       throw std::runtime_error("Invalid Birch Falls garage record at " +

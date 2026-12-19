@@ -235,6 +235,7 @@ void verifyRoad() {
 void verifyGarage(bool parking) {
   Garage garage{"wheel-test.sav"};
   auto expected = Car::start(Mode::county, Surface::gravel);
+  expected.handling.build = {4, true, true, true, true};
   expected.x = -.375;
   expected.z = 2.125;
   expected.yaw = .1;
@@ -258,6 +259,77 @@ void verifyGarage(bool parking) {
             "duplicate retrieval");
     road.drive(restored, {0, true});
     require(restored.speed > 0, "retrieved car cannot drive");
+    std::ofstream(garage.file) << "WHEEL1 BF-001 7 0 0 0 0\n";
+    require(garage.load(restored, road) && road.seed == 7 &&
+                restored == Car::start(Mode::county) && garage.retrieve(),
+            "legacy save");
+  }
+}
+void verifyFleet(bool previews) {
+  Handling open, locked;
+  locked.build.locked = true;
+  require(locked.axle(0, 5, .5, 3) > open.axle(0, 5, .5, 3),
+          "axle torque distribution");
+  Frame frame;
+  Road road;
+  Input down{.down = true};
+  for (unsigned i = 0; i < fleet.size(); i++) {
+    auto c = Car::start(Mode::county, Surface::gravel);
+    auto &h = c.handling;
+    h.build.model = i;
+    double rpm = h.shaft(5);
+    h.build.shortGears = true;
+    require(std::abs(h.shaft(5) - rpm * 1.22) < 1e-8, "short gear ratio");
+    h.build.shortGears = false;
+    require(h.shaft(5) == rpm, "gear undo");
+    if (i) {
+      h.build.low = true;
+      require(h.shaft(5) > rpm, "transfer case");
+      h.build.low = false;
+    }
+    if (i) {
+      auto uphill = c, downhill = c;
+      uphill.speed = downhill.speed = 4;
+      uphill.step({}, .1);
+      downhill.step({}, -.1);
+      require(uphill.speed < downhill.speed, "road grade");
+    }
+    for (int t = 0; t < 240; t++)
+      c.step({0, true});
+    require(!h.stopped() && c.speed > 3, "drive wheels");
+    c.step(down);
+    require(!h.reversing, "premature reverse");
+    for (int t = 0; t < 120 && !h.stopped(); t++)
+      c.step(down);
+    require(h.stopped() && !h.reversing && c.speed > 0, "sliding lock");
+    auto hold = c;
+    for (int t = 0; t < 400; t++)
+      hold.step(down);
+    require(hold.speed == 0 && !hold.handling.reversing, "brake hold reversed");
+    c.step({});
+    c.step(down);
+    require(h.reversing && c.speed > 0 && h.omega[0] < 0,
+            "reverse before chassis stop");
+    for (int t = 0; t < 600; t++)
+      c.step(down);
+    require(c.speed < 0 && c.speed >= -6, "reverse speed");
+    frame.draw(c, &road);
+    frame.draw(c, &road, Camera::cockpit);
+    auto turn = down;
+    turn.turn = 1;
+    for (int t = 0; t < 30; t++)
+      c.step(turn);
+    require(c.yaw < 0, "reverse yaw");
+    for (int t = 0; t < 240; t++)
+      c.step({0, true});
+    require(c.speed > 0 && !h.reversing, "forward recovery");
+    auto start = Car::start(Mode::county);
+    start.handling.build.model = i;
+    road.drive(start, down);
+    require(start.z < 0 && start.handling.reversing, "reverse at spawn");
+    frame.draw(start, &road, Camera::chase, {1.13f, -.08f, -3});
+    if (previews)
+      frame.save("vehicle-" + std::to_string(i) + ".ppm");
   }
 }
 void verifyHandling() {
@@ -437,6 +509,7 @@ void play(bool smoke, unsigned seed) {
     SDL_free(dir);
     parked = garage.load(c, road);
   }
+  Build selectedBuild = c.handling.build;
   Surface selected = c.surface;
   int replay = -1;
   bool demo = false;
@@ -504,6 +577,24 @@ void play(bool smoke, unsigned seed) {
         }
         if (parked)
           continue;
+        if (c.mode == Mode::county && c.speed == 0 && !demo) {
+          auto &b = c.handling.build;
+          if (Garage::inBay(c) && k == SDLK_v) {
+            c.handling = {};
+            b.model = (selectedBuild.model + 1) % fleet.size();
+          }
+          if (Garage::inBay(c) && k == SDLK_j)
+            b.shortGears = !b.shortGears;
+          if (b.model) {
+            if (k == SDLK_h)
+              b.low = !b.low;
+            if (k == SDLK_f)
+              b.rearOnly = !b.rearOnly;
+            if (k == SDLK_x)
+              b.locked = !b.locked;
+          }
+          selectedBuild = b;
+        }
         if (k == SDLK_u)
           Road::turnAround(c);
         if (k == SDLK_n || k == SDLK_l || k == SDLK_r || k == SDLK_g ||
@@ -524,12 +615,18 @@ void play(bool smoke, unsigned seed) {
                                   : Mode::slalom;
           c = k == SDLK_p ? Car::start(Mode::control)
                           : Car::start(mode, selected);
+          if (c.mode == Mode::county)
+            c.handling.build = selectedBuild;
           replay = k == SDLK_p ? 0 : -1;
           clock = {};
         }
       }
     }
     auto keys = SDL_GetKeyboardState(nullptr);
+    Input manual{keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A],
+                 bool(keys[SDL_SCANCODE_W] || keys[SDL_SCANCODE_UP]),
+                 bool(keys[SDL_SCANCODE_SPACE]), false,
+                 bool(keys[SDL_SCANCODE_S] || keys[SDL_SCANCODE_DOWN])};
     auto now = Timer::now();
     clock.advance(
         std::min<std::int64_t>(
@@ -546,23 +643,36 @@ void play(bool smoke, unsigned seed) {
               replay = -1;
             }
           } else if (c.mode == Mode::county) {
-            Input input{keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A],
-                        bool(keys[SDL_SCANCODE_W]), bool(keys[SDL_SCANCODE_S])};
-            road.drive(c, demo ? road.pilot(c) : input);
+            road.drive(c, demo ? road.pilot(c) : manual);
           } else if (demo)
             c.step(demonstration(c));
           else if (c.mode == Mode::braking)
             c.step({0, false, true});
           else
-            c.step({keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A],
-                    bool(keys[SDL_SCANCODE_W]), bool(keys[SDL_SCANCODE_S])});
+            c.step(manual);
         });
     then = now;
     std::string title = "07   For the Love of the Wheel    ";
+    if (c.mode == Mode::county) {
+      const auto &b = c.handling.build;
+      title += std::string(c.handling.spec().name) + "  ";
+      if (b.model) {
+        title += b.rearOnly ? "2WD " : "4WD ";
+        title += b.low ? "LOW " : "HIGH ";
+        if (b.locked)
+          title += "LOCK ";
+      }
+      if (b.shortGears)
+        title += "SHORT ";
+    }
+    if (c.handling.reversing)
+      title += "R  ";
+    else if (c.speed != 0 && c.handling.stopped())
+      title += "WHEELS STOPPED  ";
     if (parked)
-      title += "Birch Falls   BF-001 parked   E retrieve   ";
+      title += "Birch Falls   parked   E retrieve   ";
     else if (Garage::inBay(c))
-      title += "Birch Falls   BF-001   E park and save   ";
+      title += "Birch Falls   V vehicle   J gearing   E park   ";
     if (!captured)
       title += "Tab mouse    ";
     title += camera == Camera::cockpit ? "C Chase    " : "C Cockpit    ";
@@ -588,8 +698,10 @@ void play(bool smoke, unsigned seed) {
              std::to_string(c.passed) +
              (c.mode == Mode::county ? "/" + std::to_string(road.total) : "/4");
     if (c.mode != Mode::control)
-      title += "   Gear " + std::to_string(c.handling.gear) + "   " +
-               std::to_string(int(c.handling.rpm)) + " rpm";
+      title += "   Gear " +
+               (c.handling.reversing ? std::string("R")
+                                     : std::to_string(c.handling.gear)) +
+               "   " + std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
     f.draw(c, &road, camera, views[static_cast<size_t>(camera)]);
     auto dst = SDL_GetWindowSurface(win);
@@ -625,6 +737,8 @@ int main(int argc, char **argv) try {
   }
   if (option == "--test-park" || option == "--test-retrieve")
     verifyGarage(option == "--test-park");
+  else if (option == "--fleet" || option == "--fleet-preview")
+    verifyFleet(option == "--fleet-preview");
   else if (option == "--garage") {
     auto road = Road::county(seed);
     auto c = Car::start(Mode::county);
@@ -683,10 +797,10 @@ int main(int argc, char **argv) try {
     play(option == "--smoke", seed);
 #endif
   else
-    throw std::runtime_error(
-        "Use --garage, --stream, --shoulder, --cameras, --roads, "
-        "--county, --cockpit, --test, "
-        "--snapshot, --gravel or --frames");
+    throw std::runtime_error("Use --fleet, --fleet-preview, --garage, "
+                             "--stream, --shoulder, --cameras, --roads, "
+                             "--county, --cockpit, --test, "
+                             "--snapshot, --gravel or --frames");
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";

@@ -121,14 +121,18 @@ struct Road {
     return {int(error > .007) - int(error < -.007), c.speed < 13};
   }
   void drive(Car &c, Input input) const {
-    c.step(input);
+    c.step(input, c.handling.build.model ? at(c.z).dy * std::cos(c.yaw) : 0);
     if (c.result != Result::running)
       return;
     auto r = at(c.z);
     double angle = c.yaw - std::atan(r.dx);
-    double margin = halfWidth * std::abs(std::cos(angle)) +
-                    halfLength * std::abs(std::sin(angle));
-    if (c.z < -4 || std::abs(c.x - r.x) + margin > 6.5)
+    const auto &p = c.handling.spec();
+    double width = c.handling.build.model ? p.track * .61 : halfWidth;
+    double extent =
+        c.handling.build.model ? std::max(p.front, p.rear) : halfLength;
+    double margin =
+        width * std::abs(std::cos(angle)) + extent * std::abs(std::sin(angle));
+    if (c.z < -60 || c.z > end() + 60 || std::abs(c.x - r.x) + margin > 6.5)
       c.result = Result::missed;
     else if ((c.z >= end() && std::cos(c.yaw) > 0) ||
              (c.z <= 0 && std::cos(c.yaw) < 0))
