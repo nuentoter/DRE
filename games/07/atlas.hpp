@@ -20,6 +20,24 @@ inline int district(double x, double z) {
   return districts[std::clamp(int((4960 + x) / 3200), 0, 2) * 4 +
                    std::clamp(int((4760 + z) / 4000), 0, 3)];
 }
+// Local atlas sheets use 40 metres per unit.
+inline bool water(double x, double z) {
+  int d = district(x, z);
+  if (d != 10 && d != 2 && d != 5)
+    return false;
+  double u = std::fmod((z + 4760) / 40, 100.),
+         v = std::fmod((x + 4960) / 40, 80.);
+  auto oval = [&](double a, double b, double rx, double ry) {
+    double dx = (u - a) / rx, dy = (v - b) / ry;
+    return dx * dx + dy * dy < 1;
+  };
+  if (d == 10)
+    return oval(50, 36, 24, 16) && !oval(56, 30, 3, 2);
+  if (d == 2)
+    return v >= 66 || (u >= 87 && v >= 36);
+  return oval(9, 21, 6, 3) || oval(32, 43, 6, 3) || oval(82, 57, 6, 3) ||
+         oval(39, 69, 6, 3) || oval(68, 16, 6, 3) || oval(59, 54, 6, 3);
+}
 inline double distance(double x, double z, int id) {
   return std::hypot(x - nodes[id].x, z - nodes[id].z);
 }
@@ -109,7 +127,7 @@ struct Route {
   double remaining(const Car &c, int link) const {
     auto p = project(c.x, c.z, links[link]);
     int to = toward(link, p.t);
-    return cost[to] + distance(p.x, p.z, to);
+    return p.d + cost[to] + distance(p.x, p.z, to);
   }
 };
 inline int mailTarget(const Mail &m) {
@@ -193,13 +211,28 @@ struct County {
       c.stopImpact();
     }
   }
+  static bool yard(const Car &c) {
+    return std::abs(c.z) < 9 && c.x >= -6 && c.x < 15;
+  }
+  static bool grass(const Car &c, int segment) {
+    auto e = links[segment];
+    return !yard(c) && project(c.x, c.z, e).d > width(e.type) + 2;
+  }
+  static bool blocked(const Car &c, int segment) {
+    if (c.x < -4960 || c.x >= 4640 || c.z < -4760 || c.z >= 11240)
+      return true;
+    // Match the centres of the 22 m water tiles. Road decks stay passable.
+    return grass(c, segment) &&
+           water(22 * std::round(c.x / 22), 22 * std::round(c.z / 22));
+  }
   void drive(Car &c, Road &road, Input in) {
     road.shutter = std::clamp(
         road.shutter + (c.x > 1 && std::abs(c.z - 1) < 6 ? 2.5 : -1.) / hz, 0.,
         1.);
     char type = links[link].type;
-    c.surface =
-        (type == 'g' || type == 't') ? Surface::gravel : Surface::pavement;
+    c.surface = grass(c, link)                 ? Surface::grass
+                : (type == 'g' || type == 't') ? Surface::gravel
+                                               : Surface::pavement;
     if (tour) {
       guide(c);
       return;
@@ -207,9 +240,10 @@ struct County {
     auto old = c;
     c.step(in);
     int candidate = nearest(c.x, c.z, link);
-    auto e = links[candidate];
-    bool yard = std::abs(c.z) < 9 && c.x >= -6 && c.x < 15;
-    bool impact = !yard && project(c.x, c.z, e).d > width(e.type) + 2;
+    // Once clear of the shoulder a shortcut can rejoin any open road.
+    if (grass(c, candidate))
+      candidate = nearest(c.x, c.z);
+    bool impact = blocked(c, candidate);
     if (std::abs(c.z) < 10 && std::abs(c.x) < 20) {
       auto h = c.footprint();
       for (auto wall : workshopWalls)

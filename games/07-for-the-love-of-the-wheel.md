@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — First drivable Saint Alder map and Phase 10 mail verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 11 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Saint Alder map, off-road grass driving and Phase 10 mail verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 11 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Survey the first sprint route in Birch Falls for turn clearance, grade and sightlines before placing gates. Phase 11 begins with an optional timed sprint on the county road. Validate checkpoint order, reject skipped gates, record a finish time and replay a ghost against a second run. Confirm finish order and preserve delivery progress.
+Check off-road shortcuts when designing sprint checkpoints. Survey the first sprint route in Birch Falls for turn clearance, grade and sightlines before placing gates. Phase 11 begins with an optional timed sprint on the county road. Validate checkpoint order, reject skipped gates, record a finish time and replay a ghost against a second run. Confirm finish order and preserve delivery progress.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -109,6 +109,7 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 09 · Traffic ✓ | Yield at a junction and resume after the van clears. |
 | 10 · Mail ✓ | Deliver three parcels, resume after restart and pay once. |
 | County layout ✓ | Connect all 60 destinations across 17 gates with the winter crossing closed. |
+| Grass driving ✓ | Leave the road with each vehicle and rejoin pavement. |
 | 11 · Racing | Validate sprint checkpoints, finish order and ghost playback. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
 | 17–20 · County and release | Reconcile a shortage and fleet job, persist a barn find and verify saves and worst routes. |
@@ -245,3 +246,9 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Ran `python3 games/07/import_atlas.py` twice with identical output. An early Release build ended with status 143. Rebuilt with `cmake --build build/wheel`, ran `(cd build/wheel && ./dre_wheel --atlas-preview && ctest --output-on-failure)` and `build/wheel/dre_wheel --frames`. All 14 tests passed. Classic checksum 1174464876. All 13 [Debug headless sanitizer tests](07/README.md#reproduce-the-checks) passed.
 - Inspected twelve hub views, corrected negative grid coordinates and separated overlapping surface depths. Ran `timeout 30 xvfb-run -a bash /tmp/wheel-map-smoke.sh` with temporary XDG data. Used F2, Right, F to reach Port Mercer, then F2, Right, Enter, T and R to return to Birch Falls. The xdotool script stays local.
 - Routing checks cover all 4,620 origin and destination pairs. Manual driving has not been surveyed end to end. Next, check turns and elevation on a candidate Birch Falls sprint before Phase 11.
+
+### 2026-12-19 · Grass driving
+
+- Local and GitHub DREMBG began at `8a8b91f`, main at `7624678`. Removed the invisible shoulder stop on the atlas. Added grass grip and drag, a HUD indicator and a return line to the nearest open road. Dry ground shares one grass model. Scenery remains decorative.
+- Ran `cmake --build build/wheel && ctest --test-dir build/wheel --output-on-failure` and the [Debug headless sanitizer commands](07/README.md#reproduce-the-checks). A Release build exited 143 and passed on retry. A standalone ASan check required clearing LD_PRELOAD. All 14 Release and 13 sanitizer tests passed.
+- The atlas fixture drives all six vehicles 50 m out and back, approaches pavement from a field and checks water and county limits. Next, account for shortcuts in sprint gates.

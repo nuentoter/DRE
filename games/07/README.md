@@ -14,7 +14,7 @@ The [atlas](../07-atlas/README.md) is the default world. Drive from Birch Falls 
 
 ![Leaving Birch Falls on the post office route](atlas-drive.png)
 
-The first layout uses level roads, sharp bends and illustrative scenery. Stay on the road or shoulder. Only shared junctions allow turns. The winter ice link is closed. The tour follows the line directly and can change heading instantly. Road boundaries and the workshop constrain driving. Scenery is decorative. Elevations, engineered crossings, per-site buildings and county traffic remain future work.
+The first layout uses level roads, sharp bends and illustrative scenery. Drive across dry ground to take a shortcut. **GRASS** indicates lower grip and more rolling resistance. A gold line points to the nearest open road, and the mint route continues from there. The guide follows mapped junctions. The winter ice link is closed. The tour follows the line directly and can change heading instantly. Water tiles away from roads, the county perimeter and the workshop constrain manual driving. Scenery is decorative. Elevations, engineered crossings, per-site buildings and county traffic remain future work.
 
 Run `python3 games/07/import_atlas.py` after editing the [road graph](../07-atlas/roads.json). The checked-in header lets the game build without Python. From the repository root run `(cd build/wheel && ./dre_wheel --atlas-preview)` for the chart, garage approach, driving view and twelve regional views. The county_atlas test checks routing from every shared node to every destination, map picking, rendered depth, workshop entry, guided travel and ordered mail.
 

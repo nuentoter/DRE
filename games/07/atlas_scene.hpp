@@ -7,24 +7,6 @@ using astra::Pixel;
 constexpr std::array<Pixel, 12> ground{0x919b55, 0x8a8272, 0x54664c, 0x777576,
                                        0x957745, 0x88745b, 0xb5a354, 0x909554,
                                        0xb2a798, 0x527976, 0x546752, 0x88724a};
-// Local atlas sheets use 40 metres per unit.
-inline bool water(double x, double z) {
-  int d = district(x, z);
-  if (d != 10 && d != 2 && d != 5)
-    return false;
-  double u = std::fmod((z + 4760) / 40, 100.),
-         v = std::fmod((x + 4960) / 40, 80.);
-  auto oval = [&](double a, double b, double rx, double ry) {
-    double dx = (u - a) / rx, dy = (v - b) / ry;
-    return dx * dx + dy * dy < 1;
-  };
-  if (d == 10)
-    return oval(50, 36, 24, 16) && !oval(56, 30, 3, 2);
-  if (d == 2)
-    return v >= 66 || (u >= 87 && v >= 36);
-  return oval(9, 21, 6, 3) || oval(32, 43, 6, 3) || oval(82, 57, 6, 3) ||
-         oval(39, 69, 6, 3) || oval(68, 16, 6, 3) || oval(59, 54, 6, 3);
-}
 inline Pixel roadInk(char t) {
   switch (t) {
   case 'g':

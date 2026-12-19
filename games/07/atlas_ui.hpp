@@ -64,6 +64,8 @@ struct Chart {
       line(a.x, a.z, b.x, b.z, routeColor(e.type));
     }
     auto p = project(car.x, car.z, links[world.link]);
+    if (County::grass(car, world.link))
+      line(car.x, car.z, p.x, p.z, gold);
     int id = route.toward(world.link, p.t);
     line(p.x, p.z, nodes[id].x, nodes[id].z, mint, 1);
     for (int step = 0; step < count && id != route.target; step++) {
@@ -160,10 +162,11 @@ inline void navigator(Frame &f, const County &world, const Car &car,
     std::fill_n(f.rgb.begin() + y * Frame::w + 10, 320, ink);
   int region = district(car.x, car.z);
   auto type = links[world.link].type;
-  std::string surface = type == 't'   ? "TRAIL"
-                        : type == 'g' ? "GRAVEL"
-                        : type == 'h' ? "HIGHWAY"
-                                      : "PAVED";
+  std::string surface = County::grass(car, world.link) ? "GRASS"
+                        : type == 't'                  ? "TRAIL"
+                        : type == 'g'                  ? "GRAVEL"
+                        : type == 'h'                  ? "HIGHWAY"
+                                                       : "PAVED";
   printText(f, 16, 223,
             std::string(names[region - 1]) + "   /   " + surface + "   " +
                 std::to_string(int(std::abs(car.speed) * 3.6)) + " KM/H",

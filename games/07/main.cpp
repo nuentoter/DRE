@@ -359,6 +359,42 @@ void verifyAtlas(bool preview) {
   auto c = Car::start(Mode::county);
   Frame f;
   Mail mail;
+  for (unsigned model = 0; model < fleet.size(); ++model) {
+    County field;
+    auto driver = Car::start(Mode::county);
+    driver.handling.build.model = model;
+    driver.yaw = -std::numbers::pi / 2;
+    for (int t = 0; t < 12 * hz && driver.x > -50; ++t)
+      field.drive(driver, road, {0, true});
+    require(driver.x <= -50 && driver.surface == Surface::grass,
+            "leave shoulder onto grass");
+    driver.stopImpact();
+    driver.yaw = std::numbers::pi / 2;
+    for (int t = 0; t < 12 * hz && driver.x < -1; ++t)
+      field.drive(driver, road, {0, true});
+    require(driver.x >= -1 && driver.surface == Surface::pavement,
+            "return from grass");
+  }
+  // Cross a field onto a different road on the east side of Birch Falls.
+  auto shortcut = Car::start(Mode::county);
+  shortcut.x = -140;
+  shortcut.z = 520;
+  shortcut.yaw = std::numbers::pi / 2;
+  County crossing;
+  crossing.link = nearest(shortcut.x, shortcut.z);
+  require(County::grass(shortcut, crossing.link), "shortcut starts on grass");
+  for (int t = 0; t < 12 * hz && shortcut.x < -80; ++t)
+    crossing.drive(shortcut, road, {0, true});
+  require(shortcut.x >= -80 && shortcut.surface == Surface::pavement &&
+              project(shortcut.x, shortcut.z, links[crossing.link]).d < 1,
+          "acquire road after shortcut");
+  shortcut.x = -3520;
+  shortcut.z = 1240;
+  require(County::blocked(shortcut, nearest(shortcut.x, shortcut.z)),
+          "lake boundary");
+  shortcut.x = -4961;
+  require(County::blocked(shortcut, nearest(shortcut.x, shortcut.z)),
+          "county boundary");
   int ice = 0;
   for (int i = 0; i < segments; i++) {
     auto e = links[i];

@@ -6,7 +6,7 @@
 
 namespace wheel {
 constexpr int hz = 120;
-enum class Surface { pavement, gravel };
+enum class Surface { pavement, gravel, grass };
 struct Input {
   int turn = 0;
   bool gas = false, brake = false, reset = false, down = false;
@@ -91,7 +91,7 @@ struct Handling {
     return torque * gearing() * .88 / (p.mass * p.radius);
   }
   static double grip(Surface surface) {
-    return 9.81 * (surface == Surface::pavement ? .91 : .46);
+    return 9.81 * (surface == Surface::pavement ? .91 : surface == Surface::grass ? .38 : .46);
   }
   // Hill demake axle_forces and axle_engagement, expressed as force / mass.
   std::array<double, 2> delivery{};
@@ -145,6 +145,10 @@ struct Handling {
     } else {
       double decel = braking ? std::min(7.5, limit) : .25;
       speed = std::copysign(std::max(0., std::abs(speed) - decel / hz), speed);
+    }
+    if (surface == Surface::grass && !braking) {
+      double drag = .52 + .004 * speed * speed;
+      speed = std::copysign(std::max(0., std::abs(speed) - drag / hz), speed);
     }
     if (build.model && speed != 0) {
       double uphill = 9.81 * grade / std::sqrt(1 + grade * grade);
