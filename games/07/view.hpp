@@ -21,7 +21,17 @@ struct Frame {
     auto box = [&](float a, float b, float c, float rx, float ry, float rz,
                    Pixel ink) { v.draw({a - x, b, c - z, rx, ry, rz, ink}); };
     box(0, -.18, 35, 180, .14, 180, 0x788254);
-    box(0, -.05, 35, 7, .05, 49, 0x484d51);
+    bool gravel = car.surface == Surface::gravel;
+    box(0, -.05, 35, 7, .05, 49, gravel ? 0x96795b : 0x484d51);
+    if (gravel)
+      for (int i = 0; i < 240; i++) {
+        box((i * 47 % 127 - 63) * .1f, .004f, (i * 239 % 750) * .1f, .07f,
+            .004f, .12f, i % 2 ? 0x80644d : 0xb09373);
+      }
+    if (car.mode == Mode::braking)
+      for (int j = 0; j <= 20; j++)
+        for (int side : {-1, 1})
+          box(side * 2, .015, j, j % 5 ? .35f : 1.f, .012f, .05f, 0xffedcc);
     box(0, .005, 66, 6.8, .005, 4, 0x357c6e);
     for (int i = 0; i < 28; i++)
       for (int j = 0; j < 2; j++)
@@ -46,33 +56,68 @@ struct Frame {
       for (int i = 0; i < 8; i++)
         box(side * (6 + i * 13), 0, 116, 10, 8 + (i * 19) % 17, 10, 0x788b87);
     }
-    for (auto g : gates)
-      for (int side : {-1, 1}) {
-        float a = g.x + side * opening;
-        box(a, .04, g.z, .23, .04, .23, 0x27272b);
-        for (int i = 0; i < 5; i++)
-          box(a, .14 + i * .13, g.z, .17 - i * .027, .066, .17 - i * .027,
-              i % 2 ? 0xffeed1 : 0xff6415);
-      }
+    if (car.mode != Mode::braking)
+      for (auto g : gates)
+        for (int side : {-1, 1}) {
+          float a = g.x + side * opening;
+          box(a, .04, g.z, .23, .04, .23, 0x27272b);
+          for (int i = 0; i < 5; i++)
+            box(a, .14 + i * .13, g.z, .17 - i * .027, .066, .17 - i * .027,
+                i % 2 ? 0xffeed1 : 0xff6415);
+        }
     // Car axes coincide with the follow camera. Keep geometry in local space.
     v.sn = 0;
     v.cs = 1;
     x = 0;
     z = -7;
     box(0, .025, 0, .94, .015, 2, 0x272c30);
+    auto body = [&](float a, float b, float c, float rx, float ry, float rz,
+                    Pixel ink) {
+      if (car.mode == Mode::control) {
+        box(a, b, c, rx, ry, rz, ink);
+        return;
+      }
+      // Apply the same sprung-body transform to every corner. Wheels stay on
+      // the lane.
+      float sp = std::sin(car.handling.pitch.angle),
+            cp = std::cos(car.handling.pitch.angle);
+      float sr = std::sin(car.handling.roll.angle),
+            cr = std::cos(car.handling.roll.angle);
+      auto corner = [&](int i) {
+        float u = a + (i & 1 ? rx : -rx), h = b - .65f + (i & 2 ? ry : -ry),
+              d = c + (i & 4 ? rz : -rz);
+        float y = cp * h + sp * d;
+        return v.camera(cr * u - sr * y, sr * u + cr * y + .65f - 3.2f,
+                        cp * d - sp * h + 7);
+      };
+      std::array<astra::View::Vertex, 8> pts;
+      for (int i = 0; i < 8; i++)
+        pts[i] = corner(i);
+      auto face = [&](int i, int j, int k, int l, int shade) {
+        auto color = astra::light(ink, shade);
+        v.face(pts[i], pts[j], pts[k], pts[l],
+               [color](int, int, float) { return color; });
+      };
+      face(0, 1, 3, 2, 0);
+      face(4, 5, 7, 6, -12);
+      face(2, 3, 7, 6, 20);
+      face(0, 1, 5, 4, -32);
+      face(0, 2, 6, 4, -20);
+      face(1, 3, 7, 5, -14);
+    };
     for (int side : {-1, 1}) {
       for (float axle : {-1.225f, 1.225f})
         box(side * .74, .33, axle, .115, .33, .34, 0x17171b);
-      box(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
+      body(side * .88, 1, -.2, .09, .055, .12, 0xbd4325);
     }
-    box(0, .61, 0, .85, .29, 1.9, 0xb74224);
-    box(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
-    box(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
-    box(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
-    box(0, .45, -1.91, .84, .085, .06, 0x272729);
-    box(0, .62, -1.91, .21, .075, .016, 0xf3d796);
+    body(0, .61, 0, .85, .29, 1.9, 0xb74224);
+    body(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
+    body(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
+    body(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
+    body(0, .45, -1.91, .84, .085, .06, 0x272729);
+    body(0, .62, -1.91, .21, .075, .016, 0xf3d796);
     for (int side : {-1, 1})
-      box(side * .63, .739, -1.91, .18, .074, .018, 0xff3924);
+      body(side * .63, .739, -1.91, .18, .074, .018, 0xff3924);
     auto rect = [&](int left, int top, int width, int height, Pixel ink) {
       for (int j = top; j < top + height; j++)
         std::fill_n(rgb.begin() + w * j + left, width, 0xff000000u | ink);
@@ -80,7 +125,14 @@ struct Frame {
     rect(12, 12, 120, 20, 0x172530);
     for (int i = 0; i < 4; i++)
       rect(18 + i * 13, 18, 10, 8, i < car.passed ? 0x66e7af : 0x596472);
-    rect(76, 18, int(car.speed * 2.8), 8, 0xffb343);
+    rect(76, 18, int(car.speed * (car.mode == Mode::control ? 2.8 : 2)), 8,
+         0xffb343);
+    if (car.mode != Mode::control) {
+      rect(12, 32, 120, 10, 0x172530);
+      for (int i = 0; i < car.handling.gear; i++)
+        rect(18 + i * 13, 34, 10, 4, 0xffcb64);
+      rect(76, 34, std::min(48, int(car.handling.rpm / 125)), 4, 0x77c7e8);
+    }
     if (car.result != Result::running)
       rect(0, 0, w, 6, car.result == Result::finished ? 0x66e7af : 0xf43b2c);
   }

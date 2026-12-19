@@ -11,16 +11,82 @@ void require(bool condition, const char *message) {
   if (!condition)
     throw std::runtime_error(message);
 }
+void verifyHandling() {
+  double pavement = 0;
+  for (auto surface : {Surface::pavement, Surface::gravel}) {
+    Car base = Car::start(Mode::braking, surface);
+    auto c = base;
+    int ticks = 0;
+    double low = 0;
+    while (c.speed > 0 && ticks < 600) {
+      c.step({0, false, true});
+      low = std::min(low, c.handling.pitch.angle);
+      ++ticks;
+    }
+    require(c.speed == 0 && c.handling.gear == 1 && low < -.03,
+            "braking response");
+    double decel = std::min(7.5, Handling::grip(surface));
+    // Sum the positive post-step speeds independently.
+    int n = int(std::ceil(12 * hz / decel)) - 1;
+    double expected = (12. * n - decel * n * (n + 1) / (2 * hz)) / hz;
+    require(std::abs(c.z - expected) < 1e-8, "stopping distance");
+    if (surface == Surface::pavement)
+      pavement = c.z;
+    else
+      require(c.z > pavement, "surface ordering");
+    std::cout << (surface == Surface::pavement ? "pavement" : "gravel") << " "
+              << c.z << " m, " << ticks << " ticks, pitch " << low << " rad\n";
+    for (int rate : {30, 60, 144}) {
+      Clock clock;
+      Car r = base;
+      int tick = 0;
+      for (int i = 0; i < rate * 3; i++)
+        clock.advance((i + 1) * 1000000000LL / rate - i * 1000000000LL / rate,
+                      [&] {
+                        r.step({0, false, true});
+                        if (++tick == ticks)
+                          require(r == c, "braking cadence");
+                      });
+      require(tick == 360 && r.z == c.z, "brake hold");
+    }
+    for (int i = 0; i < hz * 2; i++)
+      c.step({});
+    require(std::abs(c.handling.pitch.angle) < 1e-6, "suspension settling");
+    auto demo = Car::start(Mode::slalom, surface);
+    for (int i = 0; i < 1800; i++)
+      demo.step(demonstration(demo));
+    require(demo.result == Result::finished && demo.passed == 4 &&
+                demo.speed == 0,
+            "handling slalom");
+    auto corner = base;
+    for (int i = 0; i < 30; i++)
+      corner.step({1});
+    require(corner.handling.roll.angle < -.01 && corner.yaw > 0,
+            "cornering roll");
+    auto combined = base;
+    combined.step({1, false, true});
+    require(combined.yaw < corner.yaw / 30, "shared grip budget");
+    Handling engine;
+    double speed = 0;
+    for (int i = 0; i < hz * 8; i++)
+      engine.update(speed, {0, true}, surface);
+    require(engine.gear == 3 && speed > 20 && engine.rpm > 2200, "upshifts");
+    for (int i = 0; i < hz * 7; i++)
+      engine.update(speed, {0, false, true}, surface);
+    require(engine.gear == 1 && speed == 0 && engine.rpm == 850, "downshifts");
+  }
+}
 void verify() {
+  verifyHandling();
   std::array<Car, 1200> reference{};
-  Car c;
+  Car c = Car::start(Mode::control);
   for (int t = 0; t < 1200; t++) {
     c.step(tape(t));
     reference[t] = c;
   }
   for (int rate : {30, 60, 144}) {
     Clock clock;
-    Car replay;
+    Car replay = Car::start(Mode::control);
     int tick = 0;
     for (int frame = 0; frame < 10 * rate; frame++) {
       clock.advance(
@@ -31,7 +97,8 @@ void verify() {
             tick++;
           });
     }
-    require(tick == 1200 && replay == Car{}, "tick count or reset");
+    require(tick == 1200 && replay == Car::start(Mode::control),
+            "tick count or reset");
   }
   for (int i : {360, 440, 520, 600, 680, 1000, 1081}) {
     auto a = reference[i - 1];
@@ -47,7 +114,7 @@ void verify() {
     c.step({0, true});
   require(c.result == Result::missed, "straight line bypass");
   c.step({0, false, false, true});
-  require(c == Car{}, "reset after failure");
+  require(c == Car::start(Mode::control), "reset after failure");
   Frame f;
   f.draw(stop);
   auto image = f.rgb;
@@ -58,7 +125,7 @@ void verify() {
 }
 void measure() {
   Frame f;
-  Car c;
+  Car c = Car::start(Mode::control);
   std::vector<double> times;
   times.reserve(500);
   unsigned digest = 0;
@@ -96,7 +163,9 @@ void play(bool smoke) {
     throw std::runtime_error(SDL_GetError());
   Clock clock;
   Car c;
+  Surface selected = Surface::pavement;
   int replay = -1;
+  bool demo = false;
   auto then = Timer::now();
   bool run = true;
   do {
@@ -108,8 +177,16 @@ void play(bool smoke) {
         auto k = event.key.keysym.sym;
         if (k == SDLK_ESCAPE)
           run = false;
-        if (k == SDLK_r || k == SDLK_p) {
-          c = {};
+        if (k == SDLK_r || k == SDLK_p || k == SDLK_g || k == SDLK_b ||
+            k == SDLK_t) {
+          demo = k == SDLK_t;
+          if (k == SDLK_g)
+            selected = selected == Surface::gravel ? Surface::pavement
+                                                   : Surface::gravel;
+          c = k == SDLK_p
+                  ? Car::start(Mode::control)
+                  : Car::start(k == SDLK_b ? Mode::braking : Mode::slalom,
+                               selected);
           replay = k == SDLK_p ? 0 : -1;
           clock = {};
         }
@@ -125,20 +202,36 @@ void play(bool smoke) {
         [&] {
           if (replay >= 0) {
             c.step(tape(replay));
-            if (++replay > 1080)
+            if (++replay > 1080) {
+              c = Car::start(Mode::slalom, selected);
               replay = -1;
-          } else
+            }
+          } else if (demo)
+            c.step(demonstration(c));
+          else if (c.mode == Mode::braking)
+            c.step({0, false, true});
+          else
             c.step({keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A],
                     bool(keys[SDL_SCANCODE_W]), bool(keys[SDL_SCANCODE_S])});
         });
     then = now;
     std::string title = "07   For the Love of the Wheel    ";
-    title += c.result == Result::missed     ? "Missed   R retry"
-             : c.result == Result::finished ? "Clean run!   R reset"
-             : replay >= 0                  ? "Replay"
-                                            : "WASD drive   P replay   R reset";
+    title += c.surface == Surface::gravel ? "Gravel   " : "Pavement   ";
+    if (c.mode == Mode::braking)
+      title += "Braking " + std::to_string(int(std::round(c.z * 100))) +
+               " cm   G surface   B repeat   R drive";
+    else
+      title +=
+          c.result == Result::missed     ? "Missed   R retry"
+          : c.result == Result::finished ? "Clean run!   R reset"
+          : replay >= 0 || demo
+              ? "Replay"
+              : "WASD   G surface   B brakes   T demo   P classic   R reset";
     title += "    " + std::to_string(int(c.speed * 3.6)) + " km/h   " +
              std::to_string(c.passed) + "/4";
+    if (c.mode != Mode::control)
+      title += "   Gear " + std::to_string(c.handling.gear) + "   " +
+               std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
     f.draw(c);
     auto dst = SDL_GetWindowSurface(win);
@@ -158,8 +251,15 @@ int main(int argc, char **argv) try {
     verify();
   else if (option == "--frames")
     measure();
-  else if (option == "--snapshot") {
-    Car c;
+  else if (option == "--gravel") {
+    Car c = Car::start(Mode::slalom, Surface::gravel);
+    for (int i = 0; i < 490; i++)
+      c.step(demonstration(c));
+    Frame f;
+    f.draw(c);
+    f.save();
+  } else if (option == "--snapshot") {
+    Car c = Car::start(Mode::control);
     for (int i = 0; i < 360; i++)
       c.step(tape(i));
     Frame f;
@@ -171,7 +271,7 @@ int main(int argc, char **argv) try {
     play(option == "--smoke");
 #endif
   else
-    throw std::runtime_error("Use --test, --snapshot or --frames");
+    throw std::runtime_error("Use --test, --snapshot, --gravel or --frames");
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";

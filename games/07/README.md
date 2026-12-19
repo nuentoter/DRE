@@ -1,4 +1,4 @@
-# For the Love of the Wheel · Phase 01
+# For the Love of the Wheel · Phase 02
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
@@ -13,9 +13,28 @@ ctest --test-dir build/wheel --output-on-failure
 ./build/wheel/dre_wheel
 ```
 
-**P** plays the reference drive. **W** accelerates, **A/D** steer, **S** brakes, **R** resets and **Esc** quits. Line up with each pair of cones in order. Release the throttle after reaching about 43 km/h. Start braking several metres before the checkered line and stop in the green zone. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+**G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. **T** demonstrates the new handling through the cones. Aim for about 19 km/h in the slalom. The lower HUD row shows gear and engine speed.
 
-## Simulation contract
+![Gravel demonstration](gravel.png)
+
+**P** plays the Phase 01 reference drive. **W** accelerates, **A/D** steer, **S** brakes, **R** resets and **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## WHEEL-002 · Surface and handling checks
+
+The live car uses a 1,080 kg test mass, 0.30 m tire radius, three forward ratios and a 4.1 final drive. It upshifts above 4,900 rpm and downshifts below 2,200 rpm. Engine torque varies with speed. Brake input takes priority. Steering uses the remaining acceleration budget after longitudinal grip. Two damped springs rotate the body around the axles while the wheels stay on the flat surface. These are proposed game values. There is no independent wheel travel, clutch slip or uneven terrain yet.
+
+Hypothesis — Lower available grip increases stopping distance with identical brake input. Both runs start at 12 m/s and use 120 Hz ticks with brakes held. The conventional friction circle and spring model are a baseline. Requested deceleration is 7.5 m/s², capped at the surface coefficient times 9.81 m/s².
+
+| Surface | Coefficient | Distance | Ticks to rest | Peak nose-down angle |
+|---|---:|---:|---:|---:|
+| Pavement | 0.91 | 9.5500 m | 192 | 0.06199 rad |
+| Loose gravel | 0.46 | 15.9053 m | 320 | 0.03730 rad |
+
+Use the build and test commands below and run `(cd build/wheel && ./dre_wheel --gravel)` for the gravel snapshot. On the same M 520 and compiler as WHEEL-001, all three synthetic schedules per surface matched the direct stop state exactly. The independent arithmetic-series check allows 1e-8 m of distance error. Tests cover cornering roll, reduced steering under braking, gear changes in both directions, pitch settling and a clean slalom on each surface. The slalom uses position triggers. Only the straight braking trial uses identical open-loop inputs.
+
+The original render checksum returned to 24609255 after preserving control mode through reset. The Phase 01 frame samples below apply only to the reference drive. WHEEL-002 tests behavior without a speed claim. SDL presentation used the dummy driver. Real display latency, hardware counters and manual driving remain unmeasured.
+
+## Phase 01 control contract
 
 - `lane.hpp` owns the input tape, fixed clock and rules. Positive X points right and positive Z runs down the lane. Heading starts at zero radians. At 120 Hz update speed first, integrate heading using a bicycle model, then advance along the new heading. Throttle adds 4 m/s², coasting removes 0.25 m/s² and braking takes priority at 6 m/s². Speed is limited to 0–18 m/s. Steering uses ±0.32 radians with a 2.45 m wheelbase.
 - The footprint is 3.8 × 1.7 m. Cone contact uses an oriented rectangle with a 0.17 m margin. The lane spans X ±7 m. Four 4 m openings alternate right and left. The car centre must stop at Z 62–70 m. The road edges and missed gates end the attempt. Trees and guardrails are scenery.

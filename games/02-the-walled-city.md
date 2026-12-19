@@ -12,7 +12,7 @@ Build a city inside one vertical block. A courier knows a route through the laun
 
 ## Starting point
 
-Use the local [Atlas district](../research/atlas/README.md) for traversal. It has 153 shop buildings, 767 apartments, 107 stairwells, 153 fire escapes and three rear connections. Persistent identities, free navigation and decision-making require separate work. Use stable IDs for residents, doors and floors.
+Use the local Atlas district in `research/atlas/` for traversal. It has 153 shop buildings, 767 apartments, 107 stairwells, 153 fire escapes and three rear connections. Persistent identities, free navigation and decision-making require separate work. Use stable IDs for residents, doors and floors.
 
 **Next action** — Bind one existing market, staircase, apartment and service passage to stable IDs. Write a delivery with two solutions, one paid and one based on timing a patrol.
 

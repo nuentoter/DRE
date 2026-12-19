@@ -1,6 +1,6 @@
 # DRE Seven
 
-Seven games selected for the Differential Reality Engine, in planning order. Each linked file is the continuing design and work record for one game. Game 07 has a local Phase 01 build. Game 02 has a local traversal prototype. The other five are design plans. The numbers express order, not build dependencies. The user can continue any title by number.
+Seven games selected for the Differential Reality Engine, in planning order. Each linked file is the continuing design and work record for one game. Game 07 has a verified Phase 02 build on DREMBG. Game 02 has a local traversal prototype. The other five are design plans. The numbers express order, not build dependencies. The user can continue any title by number.
 
 | Game | Design and session notes | Genre | First demonstration |
 |---|---|---|---|
@@ -24,13 +24,13 @@ Each title above opens its continuing note. The development map in each note con
 | [04](04-the-infinite-cathedral.md#development-map) | Design | Invertible nave crossings |
 | [05](05-the-last-frontier.md#development-map) | Design | Braking and docking ledger |
 | [06](06-as-above-so-below.md#development-map) | Design | Two harvest histories |
-| [07](07-for-the-love-of-the-wheel.md#development-map) | Phase 01 replay | Compare stopping distances on pavement and gravel |
+| [07](07-for-the-love-of-the-wheel.md#development-map) | Phase 02 handling | Regenerate a seeded road and verify the seams |
 
 [Play Game 07 and reproduce its tests](07/README.md)
 
 ## Resume in ChatGPT or Codex
 
-> Continue DRE game 07 in nuentoter/DRE. Read games/README.md and the linked game note from the latest main, then check the active branch and local changes. Summarize the last verified result and work on the next unchecked step. Test what changed and update the same note before handing off.
+> Continue DRE game 07 in nuentoter/DRE. Compare GitHub main and DREMBG with local HEAD and working changes. Read games/README.md and the newest linked game note and session log, including DREMBG. Summarize the last verified result and work on the next unchecked step. Test what changed, update the same note, push the working branch and verify the remote commit.
 
 Substitute any game number. For another branch, compare its notes with main and preserve newer work on either side. If the folder is missing locally, use `git fetch origin` and `git show origin/main:games/README.md` without switching a dirty checkout. Check the latest working branch and commit in the log. A prompt cannot see unpushed work on another machine. Mention any local-only changes explicitly.
 

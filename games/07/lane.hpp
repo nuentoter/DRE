@@ -1,21 +1,18 @@
 #pragma once
+#include "handling.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
 
 namespace wheel {
-constexpr int hz = 120;
+
 struct Gate {
   double x, z;
 };
 constexpr std::array<Gate, 4> gates{
     {{2.5, 25.6}, {-.5, 33.1}, {2.5, 40.5}, {-.5, 47.7}}};
 constexpr double opening = 2, halfWidth = .85, halfLength = 1.9;
-struct Input {
-  int turn = 0;
-  bool gas = false, brake = false, reset = false;
-};
 // Tick-indexed tape, including a stopped hold before the reset edge.
 constexpr Input tape(int tick) {
   if (tick < 360)
@@ -27,28 +24,47 @@ constexpr Input tape(int tick) {
   return {0, false, tick >= 760};
 }
 enum class Result { running, missed, finished };
+enum class Mode { slalom, control, braking };
 struct Car {
+  Surface surface = Surface::pavement;
+  Mode mode = Mode::slalom;
+  Handling handling;
+  static Car start(Mode mode, Surface surface = Surface::pavement) {
+    Car car;
+    car.mode = mode;
+    car.surface = surface;
+    if (mode == Mode::braking) {
+      car.speed = 12;
+      car.handling.drive(12);
+    }
+    return car;
+  }
   double x = 0, z = 0, speed = 0, yaw = 0;
   int passed = 0;
   Result result = Result::running;
   bool operator==(const Car &) const = default;
   void step(Input in) {
     if (in.reset) {
-      *this = {};
+      *this = start(mode, surface);
       return;
     }
     if (result != Result::running)
       return;
-    speed = std::clamp(speed + (in.brake ? -6.
-                                : in.gas ? 4.
-                                         : -.25) /
-                                   hz,
-                       0., 18.);
+    if (mode == Mode::control) {
+      speed = std::clamp(speed + (in.brake ? -6.
+                                  : in.gas ? 4.
+                                           : -.25) /
+                                     hz,
+                         0., 18.);
+      yaw += speed / hz * std::tan(in.turn * .32) / 2.45;
+    } else
+      yaw += handling.update(speed, in, surface);
     double ds = speed / hz, prev = z;
-    yaw += ds * std::tan(in.turn * .32) / 2.45;
     double s = std::sin(yaw), c = std::cos(yaw);
     x += ds * s;
     z += ds * c;
+    if (mode == Mode::braking)
+      return;
     if (std::abs(x) + halfWidth * std::abs(c) + halfLength * std::abs(s) > 7 ||
         z < -4 || z > 70)
       result = Result::missed;
@@ -71,6 +87,17 @@ struct Car {
       result = Result::finished;
   }
 };
+// Distance-triggered steering allows the same demonstration on both surfaces.
+inline Input demonstration(const Car &c) {
+  int turn = c.z < 18      ? 0
+             : c.z < 21.8  ? 1
+             : c.z < 29.36 ? -1
+             : c.z < 36.8  ? 1
+             : c.z < 44.1  ? -1
+             : c.z < 47.74 ? 1
+                           : 0;
+  return {turn, c.speed < 5.25 && c.z < 62, c.z >= 62};
+}
 // Accumulate integer nanoseconds scaled by the tick frequency. Rendering
 // can run less or more frequently than the input tape.
 struct Clock {

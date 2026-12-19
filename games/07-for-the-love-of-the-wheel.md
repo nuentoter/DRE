@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 01 verified locally on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 02 remains open. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 02 verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 03 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 02 begins with two straight braking runs from 12 m/s using the same car, tick rate and input tape. Add an explicit surface parameter, log stopping distance and compare pavement with loose gravel. Require repeatable stops, a longer gravel distance and no regression in the Phase 01 control. Then verify suspension and drivetrain behavior before closing Phase 02. Keep the follow view until Phase 04.
+Phase 03 starts with three adjacent road sectors generated from one seed. Generate them in both orders and compare shared boundary positions, tangents and terrain heights. Drive across each seam, then regenerate from the same seed and compare samples. Keep the flat cone lane as a control. Retain the follow view until Phase 04.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -97,7 +97,8 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | Stage | Demonstration to advance |
 |---|---|
 | 01 · Cone lane ✓ | Replay the slalom, brake inside the marked zone and reset at multiple display cadences. |
-| 02–04 · Handling | Compare surfaces, reproduce a road seed and switch cameras without changing the car pose. |
+| 02 · Handling ✓ | Compare braking surfaces, shift gears, settle the suspension and complete both slaloms. |
+| 03–04 · Roads and cameras | Reproduce a road seed and switch cameras without changing the car pose. |
 | 05–08 · Ownership | Cross sector boundaries, retrieve a saved vehicle and undo mechanical and cosmetic changes. |
 | 09–11 · Work and racing | Clear a blocked junction, pay once for three parcels and verify an optional sprint replay. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
@@ -108,7 +109,7 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 Each line gives a demonstration to record before marking it complete. Small test scenes can precede the full system.
 
 - [x] 01 · Drivable low-poly car — replay the cone run and reset.
-- [ ] 02 · Suspension, traction and drivetrain — compare braking on pavement and gravel.
+- [x] 02 · Suspension, traction and drivetrain — compare braking on pavement and gravel.
 - [ ] 03 · Procedural roads and terrain — regenerate a seeded route with continuous seams.
 - [ ] 04 · Chase and cockpit cameras — switch during a turn without moving the car.
 - [ ] 05 · Open-world streaming — cross a boundary twice at speed and reverse unexpectedly.
@@ -142,3 +143,10 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Chose a standalone CMake target after checking the DRE targets and verified Genesis roadmap. The prototype uses an original hatchback, a fixed 120 Hz simulation, four gates and a minimal follow view. These values are test choices. County scale and assist choices remain open.
 - [WHEEL-001 commands and evidence](07/README.md#reproduce-the-checks) cover the Release build, dummy SDL software window, headless sanitizer build, deterministic replay and separate render samples. Passed all four gates, stopped at Z 65.5859 m and reset. Synthetic frame schedules matched the direct control exactly. LeakSanitizer required a rerun outside the sandbox. No manual driving or real display timing verified.
 - Next, run the matched Phase 02 braking fixture above. Retain the existing cone tape as the regression control.
+
+### 2026-12-18 · Game 07 · Phase 02 verified
+
+- DREMBG began at `b49df7d` without a remote counterpart. GitHub main remained at `d75dfed`. Commit `4b4c7b1` preserved the seven expanded notes, the Phase 01 local build and its two required Astra headers. This follow-up updates the game, tests, handoff and synchronization instructions. Unrelated Atlas and research work stays local.
+- [WHEEL-002](07/README.md#wheel-002--surface-and-handling-checks) adds surface grip, automatic gearing, sprung pitch and roll, a brake trial and a slalom demonstration. Pavement stopped in 9.55 m and gravel in 15.9053 m. Both demonstrations cleared all gates. The old input tape still ends at its original stopping coordinates.
+- Release and SDL dummy presentation passed. Headless Debug passed with address, leak and undefined-behavior checks. An initial render checksum changed when the reset frame picked up the new HUD. Keeping the reference mode through reset isolates the original fixture. See the linked runbook for commands and limitations.
+- Next, prove order-independent sector generation with matching seams. Physical vehicle calibration, uneven ground, full display timing and manual driving remain open.
