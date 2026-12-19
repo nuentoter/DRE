@@ -85,6 +85,10 @@ struct MailFile {
     Mail next = mail;
     if (!next.interact(c))
       return false;
+    save(mail, next);
+    return true;
+  }
+  void save(Mail &mail, const Mail &next) const {
     auto temp = file;
     temp += ".tmp";
     std::ofstream out(temp);
@@ -94,7 +98,6 @@ struct MailFile {
       throw std::runtime_error("Could not save parcel route");
     std::filesystem::rename(temp, file);
     mail = next;
-    return true;
   }
 };
 } // namespace wheel

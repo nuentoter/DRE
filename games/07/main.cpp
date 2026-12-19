@@ -1,4 +1,4 @@
-#include "hud.hpp"
+#include "atlas_ui.hpp"
 #include "view.hpp"
 #include <charconv>
 #include <chrono>
@@ -189,13 +189,13 @@ void verifyStream() {
             << "\n";
 }
 void showGarage(Frame &frame, const Car &car, Look look, bool parked,
-                const Mail &mail = {}) {
+                const Mail &mail = {}, bool countyMap = false) {
   auto model = car;
   model.x = model.z = model.yaw = 0;
   look.pitch = std::clamp(look.pitch, -.38f, .12f);
   look.zoom = std::clamp(look.zoom, -3.f, 3.f);
   frame.draw(model, nullptr, Camera::chase, look, true);
-  hud(frame, car, parked, false, true, 0, true, mail);
+  hud(frame, car, parked, false, true, 0, true, mail, countyMap);
 }
 void verifyWorkshop(bool preview) {
   Frame f;
@@ -351,6 +351,98 @@ void verifyMailSave(bool resume) {
               !ledger.interact(mail, c) && ledger.load().cash() == Mail::reward,
           "garage reset earnings");
 }
+void verifyAtlas(bool preview) {
+  using namespace wheel::atlas;
+  static_assert(places == 60);
+  Road road = Road::county(7);
+  County world;
+  auto c = Car::start(Mode::county);
+  Frame f;
+  Mail mail;
+  int ice = 0;
+  for (int i = 0; i < segments; i++) {
+    auto e = links[i];
+    if (e.type == 'w') {
+      ++ice;
+      continue;
+    }
+    auto a = nodes[e.a], b = nodes[e.b];
+    for (int j = 0; j <= 20; j++) {
+      double t = j * .05;
+      require(project(std::lerp(a.x, b.x, t), std::lerp(a.z, b.z, t), e).d <
+                  1e-7,
+              "atlas centreline");
+    }
+  }
+  require(ice > 0, "missing winter link");
+  for (int i = 0; i < places; i++) {
+    world.aim(i);
+    for (int from = 0; from < 77; from++) {
+      int v = from;
+      for (int k = 0; k < count && v != i; k++) {
+        int j = world.route.next[v];
+        require(j >= 0 && links[j].type != 'w', "unreachable district");
+        auto e = links[j];
+        v = e.a == v ? e.b : e.a;
+      }
+      require(v == i, "route cycle");
+    }
+    world.place(c, i);
+    require(district(c.x, c.z) == i / 5 + 1, "district lookup");
+    require(pick(f, sheet(f).column(nodes[i].z), sheet(f).row(nodes[i].x), 0) ==
+                i,
+            "map selection");
+    world.aim((i + 1) % places);
+    f.draw(c, &road, Camera::chase, {}, false, &world);
+    for (auto d : f.depth)
+      require(std::isfinite(d) && d >= .0399f, "atlas render depth");
+    navigator(f, world, c, mail);
+    if (preview && i % 5 == 4)
+      f.save("region-" + std::to_string(i / 5 + 1) + ".ppm");
+  }
+  world.place(c, 0);
+  world.aim(1);
+  if (preview) {
+    world.selection = 9;
+    overview(f, world, c);
+    f.save("atlas.ppm");
+    world.selection = 1;
+    f.draw(c, &road, Camera::chase, {}, false, &world);
+    hud(f, c, false, false, true, 0, false, mail, true);
+    navigator(f, world, c, mail);
+    f.save("start.ppm");
+  }
+  for (int tick = 0; tick < 500 && !Garage::inside(c); tick++)
+    world.drive(c, road, {0, true});
+  require(Garage::enter(c), "atlas garage");
+  Garage::leave(c);
+  world.link = nearest(c.x, c.z);
+  for (int dest : {1, 2, 4, 3, 4, 0, 9, 49, 14, 0}) {
+    world.aim(dest);
+    world.tour = true;
+    for (int t = 0; t < 250000 && world.tour; t++) {
+      auto prev = c;
+      world.drive(c, road, {});
+      require(std::hypot(c.x - prev.x, c.z - prev.z) < .25, "atlas tour jump");
+      if (preview && dest == 1 && t == 350) {
+        f.draw(c, &road, Camera::chase, {}, false, &world);
+        navigator(f, world, c, mail);
+        f.save("drive.ppm");
+      }
+    }
+    require(!world.tour && distance(c.x, c.z, dest) < .05 && c.speed == 0,
+            "atlas tour arrival");
+    if (dest == 4 && mail.delivered == 1)
+      require(!world.handoff(mail, c, false), "early store");
+    if (!mail.cash() && dest == mailTarget(mail))
+      require(world.handoff(mail, c, dest == 1), "atlas handoff");
+  }
+  require(mail.cash() == Mail::reward && !world.handoff(mail, c, true),
+          "county payment");
+  std::cout << places << " places, 17 gates, " << segments << " segments, "
+            << ice << " ice segments closed\n";
+}
+
 void verifyCollisions() {
   Road road = Road::county(7);
   for (unsigned model = 0; model < fleet.size(); model++) {
@@ -801,6 +893,9 @@ void play(bool smoke, unsigned seed) {
     mail = ledger.load();
     parked = garage.load(c, road);
   }
+  atlas::County world;
+  world.aim(atlas::mailTarget(mail));
+  bool useAtlas = true;
   bool workshop = parked && Garage::inside(c);
   if (!parked) {
     c.yaw = std::numbers::pi / 2;
@@ -833,11 +928,40 @@ void play(bool smoke, unsigned seed) {
   }
   auto then = Timer::now();
   FrameRate rate{then};
-  bool hints = true;
+  bool hints = true, wasCaptured = true;
   bool run = true;
   do {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+      if (world.chart && event.type != SDL_QUIT) {
+        int &sel = world.selection;
+        if (event.type == SDL_MOUSEBUTTONDOWN &&
+            event.button.button == SDL_BUTTON_LEFT)
+          sel = atlas::pick(f, event.button.x / 2, event.button.y / 2, sel);
+        if (event.type == SDL_MOUSEWHEEL)
+          sel = (sel + (event.wheel.y > 0 ? 55 : 5)) % 60;
+        if (event.type == SDL_KEYDOWN && !event.key.repeat) {
+          auto key = event.key.keysym.sym;
+          if (key == SDLK_LEFT || key == SDLK_RIGHT)
+            sel = (sel + (key == SDLK_LEFT ? 55 : 5)) % 60;
+          if (key == SDLK_UP || key == SDLK_DOWN)
+            sel = sel / 5 * 5 + (sel % 5 + (key == SDLK_UP ? 4 : 1)) % 5;
+          if (key == SDLK_RETURN || key == SDLK_f || key == SDLK_F2 ||
+              key == SDLK_ESCAPE) {
+            if (key == SDLK_RETURN || key == SDLK_f) {
+              world.aim(sel);
+              world.tour = false;
+              if (key == SDLK_f)
+                world.place(c, sel);
+            }
+            world.chart = false;
+            capture(wasCaptured);
+            clock = {};
+            then = Timer::now();
+          }
+        }
+        continue;
+      }
       auto &look = workshop ? display : views[static_cast<size_t>(camera)];
       if (event.type == SDL_MOUSEMOTION && captured)
         look.move(workshop ? Camera::chase : camera, event.motion.xrel,
@@ -858,6 +982,54 @@ void play(bool smoke, unsigned seed) {
         run = false;
       if (event.type == SDL_KEYDOWN && !event.key.repeat) {
         auto k = event.key.keysym.sym;
+        if (!workshop && !parked && c.mode == Mode::county) {
+          if (k == SDLK_k) {
+            useAtlas = !useAtlas;
+            demo = false;
+            road.traffic = {};
+            road.shutter = 0;
+            world.place(c, 0);
+            views = {};
+            continue;
+          }
+          if (useAtlas) {
+            if (k == SDLK_F2) {
+              world.chart = true;
+              world.selection = world.route.target;
+              wasCaptured = captured;
+              capture(false);
+              continue;
+            }
+            if (k == SDLK_t) {
+              world.tour = !world.tour;
+              c.handling.reversing = false;
+              if (world.tour &&
+                  atlas::distance(c.x, c.z, world.route.target) < 1)
+                world.aim(atlas::mailTarget(mail));
+              continue;
+            }
+            if (k == SDLK_m || k == SDLK_e) {
+              Mail next = mail;
+              if (!smoke && world.handoff(next, c, k == SDLK_m))
+                ledger.save(mail, next);
+              continue;
+            }
+            if (k == SDLK_r) {
+              world.place(c, 0);
+              world.aim(atlas::mailTarget(mail));
+              views = {};
+              continue;
+            }
+            if (k == SDLK_u) {
+              world.tour = false;
+              c.yaw = std::remainder(c.yaw + std::numbers::pi,
+                                     2 * std::numbers::pi);
+              continue;
+            }
+            if (k == SDLK_g || k == SDLK_n)
+              continue;
+          }
+        }
         if (k == SDLK_F1)
           hints = !hints;
         if (k == SDLK_TAB)
@@ -868,7 +1040,8 @@ void play(bool smoke, unsigned seed) {
         if (k == SDLK_ESCAPE)
           run = false;
         if (!smoke && !parked &&
-            ((workshop && k == SDLK_m) || (!workshop && k == SDLK_e))) {
+            ((workshop && !useAtlas && k == SDLK_m) ||
+             (!workshop && k == SDLK_e))) {
           ledger.interact(mail, c);
           continue;
         }
@@ -887,6 +1060,8 @@ void play(bool smoke, unsigned seed) {
           continue;
         if (workshop && (k == SDLK_RETURN || k == SDLK_KP_ENTER)) {
           Garage::leave(c);
+          world.link = atlas::nearest(c.x, c.z);
+          world.aim(atlas::mailTarget(mail));
           road.shutter = 1;
           workshop = false;
           clock = {};
@@ -942,6 +1117,8 @@ void play(bool smoke, unsigned seed) {
             views = {};
           }
           replay = k == SDLK_p ? 0 : -1;
+          world.tour = false;
+          world.link = atlas::nearest(0, 0);
           road.traffic = {};
           road.shutter = 0;
           clock = {};
@@ -960,7 +1137,7 @@ void play(bool smoke, unsigned seed) {
             std::chrono::duration_cast<std::chrono::nanoseconds>(now - then)
                 .count()),
         [&] {
-          if (parked || workshop)
+          if (parked || workshop || world.chart)
             return;
           if (replay >= 0) {
             c.step(tape(replay));
@@ -969,8 +1146,14 @@ void play(bool smoke, unsigned seed) {
               replay = -1;
             }
           } else if (c.mode == Mode::county) {
-            road.animate(c);
-            road.drive(c, demo ? mail.tour(road, c) : manual);
+            if (useAtlas) {
+              if (manual.gas || manual.turn || manual.brake || manual.down)
+                world.tour = false;
+              world.drive(c, road, manual);
+            } else {
+              road.animate(c);
+              road.drive(c, demo ? mail.tour(road, c) : manual);
+            }
             if (!demo && Garage::enter(c))
               workshop = true;
           } else if (demo)
@@ -1031,12 +1214,22 @@ void play(bool smoke, unsigned seed) {
                (c.handling.reversing ? std::string("R")
                                      : std::to_string(c.handling.gear)) +
                "   " + std::to_string(int(c.handling.rpm)) + " rpm";
+    bool exploring = useAtlas && c.mode == Mode::county;
+    if (exploring && !workshop && !parked)
+      title = std::string("07   For the Love of the Wheel    Saint Alder    ") +
+              atlas::names[atlas::district(c.x, c.z) - 1] + "    " +
+              c.handling.spec().name + "    F2 map   T tour   K test road";
     SDL_SetWindowTitle(win, title.c_str());
     if (workshop)
-      showGarage(f, c, display, parked, mail);
+      showGarage(f, c, display, parked, mail, useAtlas);
+    else if (world.chart)
+      atlas::overview(f, world, c);
     else {
-      f.draw(c, &road, camera, views[static_cast<size_t>(camera)]);
-      hud(f, c, parked, demo, hints, rate.fps, false, mail);
+      f.draw(c, &road, camera, views[static_cast<size_t>(camera)], false,
+             exploring ? &world : nullptr);
+      hud(f, c, parked, demo, hints, rate.fps, false, mail, exploring);
+      if (exploring && hints && !parked)
+        atlas::navigator(f, world, c, mail);
     }
     auto dst = SDL_GetWindowSurface(win);
     if (!dst || SDL_BlitScaled(src, nullptr, dst, nullptr) ||
@@ -1137,6 +1330,8 @@ int main(int argc, char **argv) try {
     verifyWorkshop(option == "--workshop-preview");
   else if (option == "--traffic" || option == "--traffic-preview")
     verifyTraffic(option == "--traffic-preview");
+  else if (option == "--atlas" || option == "--atlas-preview")
+    verifyAtlas(option == "--atlas-preview");
   else if (option == "--collisions")
     verifyCollisions();
   else if (option == "--roads")

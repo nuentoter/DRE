@@ -1,4 +1,5 @@
 #pragma once
+#include "atlas_scene.hpp"
 #include "cockpit.hpp"
 #include "landscape.hpp"
 #include "offroad.hpp"
@@ -13,7 +14,7 @@ struct Frame {
   std::vector<float> depth = std::vector<float>(w * h);
   void draw(const Car &car, const Road *road = nullptr,
             Camera camera = Camera::chase, Look look = {},
-            bool showroom = false) {
+            bool showroom = false, const atlas::County *county = nullptr) {
     std::fill(depth.begin(), depth.end(), 10000);
     for (int j = 0; j < h; j++)
       std::fill_n(rgb.begin() + j * w, w, astra::light(0x779eb2, j / 2));
@@ -66,7 +67,10 @@ struct Frame {
     } else if (car.mode == Mode::county) {
       if (!road)
         throw std::logic_error("missing county road");
-      landscape(v, *road, car, x, z, !inside);
+      if (county)
+        atlas::scene(v, car, *road, *county, x, z, height, !inside);
+      else
+        landscape(v, *road, car, x, z, !inside);
     } else {
       box(0, -.18, 35, 180, .14, 180, 0x788254);
       bool gravel = car.surface == Surface::gravel;

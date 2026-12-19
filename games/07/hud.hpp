@@ -22,31 +22,34 @@ struct FrameRate {
 };
 
 // Uppercase marks keys in the layout. All labels use Chamber's 5x7 face.
+inline void printText(Frame &frame, int x, int y, std::string_view line,
+                      Pixel color = 0) {
+  for (char c : line) {
+    if (x + 5 > Frame::w)
+      break;
+    bool label = c >= 'a' && c <= 'z';
+    if (label)
+      c -= 'a' - 'A';
+    if (c != ' ')
+      for (auto &g : dre::chamber::font) {
+        if (g.letter != c)
+          continue;
+        for (int row = 0; row < 7; row++)
+          for (int col = 0; col < 5; col++)
+            if (g.rows[row] & (16 >> col))
+              frame.rgb[(y + row) * Frame::w + x + col] = color   ? color
+                                                          : label ? 0xffe2ebef
+                                                                  : 0xffffc563;
+        break;
+      }
+    x += 6;
+  }
+}
 inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
                 bool hints, int fps, bool workshop = false,
-                const Mail &mail = {}) {
+                const Mail &mail = {}, bool countyMap = false) {
   auto text = [&](int x, int y, std::string_view line, Pixel color = 0) {
-    for (char c : line) {
-      if (x + 5 > Frame::w)
-        break;
-      bool label = c >= 'a' && c <= 'z';
-      if (label)
-        c -= 'a' - 'A';
-      if (c != ' ')
-        for (auto &g : dre::chamber::font) {
-          if (g.letter != c)
-            continue;
-          for (int row = 0; row < 7; row++)
-            for (int col = 0; col < 5; col++)
-              if (g.rows[row] & (16 >> col))
-                frame.rgb[(y + row) * Frame::w + x + col] = color ? color
-                                                            : label
-                                                                ? 0xffe2ebef
-                                                                : 0xffffc563;
-          break;
-        }
-      x += 6;
-    }
+    printText(frame, x, y, line, color);
   };
   if (workshop) {
     auto band = [&](int top, int bottom, Pixel color) {
@@ -62,7 +65,7 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
     text(12, 21, car.handling.spec().name, 0xfff1f5f8);
     text(192, 21, b.shortGears ? "SHORT GEARS" : "STANDARD GEARS", 0xffa4bccb);
     if (!parked)
-      text(176, 7, mail.status(car));
+      text(176, 7, countyMap ? "01B POST OFFICE / MAIL" : mail.status(car));
     text(358, 7, parked ? "PARKED" : "IN SERVICE", 0xff64dfb7);
     text(358, 21, std::to_string(int(car.handling.spec().mass)) + " kg",
          0xfff1f5f8);
@@ -86,7 +89,7 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
     return;
   }
   bool county = car.mode == Mode::county;
-  if (county && mail.delivered >= 0) {
+  if (county && !countyMap && mail.delivered >= 0) {
     for (int y = 246; y < 262; y++)
       std::fill_n(frame.rgb.begin() + y * Frame::w + 12, 286, 0xff12212b);
     text(19, 251, "MAIL  " + mail.status(car));
@@ -106,6 +109,15 @@ inline void hud(Frame &frame, const Car &car, bool parked, bool demo,
   text(144, 11, "C view  TAB mouse  WHEEL zoom  MMB center");
   if (parked) {
     text(144, 21, "E retrieve  F1 hints  ESC quit");
+    return;
+  }
+  if (countyMap) {
+    text(144, 21, "F2 map  T tour  R garage  U turn  K test road");
+    text(144, 31, "SPACE brake  DOWN rev  F1 hints  ESC quit");
+    if (bay)
+      text(144, 41, "UP drive into garage");
+    if (drive)
+      text(288, 41, "H range  F drive  X lock");
     return;
   }
   text(144, 21,

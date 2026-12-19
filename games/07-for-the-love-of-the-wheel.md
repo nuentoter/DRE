@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 10 three-stop mail route verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 11 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — First drivable Saint Alder map and Phase 10 mail verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 11 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,13 +14,15 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 11 begins with an optional timed sprint on the county road. Validate checkpoint order, reject skipped gates, record a finish time and replay a ghost against a second run. Confirm finish order and preserve delivery progress.
+Survey the first sprint route in Birch Falls for turn clearance, grade and sightlines before placing gates. Phase 11 begins with an optional timed sprint on the county road. Validate checkpoint order, reject skipped gates, record a finish time and replay a ghost against a second run. Confirm finish order and preserve delivery progress.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
 **First playable county route** — Leave the Birch Falls garage, pick up three parcels, choose paved or muddy roads, deliver to three addresses, buy a meaningful upgrade and rerun the route or enter an optional timed sprint. A saved game preserves ownership, modifications, money and delivered stops. Reentering a trigger cannot pay twice. Use simple stand-ins to test this loop before expanding the map.
 
 ## World proposal • Saint Alder County
+
+Read the [county atlas and 12 regional briefs](07-atlas/README.md) before terrain or job design. Keep all 60 IDs stable. The [first playable map](07/README.md#saint-alder-county--first-playable-map) uses the proposed scale.
 
 Fictional northern Maine and Canadian border country, with compressed distances and exaggerated terrain. Preserve exploration by giving shortcuts costs in time, traction, fuel or risk.
 
@@ -106,6 +108,7 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 08 · Appearance ✓ | Save and undo paint, panels and rims independently of gearing. |
 | 09 · Traffic ✓ | Yield at a junction and resume after the van clears. |
 | 10 · Mail ✓ | Deliver three parcels, resume after restart and pay once. |
+| County layout ✓ | Connect all 60 destinations across 17 gates with the winter crossing closed. |
 | 11 · Racing | Validate sprint checkpoints, finish order and ghost playback. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
 | 17–20 · County and release | Reconcile a shortage and fleet job, persist a barn find and verify saves and worst routes. |
@@ -234,3 +237,11 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames`, `(cd build/wheel && ./dre_wheel --mail-preview && ./dre_wheel --workshop-preview)` and the [headless sanitizer build](07/README.md#reproduce-the-checks). All 13 Release tests passed. Two combined sanitizer runs terminated with status 143. All 12 passed using the same sanitizer CTest command separately with `-R '^mail_route$'`, `-R '^road_seams$'` and `-E 'mail_route|road_seams'`. Classic checksum stayed 1174464876.
 - Initial fleet coverage found hill-start rollback in 52 of 144 automated runs. Holding the brakes during axle take-up fixed the full matrix of six vehicles, twelve seeds and two surfaces. Ran `timeout 150 xvfb-run -a bash /tmp/wheel-mail-smoke.sh` with temporary XDG data and simulated W, M, Enter, T and E. The ledger advanced through all three stops and remained complete after restarting and pressing M. The smoke script stays local.
 - Next, verify sprint gates, finish order and a replay ghost without affecting mail progress.
+
+### 2026-12-19 · First playable Saint Alder County
+
+- GitHub and local DREMBG began at `e2184ca`. Imported the atlas directory from main `7624678`. Preserved unrelated changes. Updated Game 07 and the index.
+- Baked 130 links into 225 segments. Added manual driving, district scenery, a map, navigation, guided routes, fast travel and the ordered Birch Falls job. K retains the seeded test road. See [controls and limits](07/README.md).
+- Ran `python3 games/07/import_atlas.py` twice with identical output. An early Release build ended with status 143. Rebuilt with `cmake --build build/wheel`, ran `(cd build/wheel && ./dre_wheel --atlas-preview && ctest --output-on-failure)` and `build/wheel/dre_wheel --frames`. All 14 tests passed. Classic checksum 1174464876. All 13 [Debug headless sanitizer tests](07/README.md#reproduce-the-checks) passed.
+- Inspected twelve hub views, corrected negative grid coordinates and separated overlapping surface depths. Ran `timeout 30 xvfb-run -a bash /tmp/wheel-map-smoke.sh` with temporary XDG data. Used F2, Right, F to reach Port Mercer, then F2, Right, Enter, T and R to return to Birch Falls. The xdotool script stays local.
+- Routing checks cover all 4,620 origin and destination pairs. Manual driving has not been surveyed end to end. Next, check turns and elevation on a candidate Birch Falls sprint before Phase 11.

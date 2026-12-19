@@ -3,32 +3,11 @@
 #include "mail.hpp"
 #include "solids.hpp"
 namespace wheel {
-inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
-                      float cz, bool shade) {
-  using astra::Pixel;
-  auto here = road.at(car.z);
-  float angle = std::asin(v.sp) + std::atan(here.dy * v.cs);
-  v.sp = std::sin(angle);
-  v.cp = std::cos(angle);
-  float eye = here.y + (1.55f + v.elevation) + (cz - car.z) * here.dy;
-  v.elevation = eye - 1.55f;
-  for (int j = 0; j < v.h; j++) {
-    auto color = astra::light(0x7296ac, std::min(94, j));
-    std::fill_n(v.pixels.begin() + j * v.w, v.w, color);
-  }
-  auto vertex = [&](float x, float y, float z) {
-    return v.camera(x - cx, y - eye, z - cz);
-  };
-  auto solid = [&](Pixel ink) {
-    return [ink](int, int, float) { return ink | 0xff000000u; };
-  };
-  auto box = [&](float x, float y, float z, float a, float b, float c,
-                 Pixel color) { v.draw({x - cx, y, z - cz, a, b, c, color}); };
-  auto solidBox = [&](Obstacle o, float y, float h, Pixel color) {
-    box(o.x, y, o.z, o.rx, h, o.rz, color);
-  };
+template <class Box, class Solid>
+inline void workshopScene(const Car &car, const Road &road, Box box,
+                          Solid solidBox) {
   // Birch Falls workshop and its striped starting apron.
-  if (car.z < 160) {
+  if (std::abs(car.z) < 160 && std::abs(car.x) < 160) {
     for (auto wall : workshopWalls)
       solidBox(wall, 2, 2, 0x754030);
     box(11, 4.1f, 1, 4.35f, .17f, 4.9f, 0x343c42);
@@ -55,6 +34,32 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
     for (int side : {-1, 1})
       solidBox(bollard(side), .52f, .52f, 0xffad27);
   }
+}
+inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
+                      float cz, bool shade) {
+  using astra::Pixel;
+  auto here = road.at(car.z);
+  float angle = std::asin(v.sp) + std::atan(here.dy * v.cs);
+  v.sp = std::sin(angle);
+  v.cp = std::cos(angle);
+  float eye = here.y + (1.55f + v.elevation) + (cz - car.z) * here.dy;
+  v.elevation = eye - 1.55f;
+  for (int j = 0; j < v.h; j++) {
+    auto color = astra::light(0x7296ac, std::min(94, j));
+    std::fill_n(v.pixels.begin() + j * v.w, v.w, color);
+  }
+  auto vertex = [&](float x, float y, float z) {
+    return v.camera(x - cx, y - eye, z - cz);
+  };
+  auto solid = [&](Pixel ink) {
+    return [ink](int, int, float) { return ink | 0xff000000u; };
+  };
+  auto box = [&](float x, float y, float z, float a, float b, float c,
+                 Pixel color) { v.draw({x - cx, y, z - cz, a, b, c, color}); };
+  auto solidBox = [&](Obstacle o, float y, float h, Pixel color) {
+    box(o.x, y, o.z, o.rx, h, o.rz, color);
+  };
+  workshopScene(car, road, box, solidBox);
   bool gravel = car.surface == Surface::gravel;
   auto pine = [&](float x, float y, float z, float scale, unsigned hash) {
     box(x, y + scale, z, .14f, scale, .14f, 0x563f34);

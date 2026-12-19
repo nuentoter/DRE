@@ -1,6 +1,6 @@
 # DRE Seven
 
-Seven games selected for the Differential Reality Engine, in planning order. Each linked file is the continuing design and work record for one game. Game 07 has a verified Phase 10 build on DREMBG. Game 02 has a local traversal prototype. The other five are design plans. The numbers express order, not build dependencies. The user can continue any title by number.
+Seven games selected for the Differential Reality Engine, in planning order. Each linked file is the continuing design and work record for one game. Game 07 has a playable [12-district county](07/README.md) with Phase 10 mail on DREMBG. Game 02 has a local traversal prototype. The other five are design plans. The numbers express order, not build dependencies. The user can continue any title by number.
 
 | Game | Design and session notes | Genre | First demonstration |
 |---|---|---|---|
@@ -10,7 +10,7 @@ Seven games selected for the Differential Reality Engine, in planning order. Eac
 | 04 | [The Infinite Cathedral](04-the-infinite-cathedral.md) | Multidimensional puzzle horror | Solve a folded chapel |
 | 05 | [The Last Frontier](05-the-last-frontier.md) | Space exploration and trading | Profitable flight between stations |
 | 06 | [As Above, So Below](06-as-above-so-below.md) | Animistic survival RPG | A grove remembers a choice |
-| 07 | [For the Love of the Wheel](07-for-the-love-of-the-wheel.md) | Open-world driving, racing and exploration | Cone run, then a three-stop delivery |
+| 07 | [For the Love of the Wheel](07-for-the-love-of-the-wheel.md) | Open-world driving, racing and exploration | Explore Saint Alder County and deliver Birch Falls mail |
 
 ## Development maps
 
