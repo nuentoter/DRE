@@ -6,7 +6,7 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
                       float cz) {
   using astra::Pixel;
   auto here = road.at(car.z);
-  float angle = std::asin(v.sp) + std::atan(here.dy * std::cos(car.yaw));
+  float angle = std::asin(v.sp) + std::atan(here.dy * v.cs);
   v.sp = std::sin(angle);
   v.cp = std::cos(angle);
   float eye = here.y + (1.55f + v.elevation) + (cz - car.z) * here.dy;

@@ -15,7 +15,49 @@ void require(bool condition, const char *message) {
 }
 // Record inputs once with no render work. Replay them through camera
 // switches and check the full vehicle state after every tick.
+void verifyMouse() {
+  Road road(7);
+  auto car = Car::start(Mode::county);
+  for (int i = 0; i < 800; i++)
+    road.drive(car, road.pilot(car));
+  const auto original = car;
+  Frame frame;
+  for (auto camera : {Camera::chase, Camera::cockpit}) {
+    Look look;
+    frame.draw(car, &road, camera);
+    auto initial = frame.rgb;
+    auto depths = frame.depth;
+    look.scroll(2);
+    frame.draw(car, &road, camera, look);
+    require(frame.rgb != initial, "zoom in");
+    auto close = frame.rgb;
+    look.scroll(-4);
+    frame.draw(car, &road, camera, look);
+    require(frame.rgb != initial && frame.rgb != close, "zoom out");
+    look.scroll(2);
+    look.move(camera, 230, -20);
+    frame.draw(car, &road, camera, look);
+    require(frame.rgb != initial, "mouse rotation");
+    for (float side : {-1.f, 1.f})
+      for (float pitch : {-1.f, 1.f})
+        for (float zoom : {-1.f, 1.f}) {
+          look = {};
+          look.move(camera, side * 880, pitch * 10000);
+          look.scroll(zoom * 100);
+          require(look.zoom == zoom * 6 && std::abs(look.yaw) <= 3.142f,
+                  "look limits");
+          frame.draw(car, &road, camera, look);
+          for (auto d : frame.depth)
+            require(std::isfinite(d) && d >= .0399f, "look depth");
+        }
+    look = {};
+    frame.draw(car, &road, camera, look);
+    require(frame.rgb == initial && frame.depth == depths && car == original,
+            "mouse reset");
+  }
+}
 void verifyCameras() {
+  verifyMouse();
   Road road(7);
   std::vector<Input> inputs;
   auto start = Car::start(Mode::county);
@@ -287,15 +329,51 @@ void play(bool smoke, unsigned seed) {
   int replay = -1;
   bool demo = false;
   Camera camera = Camera::chase;
+  std::array<Look, 2> views{};
+  bool captured = true;
+  auto capture = [&](bool on) {
+    captured = on;
+    // Window-relative events still work on video drivers without capture.
+    SDL_SetRelativeMouseMode(on ? SDL_TRUE : SDL_FALSE);
+  };
+  capture(true);
+  if (smoke) {
+    SDL_Event motion{};
+    motion.type = SDL_MOUSEMOTION;
+    motion.motion.xrel = 80;
+    motion.motion.yrel = -20;
+    SDL_Event scroll{};
+    scroll.type = SDL_MOUSEWHEEL;
+    scroll.wheel.y = 2;
+    require(SDL_PushEvent(&motion) == 1 && SDL_PushEvent(&scroll) == 1,
+            "mouse event injection");
+  }
   auto then = Timer::now();
   bool run = true;
   do {
     SDL_Event event;
     while (SDL_PollEvent(&event)) {
+      auto &look = views[static_cast<size_t>(camera)];
+      if (event.type == SDL_MOUSEMOTION && captured)
+        look.move(camera, event.motion.xrel, event.motion.yrel);
+      if (event.type == SDL_MOUSEWHEEL && captured) {
+        float steps = event.wheel.y;
+#if SDL_VERSION_ATLEAST(2, 0, 18)
+        if (event.wheel.preciseY != 0)
+          steps = event.wheel.preciseY;
+#endif
+        look.scroll(event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -steps
+                                                                    : steps);
+      }
+      if (event.type == SDL_MOUSEBUTTONDOWN &&
+          event.button.button == SDL_BUTTON_MIDDLE)
+        look = {};
       if (event.type == SDL_QUIT)
         run = false;
       if (event.type == SDL_KEYDOWN && !event.key.repeat) {
         auto k = event.key.keysym.sym;
+        if (k == SDLK_TAB)
+          capture(!captured);
         if (k == SDLK_c)
           toggle(camera);
         if (k == SDLK_ESCAPE)
@@ -351,6 +429,8 @@ void play(bool smoke, unsigned seed) {
         });
     then = now;
     std::string title = "07   For the Love of the Wheel    ";
+    if (!captured)
+      title += "Tab mouse    ";
     title += camera == Camera::cockpit ? "C Chase    " : "C Cockpit    ";
     title += c.surface == Surface::gravel ? "Gravel   " : "Pavement   ";
     if (c.mode == Mode::county) {
@@ -376,13 +456,16 @@ void play(bool smoke, unsigned seed) {
       title += "   Gear " + std::to_string(c.handling.gear) + "   " +
                std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
-    f.draw(c, &road, camera);
+    f.draw(c, &road, camera, views[static_cast<size_t>(camera)]);
     auto dst = SDL_GetWindowSurface(win);
     if (!dst || SDL_BlitScaled(src, nullptr, dst, nullptr) ||
         SDL_UpdateWindowSurface(win))
       throw std::runtime_error(SDL_GetError());
     SDL_Delay(1);
   } while (run && !smoke);
+  if (smoke)
+    require(views[0].yaw != 0 && views[0].zoom == 2, "mouse event dispatch");
+  capture(false);
   SDL_FreeSurface(src);
   SDL_DestroyWindow(win);
   SDL_Quit();

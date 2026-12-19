@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 04 verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 05 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 04 and mouse controls verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 05 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -99,7 +99,7 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 01 · Cone lane ✓ | Replay the slalom, brake inside the marked zone and reset at multiple display cadences. |
 | 02 · Handling ✓ | Compare braking surfaces, shift gears, settle the suspension and complete both slaloms. |
 | 03 · Roads ✓ | Reproduce the three sectors in either order and drive across both seams. |
-| 04 · Cameras ✓ | Switch cameras during a turn without changing the car pose. |
+| 04 · Cameras ✓ | Switch cameras during a turn without changing the car pose. Orbit, look around and restore zoom. |
 | 05–08 · Ownership | Cross sector boundaries, retrieve a saved vehicle and undo mechanical and cosmetic changes. |
 | 09–11 · Work and racing | Clear a blocked junction, pay once for three parcels and verify an optional sprint replay. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
@@ -165,3 +165,10 @@ Each line gives a demonstration to record before marking it complete. Small test
 - **C** toggles the chase and driver’s-seat views without resetting the car or input tape. The cabin has a steering wheel, speedometer, tachometer, gear display, progress lamps and a view over the bonnet. The first render obscured parts of the gauges and road. Adjusted the steering rim and pillar widths after inspecting the preview.
 - [WHEEL-004 commands and checks](07/README.md#wheel-004--camera-independence) cover the seed 7 turn, crest and near-cone cases. Release passed four tests including SDL dummy presentation. Headless Debug passed three with address, leak and undefined-behavior sanitizers outside the ptrace sandbox. The Phase 01 control checksum remained 24609255. Physical keyboard and display testing remains open.
 - Next, verify Phase 05 sector eviction and reentry against the fully resident control. The current road still keeps all three sectors in memory.
+
+### 2026-12-18 · Game 07 · Phase 04 mouse controls
+
+- Local and GitHub DREMBG started at `e0d9035`. Main was at `d75dfed`. Updated the renderer, SDL input, camera tests, previews and [controls](07/README.md) under `games/07/`. Unrelated working files remain separate.
+- Mouse movement orbits the car or turns the driver’s head. The wheel controls chase distance or cockpit field of view independently. Middle-click restores the current view. Tab toggles capture. Added geometry for the newly visible vehicle sides, front and cabin.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames` and the [headless sanitizer commands](07/README.md#reproduce-the-checks). All four Release tests and three sanitizer tests passed. Inspected seed 7 side and front views. The additional body detail initially changed the classic control checksum. Preserving its original mesh at the default view restored 24609255.
+- SDL events were simulated. Physical input and camera collision with scenery remain untested. The next development milestone remains Phase 05 sector eviction and reentry.

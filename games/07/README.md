@@ -6,6 +6,13 @@
 
 **Press C to switch between chase and cockpit views.** Try **T** for the automated drive, then switch views during a bend. The camera stays selected when restarting, changing roads or loading the cone course.
 
+Move the mouse to orbit the car in chase view or turn your head in the cockpit. Scroll up to move closer or narrow the cockpit field of view. Scroll down to pull back or widen the view. Each camera remembers its own settings.
+
+- **Middle-click** restores the active view’s direction and zoom.
+- **Tab** releases the pointer or enables mouse look again.
+
+![Chase orbit and cockpit side view](mouse-look.png)
+
 ![Chase view at the same position](county.png)
 
 From the DRE root on this working branch, build the standalone target with the local `astra/art.hpp` and `astra/solids.hpp` headers available.
@@ -42,6 +49,12 @@ Each preview command writes `wheel.ppm` at the same marker. Save the first file 
 Hypothesis — Camera selection should leave the entire fixed-tick state unchanged. For the seed 7 control, record pilot inputs, then replay them with and without switches. Compare all car fields after every tick. Switch at steering samples and crests, and keep the cockpit selected from 100 to 150 m across the first sector boundary. On returning immediately to chase at a sampled pose, compare the full colour and depth buffers exactly.
 
 On the WHEEL-001 host, all 3,795 ticks matched, including three steering samples and two crests. Six additional frames around the first slalom gate exercised nearby geometry. Sampled cockpit depths stayed finite and above 0.0399 m. The lower central windscreen patch showed depths of 3–20 m. Returned chase frames matched exactly. This checks the sampled poses on the same build. It does not establish visibility on every seed or measure display latency.
+
+### Mouse look and wheel zoom
+
+The chase camera can orbit all the way around the car. The cockpit eye stays at the driver’s seat, with about 85 degrees of yaw available to each side. Wheel input is bounded to six steps either side of the default, including fractional steps on supported SDL versions. The camera does not collide with scenery, so nearby objects can obscure the car.
+
+The `--cameras` check exercises both zoom directions, horizontal and vertical limits, finite depth and exact reset of colour and depth on the seed 7 route. The SDL dummy test injects motion and wheel events. Physical mouse feel remains untested.
 
 ## WHEEL-003 · Road continuity
 

@@ -8,13 +8,29 @@ inline void toggle(Camera &camera) {
   camera = camera == Camera::chase ? Camera::cockpit : Camera::chase;
 }
 
+// Angles are relative to the car. Keep each view's settings independent.
+struct Look {
+  float yaw = 0, pitch = 0, zoom = 0;
+  void move(Camera camera, float dx, float dy) {
+    yaw += dx * .0035f;
+    pitch -= dy * .0035f;
+    if (camera == Camera::chase) {
+      yaw = std::remainder(yaw, 6.2831853f);
+      pitch = std::clamp(pitch, -.93f, .23f);
+    } else {
+      yaw = std::clamp(yaw, -1.48f, 1.48f);
+      pitch = std::clamp(pitch, -.62f, .58f);
+    }
+  }
+  void scroll(float steps) { zoom = std::clamp(zoom + steps, -6.f, 6.f); }
+};
+
 // Driver-relative geometry in metres. The same depth buffer and near plane
 // as the outside world keep the bonnet and dashboard in front of the road.
 inline void cabin(astra::View v, const Car &car) {
   using astra::Pixel;
   using V = astra::View::Vertex;
-  v.sn = 0;
-  v.cs = 1;
+
   auto p = [&](float x, float y, float z) { return v.camera(x, y, z); };
   auto panel = [&](V a, V b, V c, V d, Pixel color) {
     v.face(a, b, c, d, [=](int, int, float) { return color | 0xff000000u; });
@@ -23,6 +39,25 @@ inline void cabin(astra::View v, const Car &car) {
     panel(p(x - w, y - h, z), p(x + w, y - h, z), p(x + w, y + h, z),
           p(x - w, y + h, z), color);
   };
+  // Window sills, doors and headliner continue past the driver's eye.
+  for (int s : {-1, 1}) {
+    float x = s < 0 ? -.54f : 1.12f;
+    auto side = [&](float inset, float low, float high, float from, float to,
+                    Pixel ink) {
+      float a = x - s * inset;
+      panel(p(a, low, from), p(a, low, to), p(a, high, to), p(a, high, from),
+            ink);
+    };
+    side(0, -1.24f, -.21f, -1.2f, .91f, 0x302e32);
+    side(.012f, -.265f, -.21f, -1.2f, .91f, 0x504a49);
+    side(.02f, -.32f, -.305f, -1.2f, .91f, 0xb06a42);
+    side(.04f, -.45f, -.39f, -.25f, .4f, 0x171920);
+    side(.025f, -.22f, .22f, -.36f, -.22f, 0x202128);
+    side(0, .13f, .24f, -1.2f, .64f, 0x323138);
+  }
+  panel(p(-.6f, .17f, -.5f), p(1.2f, .17f, -.5f), p(1.2f, .17f, .48f),
+        p(-.6f, .17f, .48f), 0x272630);
+  rect(.29f, -.78f, .69f, .84f, .56f, 0x25252b);
   // Painted bonnet, pressed metal ridges and the rubber window seal.
   auto bonnet = [&](float x, float w, float rise, Pixel color) {
     panel(p(x - w, -.325f + rise, .84f), p(x + w, -.325f + rise, .84f),

@@ -11,23 +11,41 @@ struct Frame {
   std::vector<Pixel> rgb = std::vector<Pixel>(w * h);
   std::vector<float> depth = std::vector<float>(w * h);
   void draw(const Car &car, const Road *road = nullptr,
-            Camera camera = Camera::chase) {
+            Camera camera = Camera::chase, Look look = {}) {
     std::fill(depth.begin(), depth.end(), 10000);
     for (int j = 0; j < h; j++)
       std::fill_n(rgb.begin() + j * w, w, astra::light(0x779eb2, j / 2));
-    float sn = std::sin(car.yaw), cs = std::cos(car.yaw);
-    float x = car.x - 7 * sn, z = car.z - 7 * cs;
-    astra::View v{w,       h,     295,   135,
-                  sn,      cs,    rgb,   depth,
-                  nullptr, 1.65f, -.27f, std::sqrt(1 - .27f * .27f)};
-    if (camera == Camera::cockpit) {
-      x = car.x - .29f * cs - .06f * sn;
-      z = car.z + .29f * sn - .06f * cs;
-      v.focal = 258;
-      v.elevation = 1.22f - 1.55f;
-      v.sp = -.085f;
-      v.cp = std::sqrt(1 - v.sp * v.sp);
+    const bool inside = camera == Camera::cockpit;
+    const float sn = std::sin(car.yaw + look.yaw),
+                cs = std::cos(car.yaw + look.yaw);
+    const float base = inside ? -.085f : -.27f;
+    const float sp =
+        look.pitch == 0 ? base : std::sin(std::asin(base) + look.pitch);
+    const float cp = std::sqrt(1 - sp * sp);
+    const float scale = std::exp2(look.zoom / 8);
+    // Orbit about a point on the hatchback. The default boom projects to
+    // seven metres horizontally and places the camera 3.2 m above the lane.
+    const float boom =
+        7 / std::sqrt(1 - .27f * .27f) / std::exp2(look.zoom / 14);
+    const float back = inside ? 0 : boom * cp;
+    float height =
+        inside ? 1.22f
+               : 3.2f - 7 * .27f / std::sqrt(1 - .27f * .27f) - boom * sp;
+    if (!inside)
+      height -= .38f * std::clamp(look.zoom / 6, 0.f, 1.f);
+    const bool standard = !inside && look.pitch == 0 && look.zoom == 0;
+    const float distance = standard ? 7 : back;
+    if (standard)
+      height = 3.2f;
+    float x = car.x - distance * sn, z = car.z - distance * cs;
+    if (inside) {
+      // Head rotation must not rotate the driver's seat around the origin.
+      x = car.x - .29f * std::cos(car.yaw) - .06f * std::sin(car.yaw);
+      z = car.z + .29f * std::sin(car.yaw) - .06f * std::cos(car.yaw);
     }
+    astra::View v{
+        w,     h,       inside ? 258 * scale : 295,        135, sn, cs, rgb,
+        depth, nullptr, standard ? 1.65f : height - 1.55f, sp,  cp};
     auto box = [&](float a, float b, float c, float rx, float ry, float rz,
                    Pixel ink) { v.draw({a - x, b, c - z, rx, ry, rz, ink}); };
     if (car.mode == Mode::county) {
@@ -81,14 +99,14 @@ struct Frame {
                   i % 2 ? 0xffeed1 : 0xff6415);
           }
     }
+    // The world uses absolute heading. The car and cabin use local axes.
+    v.sn = std::sin(look.yaw);
+    v.cs = std::cos(look.yaw);
     if (camera == Camera::cockpit)
       cabin(v, car);
     else {
-      // Car axes coincide with the follow camera. Keep geometry in local space.
-      v.sn = 0;
-      v.cs = 1;
-      x = 0;
-      z = -7;
+      x = -distance * v.sn;
+      z = -distance * v.cs;
       box(0, .025, 0, .94, .015, 2, 0x272c30);
       auto body = [&](float a, float b, float c, float rx, float ry, float rz,
                       Pixel ink) {
@@ -106,8 +124,8 @@ struct Frame {
           float u = a + (i & 1 ? rx : -rx), h = b - .65f + (i & 2 ? ry : -ry),
                 d = c + (i & 4 ? rz : -rz);
           float y = cp * h + sp * d;
-          return v.camera(cr * u - sr * y, sr * u + cr * y + .65f - 3.2f,
-                          cp * d - sp * h + 7);
+          return v.camera(cr * u - sr * y - x, sr * u + cr * y + .65f - height,
+                          cp * d - sp * h - z);
         };
         std::array<astra::View::Vertex, 8> pts;
         for (int i = 0; i < 8; i++)
@@ -133,6 +151,24 @@ struct Frame {
       body(0, 1.09, -.21, .77, .26, 1.38, 0xd75a32);
       body(0, 1.13, -.24, .702, .201, 1.37, 0x273942);
       body(0, 1.38, -.23, .76, .058, 1.32, 0xd15426);
+      // Retain the original fixed-view mesh for the Phase 01 control.
+      if (car.mode != Mode::control || look.yaw != 0 || !standard) {
+        // The orbit exposes both doors and the front of the car.
+        for (int side : {-1, 1}) {
+          for (float pillar : {-.87f, .5f})
+            body(side * .775f, 1.11f, pillar, .012f, .187f, .53f, 0x263844);
+          body(side * .861f, .84f, .2f, .025f, .021f, .108f, 0x302c2b);
+          body(side * .854f, .46f, 0, .016f, .04f, .83f, 0x322f30);
+          for (float axle : {-1.225f, 1.225f})
+            box(side * .862f, .33f, axle, .02f, .177f, .18f, 0x827d72);
+          body(side * .58f, .745f, 1.91f, .2f, .09f, .02f, 0xffeda4);
+          body(side * .76f, .74f, 1.94f, .042f, .08f, .015f, 0xff8c18);
+        }
+        body(0, .43f, 1.91f, .84f, .072f, .06f, 0x26252b);
+        body(0, .72f, 1.912f, .35f, .11f, .02f, 0x282629);
+
+        body(0, 1.11f, 1.18f, .69f, .19f, .02f, 0x273942);
+      }
       body(0, .45, -1.91, .84, .085, .06, 0x272729);
       body(0, .62, -1.91, .21, .075, .016, 0xf3d796);
       for (int side : {-1, 1})
