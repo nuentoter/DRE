@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Concept recorded. No gameplay milestone verified. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Concept atlas 01 recorded. No gameplay milestone verified. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -21,6 +21,8 @@ Define phase 01 on a short flat test lane. Specify units, vehicle dimensions, th
 **First playable county route** — Leave the Birch Falls garage, pick up three parcels, choose paved or muddy roads, deliver to three addresses, buy a meaningful upgrade and rerun the route or enter an optional timed sprint. A saved game preserves ownership, modifications, money and delivered stops. Reentering a trigger cannot pay twice. Use simple stand-ins to test this loop before expanding the map.
 
 ## World proposal • Saint Alder County
+
+Read the [county atlas and 12 regional briefs](07-atlas/README.md) before terrain or job design. [County map](07-atlas/county.svg) · [Road graph](07-atlas/roads.json) · [First delivery loop](07-atlas/01-birch-falls.md). Keep the 60 location IDs stable across revisions. The proposed 16 × 9.6 km footprint awaits driving tests.
 
 Fictional northern Maine and Canadian border country, with compressed distances and exaggerated terrain. Preserve exploration by giving shortcuts costs in time, traction, fuel or risk.
 
@@ -113,10 +115,16 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [ ] 19 · Exploration — recover a barn find and revisit its emptied location.
 - [ ] 20 · Release — profile worst routes, test saves, tune progression and document builds.
 
-**Open questions** — County scale, walking outside vehicles, hands-on repair controls and driving assists. Test handling before committing to world size. Keep racing and work equally rewarding.
+**Open questions** — Final county scale, walking outside vehicles, hands-on repair controls and driving assists. Test handling before committing to world size. Keep racing and work equally rewarding.
 
 **Shared DRE candidates** — Sector streaming, replay inputs, traffic scheduling, terrain sampling and vehicle constraints.
 
 ## Session log
 
 - 2026-12-18 · Design handoff created from the planning discussion. No code or runtime measurements for this game. Start with the next action above. Record future work using the [handoff format](README.md#session-handoff).
+
+### 2026-12-19 · County atlas 01
+
+- On main, based on d75dfed. Added games/07-atlas with 12 district briefs, county and district SVGs, generation sources and road data. The regional descriptions, job examples and terrain are proposals.
+- Ran `cd games/07-atlas && python3 build.py` in the atlas staging directory. Verified identical regeneration, 17 matching gates, 60 places, 130 edges, connectivity without trails or event ice and XML parsing. Rendered all 13 sheets in Inkscape. Corrected terrain clipping and map labels.
+- No engine changes or gameplay benchmarks. The first vehicle test remains phase 01. When handling works, drive 01A–B–C–D–E–A in a greybox and compare the C–D trail against C–E–D. Check that early passage through E cannot award a parcel. Measure before locking distances, elevations or lane widths.
