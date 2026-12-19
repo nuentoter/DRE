@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 04 and mouse controls verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 05 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 05 sector streaming verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 06 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -14,7 +14,7 @@ The player's chosen title replaces Redline. Keep the open roads and festival ene
 
 ## Next action
 
-Phase 05 starts with a bounded set of active road sectors. Keep the resident seed 7 route as a control, cross a boundary at speed, reverse direction and return after eviction. Verify the same road samples and collision on reentry. Record peak active sectors and any missing geometry. Start with synchronous loading before comparing prefetch.
+Phase 06 begins at the Birch Falls garage. Park the starter hatchback, save, restart the process and retrieve the same vehicle. Verify identity and location across reload and prevent duplicate retrieval.
 
 **First test** — Accelerate from rest, turn through cones, stop and reset. Replay identical tick inputs at different display rates. Compare position, speed and heading at checkpoints within declared tolerances. Capture frame times separately from physics errors.
 
@@ -100,7 +100,8 @@ Partition roads into connected sectors with visibility data. Compare predicted p
 | 02 · Handling ✓ | Compare braking surfaces, shift gears, settle the suspension and complete both slaloms. |
 | 03 · Roads ✓ | Reproduce the three sectors in either order and drive across both seams. |
 | 04 · Cameras ✓ | Switch cameras during a turn without changing the car pose. Orbit, look around and restore zoom. |
-| 05–08 · Ownership | Cross sector boundaries, retrieve a saved vehicle and undo mechanical and cosmetic changes. |
+| 05 · Streaming ✓ | Turn at speed and revisit an evicted sector with matching road samples, frames and collision. |
+| 06–08 · Ownership | Retrieve a saved vehicle and undo mechanical and cosmetic changes. |
 | 09–11 · Work and racing | Clear a blocked junction, pay once for three parcels and verify an optional sprint replay. |
 | 12–16 · Specialized driving | Reverse a trailer, recover a stuck vehicle and complete a weather diversion with repairs. |
 | 17–20 · County and release | Reconcile a shortage and fleet job, persist a barn find and verify saves and worst routes. |
@@ -113,7 +114,7 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [x] 02 · Suspension, traction and drivetrain — compare braking on pavement and gravel.
 - [x] 03 · Procedural roads and terrain — regenerate a seeded route with continuous seams.
 - [x] 04 · Chase and cockpit cameras — switch during a turn without moving the car.
-- [ ] 05 · Open-world streaming — cross a boundary twice at speed and reverse unexpectedly.
+- [x] 05 · Open-world streaming — cross a boundary twice at speed and reverse unexpectedly.
 - [ ] 06 · Garage and ownership — park, reload and retrieve the same car.
 - [ ] 07 · Mechanical customization — measure a gear change and undo it.
 - [ ] 08 · Visual customization — save and restore paint, panels and wheels.
@@ -172,3 +173,10 @@ Each line gives a demonstration to record before marking it complete. Small test
 - Mouse movement orbits the car or turns the driver’s head. The wheel controls chase distance or cockpit field of view independently. Middle-click restores the current view. Tab toggles capture. Added geometry for the newly visible vehicle sides, front and cabin.
 - Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames` and the [headless sanitizer commands](07/README.md#reproduce-the-checks). All four Release tests and three sanitizer tests passed. Inspected seed 7 side and front views. The additional body detail initially changed the classic control checksum. Preserving its original mesh at the default view restored 24609255.
 - SDL events were simulated. Physical input and camera collision with scenery remain untested. The next development milestone remains Phase 05 sector eviction and reentry.
+
+### 2026-12-18 · Game 07 · Phase 05 verified
+
+- Local and GitHub DREMBG started at `9fd2015`. Main remained at `d75dfed`. Kept unrelated working files separate.
+- Replaced the solid rectangle beneath the car with soft ground shading. Inspected the [shoulder preview](07/shoulder.png). Extended the county to 64 sectors with four live slots and a U turnaround shortcut.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, the [headless sanitizer checks](07/README.md#reproduce-the-checks) and [WHEEL-005](07/README.md#wheel-005--sector-reentry). All five Release and four sanitizer tests passed. Ten crossings and the turnaround matched the resident control.
+- SDL used the dummy display. Manual driving and loading latency remain untested. Next, verify garage ownership across a restart.

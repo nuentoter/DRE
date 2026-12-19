@@ -1,9 +1,10 @@
 #pragma once
+#include "contact.hpp"
 #include "road.hpp"
 #include "solids.hpp"
 namespace wheel {
 inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
-                      float cz) {
+                      float cz, bool shade) {
   using astra::Pixel;
   auto here = road.at(car.z);
   float angle = std::asin(v.sp) + std::atan(here.dy * v.cs);
@@ -40,11 +41,13 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
       v.face(d, a, top, top, solid(astra::light(color, 14)));
     }
   };
+  static_assert(80 + 90 + 1 <= (Road::slots - 1) * Road::steps,
+                "visible rows must fit even with a partial first sector");
   int centre = int(car.z / Road::spacing);
   // Short approach and run-out sections frame the start and finish.
-  for (int i = std::max(-12, centre - 80);
-       i <= std::min(Road::steps * Road::count + 40, centre + 90); i++) {
-    auto &a = road.row(i), &b = road.row(i + 1);
+  for (int i = std::max(-80, centre - 80);
+       i <= std::min(Road::steps * road.total + 90, centre + 90); i++) {
+    auto a = road.row(i), b = road.row(i + 1);
     float z = i * Road::spacing;
     auto strip = [&](float left, float right, float rise, Pixel color) {
       v.face(vertex(a.x + left, a.y + rise, z),
@@ -57,7 +60,7 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
           astra::light(gravel ? 0x98785c : 0x484d50, int(hash % 5) - 2));
     if (!gravel && i % 4 == 0)
       strip(-.074f, .074f, .014f, 0xf5cf73);
-    if (i == 0 || i == Road::count * Road::steps)
+    if (i == 0 || i == road.total * Road::steps)
       for (int k = 0; k < 20; k++)
         strip(-5 + k * .5f, -4.5f + k * .5f, .025f,
               k % 2 ? 0xeee8cf : 0x212322);
@@ -93,13 +96,14 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
         pine(a.x + side * 32, a.terrain[offset + 1] - .3f, z,
              1.1f + (n % 71) * .01f, n / 7);
       }
-      if (i > 0 && i <= Road::steps * Road::count && i % Road::steps == 0) {
+      if (i > 0 && i <= Road::steps * road.total && i % Road::steps == 0) {
         box(a.x + side * 6.9f, a.y + 2.9f, z, .18f, 2.9f, .18f, 0x453e35);
         if (side == 1) {
           box(a.x, a.y + 5.35f, z, 7.2f, .71f, .23f, 0x174343);
-          for (int j = 0; j < i / Road::steps; j++)
-            box(a.x + (j - (i / Road::steps - 1) * .5f) * 1.52f, a.y + 5.35f,
-                z - .25f, .45f, .36f, .04f, 0xffcf63);
+          int marks = 1 + (i / Road::steps - 1) % 3;
+          for (int j = 0; j < marks; j++)
+            box(a.x + (j - (marks - 1) * .5f) * 1.52f, a.y + 5.35f, z - .25f,
+                .45f, .36f, .04f, 0xffcf63);
         }
       }
     }
@@ -117,5 +121,7 @@ inline void landscape(astra::View v, const Road &road, const Car &car, float cx,
       };
       v.pixels[i] = 0xff000000u | ch(16) | ch(8) | ch(0);
     }
+  if (shade)
+    contact(v, car, cx, cz, eye, here.y, here.dy);
 }
 } // namespace wheel

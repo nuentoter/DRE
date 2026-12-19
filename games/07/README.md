@@ -1,4 +1,4 @@
-# For the Love of the Wheel · Phase 04
+# For the Love of the Wheel · Phase 05
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
@@ -24,7 +24,7 @@ ctest --test-dir build/wheel --output-on-failure
 ./build/wheel/dre_wheel
 ```
 
-The game opens on a three-sector county road. **W** accelerates, **S** brakes and **A/D** steer. Pass the three overhead markers without leaving the shoulders. The top-left squares in chase view and the lights to the left of the cockpit dials count sectors. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
+The game opens on an 8,192 m county route with 64 sectors. **W** accelerates, **S** brakes and **A/D** steer. Stay within the shoulders. The lights repeat the overhead markers in groups of three. The window title shows overall progress. **U** instantly turns the car around at its current speed, including during a tour. **T** starts an automated drive and **R** restarts for manual driving. **N** starts the next seed. To revisit a route, run `./build/wheel/dre_wheel --seed 7` with the number shown in the window title. **L** switches between the road and the cone lane.
 
 **G** switches between pavement and gravel and starts a fresh run. **B** runs an automatic braking trial from 12 m/s on the selected surface. The title displays distance in centimetres. On the cone lane **T** demonstrates the slalom. Aim for about 19 km/h in the slalom. In chase view the lower HUD row shows gear and engine speed. In the cockpit the left dial spans 0–100 km/h, the right spans 0–6,500 rpm and the green number shows the gear. The original P replay uses fixed first gear and idle rpm because its control model has no drivetrain.
 
@@ -33,6 +33,22 @@ The game opens on a three-sector county road. **W** accelerates, **S** brakes an
 ![Hatchback approaching the first cone gate](cone-run.png)
 
 **P** plays the Phase 01 reference drive. **Esc** quits. Line up with each pair of cones in order. Stop in the green zone after the checkered line. The top left shows gate progress and speed. A red strip marks failure and green marks success. The car cannot reverse in this fixture.
+
+## WHEEL-005 · Sector reentry
+
+![Soft contact shading over the road edge](shoulder.png)
+
+The old shadow box covered road paint and projected beyond the tyres. The chase camera now uses existing depth to locate ground pixels beneath the car and darkens them with a soft elliptical falloff. This approximation follows the local grade and leaves depth intact. The classic render checksum changed from 24609255 to 1174464876 with the new shading.
+
+```sh
+build/wheel/dre_wheel --stream
+(cd build/wheel && ./dre_wheel --shoulder --seed 7)
+build/wheel/dre_wheel --frames
+```
+
+The test checks whether deterministic generation in four reusable slots reproduces a fully resident 64-sector road. Both use the same generator. Seed 7 drives past 700 m, turns immediately and returns to the start. Every tick matches the resident vehicle state. Five seams in each direction were crossed above 12 m/s. Colour and depth matched at all ten crossings and the turnaround, with no missing geometry relative to the control. Redrawing each pose caused no reloads. The regenerated first sector and an off-road collision also matched.
+
+On the WHEEL-001 host and Release configuration, the cache peaked at four slots (20,832 bytes of slot storage), with ten loads and six evictions. This is a correctness check of synchronous generation on one route. It cannot detect defects shared with the control. Loading latency and prefetch remain unmeasured.
 
 ## WHEEL-004 · Camera independence
 
@@ -69,7 +85,7 @@ build/wheel/dre_wheel --roads
 
 On the WHEEL-001 host, seeds 0–199 passed both orders. All 400 pavement and gravel drives reached the finish, crossing 800 internal boundaries. At seed 7 the two regenerated views at each marker were pixel-identical on each surface. The default preview matched explicit seed 7 byte for byte and differed from seed 12. A negative seed was rejected. The original cone checksum remained 24609255. These are correctness checks only.
 
-All sectors stay resident. The road mesh uses straight spans between samples. Elevation affects the follow view, while vehicle speed and grip still use planar physics. The route ends at the third marker. Sector eviction, gravity on grades and independent tire contact remain future work.
+In the WHEEL-003 control all sectors stay resident. The road mesh uses straight spans between samples. Elevation affects the follow view, while vehicle speed and grip still use planar physics. The route ends at the third marker. Gravity on grades and independent tire contact remain future work.
 
 ## WHEEL-002 · Surface and handling checks
 

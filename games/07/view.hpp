@@ -51,7 +51,7 @@ struct Frame {
     if (car.mode == Mode::county) {
       if (!road)
         throw std::logic_error("missing county road");
-      landscape(v, *road, car, x, z);
+      landscape(v, *road, car, x, z, !inside);
     } else {
       box(0, -.18, 35, 180, .14, 180, 0x788254);
       bool gravel = car.surface == Surface::gravel;
@@ -99,6 +99,8 @@ struct Frame {
                   i % 2 ? 0xffeed1 : 0xff6415);
           }
     }
+    if (!inside && car.mode != Mode::county)
+      contact(v, car, x, z, height, 0, 0);
     // The world uses absolute heading. The car and cabin use local axes.
     v.sn = std::sin(look.yaw);
     v.cs = std::cos(look.yaw);
@@ -107,7 +109,7 @@ struct Frame {
     else {
       x = -distance * v.sn;
       z = -distance * v.cs;
-      box(0, .025, 0, .94, .015, 2, 0x272c30);
+
       auto body = [&](float a, float b, float c, float rx, float ry, float rz,
                       Pixel ink) {
         if (car.mode == Mode::control) {
@@ -181,7 +183,7 @@ struct Frame {
     if (camera == Camera::chase) {
       rect(12, 12, 120, 20, 0x172530);
       for (int i = 0; i < (car.mode == Mode::county ? 3 : 4); i++)
-        rect(18 + i * 13, 18, 10, 8, i < car.passed ? 0x66e7af : 0x596472);
+        rect(18 + i * 13, 18, 10, 8, i < car.lights() ? 0x66e7af : 0x596472);
       rect(76, 18, int(car.speed * (car.mode == Mode::control ? 2.8 : 2)), 8,
            0xffb343);
       if (car.mode != Mode::control) {

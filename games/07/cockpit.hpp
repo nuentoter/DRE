@@ -132,7 +132,7 @@ inline void cabin(astra::View v, const Car &car) {
   // Progress lights set into the dash keep the windscreen clear.
   for (int i = 0; i < (car.mode == Mode::county ? 3 : 4); i++)
     rect(-.293f + i * .019f, -.215f, .625f, .006f, .005f,
-         i < car.passed ? 0x66e7af : 0x656474);
+         i < car.lights() ? 0x66e7af : 0x656474);
   // Tilt the steering column away from the seat. The leather rim rotates
   // with the steering command, independent of the suspension's roll.
   auto ring = [&](float angle, float radius, float offset) {

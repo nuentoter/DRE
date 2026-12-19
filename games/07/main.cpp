@@ -123,6 +123,64 @@ void verifyCameras() {
   std::cout << inputs.size() << " ticks, " << turns << " turns, " << crests
             << " crests\n";
 }
+void verifyStream() {
+  Road full(7, Road::countyCount), stream = Road::county(7);
+  auto car = Car::start(Mode::county), control = car;
+  Frame a, b;
+  int crossings = 0, frames = 0;
+  auto compare = [&] {
+    a.draw(car, &stream);
+    b.draw(control, &full);
+    require(a.rgb == b.rgb && a.depth == b.depth, "streamed geometry mismatch");
+    int loads = stream.loads;
+    a.draw(car, &stream);
+    require(stream.loads == loads, "stationary cache churn");
+    ++frames;
+  };
+  for (int leg = 0; leg < 2; leg++) {
+    for (int tick = 0; tick < 10000 && car.result == Result::running; tick++) {
+      int prev = car.passed;
+      full.drive(control, full.pilot(control));
+      stream.drive(car, stream.pilot(car));
+      require(car == control, "streamed physics mismatch");
+      if (prev != car.passed) {
+        require(car.speed > 12, "slow boundary crossing");
+        ++crossings;
+        compare();
+      }
+      if (!leg && car.z >= 700)
+        break;
+    }
+    if (!leg) {
+      require(!stream.resident(0) && car.result == Result::running,
+              "expected eviction");
+      auto before = car;
+      Road::turnAround(car);
+      Road::turnAround(control);
+      require(car.speed == before.speed && car.x == before.x &&
+                  car.z == before.z,
+              "turn moved car");
+      compare();
+    }
+  }
+  require(crossings == 10 && car.result == Result::finished &&
+              stream.resident(0),
+          "failed reentry");
+  require(stream.sector(0) == full.sector(0), "regenerated samples");
+  car.z = 64;
+  car.x = full.at(car.z).x + 6.3;
+  control = car;
+  Road::turnAround(car);
+  Road::turnAround(control);
+  stream.drive(car, {});
+  full.drive(control, {});
+  require(car == control && car.result == Result::missed, "reentry collision");
+  std::cout << "crossings=" << crossings << " matched_frames=" << frames
+            << " peak=" << stream.loads - stream.evictions
+            << " slot_bytes=" << stream.cache.size() * sizeof(Road::Slot)
+            << " loads=" << stream.loads << " evictions=" << stream.evictions
+            << "\n";
+}
 void verifyRoad() {
   Frame frame;
   for (unsigned seed = 0; seed < 200; seed++) {
@@ -130,9 +188,10 @@ void verifyRoad() {
     std::array<Road::Sector, Road::count> reversed;
     for (int i = Road::count - 1; i >= 0; i--)
       reversed[i] = Road::generate(seed, i);
-    require(reversed == road.sectors, "order-dependent road");
+    for (int i = 0; i < Road::count; i++)
+      require(reversed[i] == road.sector(i), "order-dependent road");
     for (int i = 1; i < Road::count; i++) {
-      const auto &before = road.sectors[i - 1], &after = road.sectors[i];
+      const auto &before = road.sector(i - 1), &after = road.sector(i);
       require(before.back() == after.front(), "open seam");
       auto &mid = before.back(), &lo = before[Road::steps - 1], &hi = after[1];
       require(std::abs((hi.x - lo.x) / (2 * Road::spacing) - mid.dx) < .03 &&
@@ -163,7 +222,7 @@ void verifyRoad() {
     }
   }
   Road a(7), b(8);
-  require(a.sectors != b.sectors, "ignored seed");
+  require(a.sector(0) != b.sector(0), "ignored seed");
   auto c = Car::start(Mode::county);
   for (int i = 0; i < 500; i++)
     a.drive(c, {1, true});
@@ -323,7 +382,7 @@ void play(bool smoke, unsigned seed) {
   if (!src)
     throw std::runtime_error(SDL_GetError());
   Clock clock;
-  Road road(seed);
+  Road road = Road::county(seed);
   Car c = Car::start(Mode::county);
   Surface selected = Surface::pavement;
   int replay = -1;
@@ -374,6 +433,8 @@ void play(bool smoke, unsigned seed) {
         auto k = event.key.keysym.sym;
         if (k == SDLK_TAB)
           capture(!captured);
+        if (k == SDLK_u)
+          Road::turnAround(c);
         if (k == SDLK_c)
           toggle(camera);
         if (k == SDLK_ESCAPE)
@@ -382,7 +443,7 @@ void play(bool smoke, unsigned seed) {
             k == SDLK_t || k == SDLK_b || k == SDLK_p) {
           bool county = c.mode == Mode::county;
           if (k == SDLK_n) {
-            road = Road(road.seed + 1);
+            road = Road::county(road.seed + 1);
             county = true;
           }
           if (k == SDLK_l)
@@ -438,8 +499,8 @@ void play(bool smoke, unsigned seed) {
                std::to_string(int(c.z)) + " m   ";
       title += c.result == Result::missed     ? "Off road   R retry"
                : c.result == Result::finished ? "Finish   N next road"
-               : demo ? "Tour   R drive"
-                      : "T tour   N road   L cones   G surface";
+               : demo ? "Tour   U turn   R drive"
+                      : "T tour   U turn   N road   L cones   G surface";
     } else if (c.mode == Mode::braking)
       title += "Braking " + std::to_string(int(std::round(c.z * 100))) +
                " cm   G surface   B repeat   R drive";
@@ -451,7 +512,8 @@ void play(bool smoke, unsigned seed) {
               ? "Replay"
               : "WASD   G surface   B brakes   T demo   P classic   R reset";
     title += "    " + std::to_string(int(c.speed * 3.6)) + " km/h   " +
-             std::to_string(c.passed) + (c.mode == Mode::county ? "/3" : "/4");
+             std::to_string(c.passed) +
+             (c.mode == Mode::county ? "/" + std::to_string(road.total) : "/4");
     if (c.mode != Mode::control)
       title += "   Gear " + std::to_string(c.handling.gear) + "   " +
                std::to_string(int(c.handling.rpm)) + " rpm";
@@ -488,12 +550,25 @@ int main(int argc, char **argv) try {
       option = flag;
     }
   }
-  if (option == "--cameras")
+  if (option == "--stream")
+    verifyStream();
+  else if (option == "--shoulder") {
+    auto road = Road::county(seed);
+    auto c = Car::start(Mode::county);
+    c.z = 165;
+    c.passed = 1;
+    auto p = road.at(c.z);
+    c.x = p.x + 5.75;
+    c.yaw = std::atan(p.dx);
+    Frame f;
+    f.draw(c, &road, Camera::chase, {1.22f, -.11f, 4});
+    f.save();
+  } else if (option == "--cameras")
     verifyCameras();
   else if (option == "--roads")
     verifyRoad();
   else if (option == "--county" || option == "--cockpit") {
-    Road road(seed);
+    Road road = Road::county(seed);
     auto c = Car::start(Mode::county);
     for (int i = 0; i < 2000 && c.z < 73; i++)
       road.drive(c, road.pilot(c));
@@ -525,9 +600,9 @@ int main(int argc, char **argv) try {
     play(option == "--smoke", seed);
 #endif
   else
-    throw std::runtime_error(
-        "Use --cameras, --roads, --county, --cockpit, --test, "
-        "--snapshot, --gravel or --frames");
+    throw std::runtime_error("Use --stream, --shoulder, --cameras, --roads, "
+                             "--county, --cockpit, --test, "
+                             "--snapshot, --gravel or --frames");
   return 0;
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";

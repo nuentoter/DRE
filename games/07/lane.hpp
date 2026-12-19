@@ -41,6 +41,9 @@ struct Car {
   }
   double x = 0, z = 0, speed = 0, yaw = 0;
   int passed = 0;
+  int lights() const {
+    return mode == Mode::county && passed > 0 ? 1 + (passed - 1) % 3 : passed;
+  }
   int steering = 0;
   Result result = Result::running;
   bool operator==(const Car &) const = default;

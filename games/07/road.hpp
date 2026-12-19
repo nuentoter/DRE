@@ -1,5 +1,7 @@
 #pragma once
 #include "lane.hpp"
+#include <numbers>
+#include <vector>
 namespace wheel {
 // All random choices are addressed by seed, global sample and purpose.
 // Sectors share their end row without relying on a neighbour's cache.
@@ -16,10 +18,31 @@ struct Row {
 };
 struct Road {
   static constexpr int length = 128, count = 3, spacing = 2,
-                       steps = length / spacing, end = count * length;
+                       steps = length / spacing, countyCount = 64, slots = 4;
   using Sector = std::array<Row, steps + 1>;
   unsigned seed;
-  std::array<Sector, count> sectors;
+  int total;
+  struct Slot {
+    int id = -1;
+    Sector samples{};
+  };
+  // Consecutive IDs occupy distinct slots throughout the visible window.
+  // Keep generation synchronous so a rapid reversal never exposes a hole.
+  mutable std::vector<Slot> cache;
+  mutable int loads = 0, evictions = 0;
+  int end() const { return total * length; }
+  bool resident(int id) const { return cache[id % cache.size()].id == id; }
+  const Sector &sector(int id) const {
+    auto &slot = cache[id % cache.size()];
+    if (slot.id != id) {
+      if (slot.id >= 0)
+        ++evictions;
+      slot.samples = generate(seed, id);
+      slot.id = id;
+      ++loads;
+    }
+    return slot.samples;
+  }
   static Row sample(unsigned seed, int z) {
     auto curve = [&](unsigned channel, double amplitude) {
       int k = z / 64;
@@ -56,23 +79,27 @@ struct Road {
       rows[i] = sample(seed, index * length + i * spacing);
     return rows;
   }
-  explicit Road(unsigned seed = 7) : seed(seed) {
-    for (int i = 0; i < count; i++)
-      sectors[i] = generate(seed, i);
+  explicit Road(unsigned seed = 7, int n = count, bool stream = false)
+      : seed(seed), total(n), cache(stream ? slots : n) {
+    if (!stream)
+      for (int id = 0; id < n; id++)
+        sector(id);
   }
-  const Row &row(int i) const {
-    i = std::clamp(i, 0, count * steps);
-    return sectors[std::min(count - 1, i / steps)]
-                  [i == count * steps ? steps : i % steps];
+  static Road county(unsigned seed) { return Road(seed, countyCount, true); }
+  // Copy across the cache boundary so eviction cannot invalidate a sample.
+  Row row(int i) const {
+    i = std::clamp(i, 0, total * steps);
+    return sector(
+        std::min(total - 1, i / steps))[i == total * steps ? steps : i % steps];
   }
   struct Centre {
     double x, y, dx, dy;
   };
   Centre at(double z) const {
-    double u = std::clamp(z, 0., double(end)) / spacing;
+    double u = std::clamp(z, 0., double(end())) / spacing;
     int i = int(u);
     double t = u - i;
-    auto &a = row(i), &b = row(i + 1);
+    auto a = row(i), b = row(i + 1);
     Centre out{};
     out.x = std::lerp(a.x, b.x, t);
     out.y = std::lerp(a.y, b.y, t);
@@ -80,9 +107,17 @@ struct Road {
     out.dy = std::lerp(a.dy, b.dy, t);
     return out;
   }
+  // A turnaround is a navigation shortcut, preserving speed and position.
+  static void turnAround(Car &c) {
+    if (c.mode != Mode::county || c.result == Result::missed)
+      return;
+    c.yaw = std::remainder(c.yaw + std::numbers::pi, 2 * std::numbers::pi);
+    c.result = Result::running;
+  }
   Input pilot(const Car &c) const {
-    double target = std::atan2(at(c.z + 12).x - c.x, 12.);
-    double error = target - c.yaw;
+    double ahead = std::cos(c.yaw) < 0 ? -12. : 12.;
+    double target = std::atan2(at(c.z + ahead).x - c.x, ahead);
+    double error = std::remainder(target - c.yaw, 2 * std::numbers::pi);
     return {int(error > .007) - int(error < -.007), c.speed < 13};
   }
   void drive(Car &c, Input input) const {
@@ -95,9 +130,10 @@ struct Road {
                     halfLength * std::abs(std::sin(angle));
     if (c.z < -4 || std::abs(c.x - r.x) + margin > 6.5)
       c.result = Result::missed;
-    else if (c.z >= end)
+    else if ((c.z >= end() && std::cos(c.yaw) > 0) ||
+             (c.z <= 0 && std::cos(c.yaw) < 0))
       c.result = Result::finished;
-    c.passed = std::clamp(int(c.z / length), 0, count);
+    c.passed = std::clamp(int(c.z / length), 0, total);
   }
 };
 } // namespace wheel
