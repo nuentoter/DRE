@@ -107,3 +107,7 @@ The first experiment restores static color, depth and draw order in the predicte
 ```
 
 The bounded candidate builds static tiles on demand and reports hits, misses, evictions, cold timing and byte-exact validation. [Fixture and methodology](docs/research/LAZY_BACKDROP.md)
+
+## DRE Seven
+
+[Game roadmap and session notes](games/README.md) for the seven planned DRE games, including For the Love of the Wheel.

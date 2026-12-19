@@ -20,3 +20,7 @@ Configure Release and Debug/headless builds, build and run CTest. Run sanitizers
 
 ## Current priority
 DRE-001B: validate Genesis, repair defects, establish computational microscope (GEN-001 through GEN-008). Do not start full 3D rendering, Fold, runtime code generation or game integration until the foundation is verified. See docs/research/NEXT.md.
+
+## DRE Seven
+
+For game tasks, read the [game index](games/README.md) and the selected game note before work. Update that note with verified progress, unresolved issues and the next action at handoff.
