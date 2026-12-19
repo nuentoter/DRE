@@ -1,4 +1,4 @@
-#include "garage.hpp"
+#include "hud.hpp"
 #include "view.hpp"
 #include <charconv>
 #include <chrono>
@@ -534,6 +534,8 @@ void play(bool smoke, unsigned seed) {
             "mouse event injection");
   }
   auto then = Timer::now();
+  FrameRate rate{then};
+  bool hints = true;
   bool run = true;
   do {
     SDL_Event event;
@@ -557,6 +559,8 @@ void play(bool smoke, unsigned seed) {
         run = false;
       if (event.type == SDL_KEYDOWN && !event.key.repeat) {
         auto k = event.key.keysym.sym;
+        if (k == SDLK_F1)
+          hints = !hints;
         if (k == SDLK_TAB)
           capture(!captured);
 
@@ -704,10 +708,12 @@ void play(bool smoke, unsigned seed) {
                "   " + std::to_string(int(c.handling.rpm)) + " rpm";
     SDL_SetWindowTitle(win, title.c_str());
     f.draw(c, &road, camera, views[static_cast<size_t>(camera)]);
+    hud(f, c, parked, demo, hints, rate.fps);
     auto dst = SDL_GetWindowSurface(win);
     if (!dst || SDL_BlitScaled(src, nullptr, dst, nullptr) ||
         SDL_UpdateWindowSurface(win))
       throw std::runtime_error(SDL_GetError());
+    rate.presented(Timer::now());
     SDL_Delay(1);
   } while (run && !smoke);
   if (smoke)
@@ -739,7 +745,32 @@ int main(int argc, char **argv) try {
     verifyGarage(option == "--test-park");
   else if (option == "--fleet" || option == "--fleet-preview")
     verifyFleet(option == "--fleet-preview");
-  else if (option == "--garage") {
+  else if (option == "--hud" || option == "--hud-preview") {
+    Timer::time_point start{};
+    FrameRate rate{start};
+    for (int i = 1; i <= 25; i++)
+      rate.presented(start + std::chrono::milliseconds(20 * i));
+    require(rate.fps == 50, "presentation counter");
+    auto road = Road::county(seed);
+    auto c = Car::start(Mode::county);
+    c.handling.build.model = 4;
+    Frame f;
+    for (auto camera : {Camera::cockpit, Camera::chase}) {
+      f.draw(c, &road, camera);
+      auto depth = f.depth;
+      auto scene = f.rgb;
+      hud(f, c, false, false, false, rate.fps);
+      require(f.rgb != scene, "missing FPS");
+      auto compact = f.rgb;
+      hud(f, c, false, false, true, rate.fps);
+      require(f.rgb != compact && depth == f.depth &&
+                  std::equal(scene.begin() + 52 * Frame::w, scene.end(),
+                             f.rgb.begin() + 52 * Frame::w),
+              "HUD bounds");
+    }
+    if (option == "--hud-preview")
+      f.save();
+  } else if (option == "--garage") {
     auto road = Road::county(seed);
     auto c = Car::start(Mode::county);
     for (int i = 0; i < 30; i++)

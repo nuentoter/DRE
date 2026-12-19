@@ -2,7 +2,7 @@
 
 [Seven-game roadmap and handoff instructions](README.md) · Open-world driving, racing and exploration
 
-**Status** — Phase 07 gearing, fleet and reverse verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 08 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
+**Status** — Phase 07 gearing, fleet, reverse and controls overlay verified on DREMBG. [Build, controls, evidence and screenshot](07/README.md). Phase 08 is next. Title and core scope chosen by the user. County, numbers, assists and sequence are proposals.
 
 ## Player promise
 
@@ -196,3 +196,9 @@ Each line gives a demonstration to record before marking it complete. Small test
 - [Hill demake review](07/HILL_PORT.md) records the native models, five off-road tunes, adapted drivetrain and suspension, original replacement bodies and future reuse candidates. A fresh Down or S press checks four wheel speeds independently of chassis motion. The original brake press stays a brake.
 - Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `build/wheel/dre_wheel --frames`, the [fleet preview and checks](07/README.md#wheel-007--vehicles-and-reverse) and [headless sanitizer suite](07/README.md#reproduce-the-checks) on the WHEEL-001 host. Seven Release and six sanitizer tests passed. Inspected all six rendered vehicles. Classic checksum remained 1174464876.
 - SDL used the dummy display. Manual pedal timing and independent terrain contact remain unverified. The donor's recovered commercial meshes were excluded. Next, round-trip a cosmetic change through the garage without altering mechanical state.
+
+### 2026-12-19 · Game 07 · Control guide and FPS
+
+- Local and GitHub DREMBG started at `4f6b778`, main at `d75dfed`. Added a top control guide using Chamber’s bitmap font in `games/07/hud.hpp`. F1 hides the guide while retaining completed SDL frames per second. Unrelated work remains local.
+- Ran `cmake --build build/wheel`, `ctest --test-dir build/wheel --output-on-failure`, `(cd build/wheel && ./dre_wheel --hud-preview)` and the [headless sanitizer checks](07/README.md#reproduce-the-checks). Eight Release and seven sanitizer tests passed. Both views preserved depth and pixels below the guide. Inspected the [preview](07/hud.png) with a simulated 50 FPS input.
+- SDL used the dummy driver. Physical monitor refresh was unmeasured. Phase 08 remains next with a garage appearance round-trip.

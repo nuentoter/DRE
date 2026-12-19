@@ -2,6 +2,12 @@
 
 [Design, milestone map and session log](../07-for-the-love-of-the-wheel.md)
 
+**F1** toggles the top control guide in both views. The FPS counter stays visible and updates every half-second using completed SDL window updates. Garage and drivetrain hints appear when available. MMB means middle mouse button.
+
+![Control guide in the garage bay](hud.png)
+
+The preview uses a simulated 50 FPS cadence for layout testing. Recreate it with `(cd build/wheel && ./dre_wheel --hud-preview)`.
+
 ![Driver’s view on the seed 7 county road](cockpit.png)
 
 **Press C to switch between chase and cockpit views.** Try **T** for the automated drive, then switch views during a bend. The camera stays selected when restarting, changing roads or loading the cone course.
